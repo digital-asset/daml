@@ -11,6 +11,9 @@ Wednesday after your change.
 - Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
   negative `y`. Before, it returned `0.0`. This change can break code that
   uses `0.0 ** y` with a negative `y`. (PR #23669)
+- `DA.Numeric.roundNumeric` no longer fails with `fromSome: None` when asked to
+  round to more decimal places than the scale of its argument. It now returns
+  the value unchanged.
 
 ## Until 2026-12-01 (Exclusive)
 - Daml Stdlib: `exp x` in `DA.Math` now returns `0.0` for `x < -24.0`. Before,
