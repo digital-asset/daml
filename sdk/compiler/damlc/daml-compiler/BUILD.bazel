@@ -75,6 +75,23 @@ da_haskell_library(
 )
 
 da_haskell_test(
+    name = "dar-format-tests",
+    srcs = ["test/DA/Daml/Compiler/DarFormatTest.hs"],
+    hackage_deps = [
+        "base",
+        "tasty",
+        "tasty-hunit",
+        "text",
+    ],
+    main_function = "DA.Daml.Compiler.DarFormatTest.main",
+    src_strip_prefix = "test",
+    deps = [
+        ":daml-compiler",
+        "//compiler/daml-project-config",
+    ],
+)
+
+da_haskell_test(
     name = "embedded-daml-yaml-test",
     srcs = ["test/DA/Daml/Compiler/EmbeddedDamlYamlTest.hs"],
     hackage_deps = [
