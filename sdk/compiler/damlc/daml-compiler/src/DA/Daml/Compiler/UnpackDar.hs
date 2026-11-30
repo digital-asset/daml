@@ -1,0 +1,361 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+-- | Unpack a DAR into a directory.
+module DA.Daml.Compiler.UnpackDar
+    ( UnpackedDar(..)
+    , UnpackError(..)
+    , unpackDar
+    , renderUnpackError
+    , relocationRoot
+    , entryDestination
+    ) where
+
+import qualified "zip-archive" Codec.Archive.Zip as Zip
+import Control.Exception.Safe (displayException, onException)
+import Control.Monad (filterM, forM_, unless, when)
+import Control.Monad.Extra (whenJust)
+import Control.Monad.IO.Class (liftIO)
+import Control.Monad.Trans.Except (ExceptT (..), runExceptT, throwE)
+import qualified DA.Daml.LF.Ast as LF
+import qualified DA.Daml.LF.Proto3.Archive as Archive
+import DA.Daml.LF.Reader (DalfManifest (..), readDalfManifest)
+import DA.Daml.Compiler.DarFormat
+    ( BuildOption
+    , ComponentsRefused
+    , DependencyRefused
+    , OptionRefused
+    , damlcVersionOf
+    , dependenciesInsidePackage
+    , interpolationDisabled
+    , outputsOutsidePackage
+    , refusedOptions
+    , renderComponentsRefused
+    , renderDependencyRefused
+    , renderOptionRefused
+    )
+import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
+import DA.Daml.Options.Types (pkgNameVersion)
+import DA.Daml.Package.Config (PackageConfigFields (..), parsePackageConfig, upgradedPackagePath)
+import DA.Daml.Project.Config (readPackageConfigPure)
+import DA.Daml.Project.Types (ConfigError)
+import qualified Data.ByteString.Lazy as BSL
+import Data.Char (toLower)
+import Data.List (isSuffixOf, sortOn)
+import Data.List.Extra (groupOn, intercalate, splitOn)
+import Data.Maybe (catMaybes, fromMaybe, listToMaybe, mapMaybe)
+import qualified Data.Text as T
+import Data.Text.Encoding (decodeUtf8')
+import qualified Module as Ghc
+import System.Directory.Extra
+    ( createDirectoryIfMissing
+    , doesDirectoryExist
+    , doesFileExist
+    , listDirectory
+    , listFilesRecursive
+    , removePathForcibly
+    , renamePath
+    )
+import System.FilePath
+    ( isAbsolute
+    , isExtensionOf
+    , joinPath
+    , makeRelative
+    , normalise
+    , splitDirectories
+    , takeDirectory
+    , takeFileName
+    , (<.>)
+    , (</>)
+    )
+
+-- | A DAR unpacked into @unpackedRoot@.
+data UnpackedDar = UnpackedDar
+    { unpackedRoot :: FilePath
+      -- ^ The directory the DAR was unpacked into.
+    , unpackedSourceRoot :: FilePath
+      -- ^ The directory the shipped modules were moved to, relative to 'unpackedRoot'. See 'relocationRoot'.
+    , unpackedDamlcVersion :: T.Text
+      -- ^ The @damlc@ version from the embedded @components:@ list.
+    , unpackedOutputsOutsidePackage :: [BuildOption]
+      -- ^ The @build-options:@ that write a DAR outside the package.
+    , unpackedRefusedOptions :: [OptionRefused]
+      -- ^ The @build-options:@ a reader refuses.
+    , unpackedMainPackageId :: LF.PackageId
+      -- ^ The id of the package the DAR claims to hold.
+    , unpackedMissingModules :: [Ghc.ModuleName]
+      -- ^ Modules of the main DALF the DAR ships no source for.
+    }
+
+-- | Errors that stop a DAR from being unpacked.
+data UnpackError
+    = NoEmbeddedDamlYaml
+    | EmbeddedDamlYamlUnparseable ConfigError
+    | SourceEscapesPackageRoot FilePath
+    | ComponentsNotFromDamlc ComponentsRefused
+      -- ^ The @components:@ are not the ones damlc writes, so damlc did not assemble this archive.
+    | ComponentFileInArchive FilePath
+      -- ^ The path of a @component.yaml@ in the archive, which dpm reads to decide which program performs a build.
+    | DependencyOutsideArchive DependencyRefused
+    | InterpolationEnabled
+      -- ^ The embedded file leaves interpolation on, so a rebuild substitutes values of this machine into its fields.
+    | ModulesWithoutSource [Ghc.ModuleName]
+    | UpgradesNamesPath FilePath
+      -- ^ An @upgrades:@ that names a DAR, while damlc records the predecessor's package id, which needs no file.
+    | BuildOptionNotReplayed OptionRefused
+      -- ^ A @build-options:@ entry a rebuild leaves out, so the rebuild is not the build the DAR describes.
+    | ArchiveEntryEscapes FilePath
+    | ArchiveEntriesCollide FilePath
+      -- ^ The path two entries are written to, where the file a build reads is not the file that was checked.
+    | OutputDirectoryNotEmpty FilePath
+    | MainDalfDisagreesWithEmbedded T.Text T.Text
+      -- ^ The main DALF's name and version against the embedded @name@ and @version@, which a rebuild writes into the package it hashes.
+    | ManifestDisagreesWithEmbedded T.Text T.Text
+      -- ^ The manifest's @Name@ against the embedded @name@ and @version@.
+    | ArchiveUnreadable String
+
+renderUnpackError :: UnpackError -> String
+renderUnpackError = \case
+    NoEmbeddedDamlYaml ->
+        "the DAR carries no " <> embeddedDamlYamlEntryPath
+            <> ", so it cannot be rebuilt from its own contents"
+    EmbeddedDamlYamlUnparseable err ->
+        "the " <> embeddedDamlYamlEntryPath <> " the DAR carries does not parse: "
+            <> displayException err
+    SourceEscapesPackageRoot source ->
+        "source " <> show source <> " in the " <> embeddedDamlYamlEntryPath
+            <> " the DAR carries resolves outside the package root"
+    ComponentsNotFromDamlc reason -> renderComponentsRefused reason
+    ComponentFileInArchive path ->
+        "the DAR has the archive entry " <> show path
+            <> ", and a DAR that damlc builds has no component.yaml"
+    DependencyOutsideArchive reason -> renderDependencyRefused reason
+    InterpolationEnabled ->
+        "the " <> embeddedDamlYamlEntryPath
+            <> " the DAR carries does not set environment-variable-interpolation to false"
+    ModulesWithoutSource modules ->
+        "the DAR carries no source for "
+            <> intercalate ", " (map Ghc.moduleNameString modules)
+    UpgradesNamesPath path ->
+        "upgrades: names the predecessor DAR " <> show path
+            <> ", but damlc records the predecessor package id"
+    BuildOptionNotReplayed refused -> renderOptionRefused refused
+    ArchiveEntryEscapes path ->
+        "the DAR holds the entry " <> show path
+            <> ", which resolves outside the output directory"
+    ArchiveEntriesCollide path ->
+        "the DAR holds more than one entry that is written to " <> show path
+            <> ", so the file a build reads is not the file that was checked"
+    OutputDirectoryNotEmpty path ->
+        "the output directory " <> show path <> " is neither empty nor absent"
+    MainDalfDisagreesWithEmbedded fromPackage fromEmbedded ->
+        "the main DALF names the package " <> show (T.unpack fromPackage)
+            <> " and the " <> embeddedDamlYamlEntryPath <> " names "
+            <> show (T.unpack fromEmbedded)
+    ManifestDisagreesWithEmbedded fromManifest fromEmbedded ->
+        "the manifest names the package " <> show (T.unpack fromManifest)
+            <> " and the " <> embeddedDamlYamlEntryPath <> " names "
+            <> show (T.unpack fromEmbedded)
+    ArchiveUnreadable message -> message
+
+-- | Unpack @darPath@ into @outputDir@, which must be empty or absent, or a rebuild there could use source the DAR never carried.
+unpackDar :: FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
+unpackDar darPath outputDir = runExceptT $ do
+    -- An empty or absent directory, or a rebuild could use source the DAR never carried.
+    usable <- liftIO $ outputDirectoryUsable outputDir
+    unless usable $ throwE (OutputDirectoryNotEmpty outputDir)
+    existed <- liftIO $ doesDirectoryExist outputDir
+    let discardWritten =
+            if existed
+                then listDirectory outputDir
+                        >>= mapM_ (removePathForcibly . (outputDir </>))
+                else removePathForcibly outputDir
+
+    archive <- liftIO $ Zip.toArchive <$> BSL.readFile darPath
+    DalfManifest {mainDalfPath, packageName} <-
+        liftEither ArchiveUnreadable (readDalfManifest archive)
+
+    -- One entry per written file, so that every check below reads the bytes the tree gets.
+    written <- liftEither id (resolveEntries outputDir archive)
+    embeddedBytes <- case bytesWrittenTo written outputDir embeddedDamlYamlEntryPath of
+        Nothing -> throwE NoEmbeddedDamlYaml
+        Just bytes -> pure bytes
+    embeddedText <-
+        case decodeUtf8' (BSL.toStrict embeddedBytes) of
+            Left err ->
+                throwE $ ArchiveUnreadable $
+                    "the " <> embeddedDamlYamlEntryPath
+                        <> " the DAR carries is not valid UTF-8: " <> show err
+            Right text -> pure text
+    config <- liftEither EmbeddedDamlYamlUnparseable (readPackageConfigPure embeddedText)
+    fields <- liftEither EmbeddedDamlYamlUnparseable (parsePackageConfig config)
+    damlcVersion <-
+        liftEither ComponentsNotFromDamlc
+            =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf config)
+    whenJust (componentFilePath (map Zip.eRelativePath (Zip.zEntries archive))) $
+        throwE . ComponentFileInArchive
+    liftEither DependencyOutsideArchive (dependenciesInsidePackage fields)
+    whenJust (upgradedPackagePath =<< pUpgradeDar fields) $ throwE . UpgradesNamesPath
+    disabled <- liftEither EmbeddedDamlYamlUnparseable (interpolationDisabled config)
+    unless disabled $ throwE InterpolationEnabled
+
+    -- relativeSource refuses to write a source: that escapes, and this reads the field back as untrusted text.
+    let source = normalise (pSrc fields)
+    when (escapes source) $ throwE (SourceEscapesPackageRoot (pSrc fields))
+
+    mainDalf <- case bytesWrittenTo written outputDir mainDalfPath of
+        Nothing -> throwE (ArchiveUnreadable ("the DAR holds no entry " <> show mainDalfPath))
+        Just bytes -> pure bytes
+    (mainPackageId, mainPackage) <-
+        liftEither (ArchiveUnreadable . show) $
+            Archive.decodeArchive Archive.DecodeAsMain (BSL.toStrict mainDalf)
+    let modules = map (Ghc.mkModuleName . T.unpack) (LF.packageModuleNames mainPackage)
+
+    let metadata = LF.packageMetadata mainPackage
+        embeddedVersion = fromMaybe (LF.PackageVersion "0.0.0") (pVersion fields)
+    unless (LF.packageName metadata == pName fields && LF.packageVersion metadata == embeddedVersion) $
+        throwE $ MainDalfDisagreesWithEmbedded
+            (identityOf (LF.packageName metadata) (LF.packageVersion metadata))
+            (identityOf (pName fields) embeddedVersion)
+    let embeddedUnitId =
+            T.pack $ Ghc.unitIdString $ pkgNameVersion (pName fields) (pVersion fields)
+    whenJust packageName $ \fromManifest ->
+        unless (T.pack fromManifest == embeddedUnitId) $
+            throwE (ManifestDisagreesWithEmbedded (T.pack fromManifest) embeddedUnitId)
+
+    -- The tree, and then the sources moved to where source: expects them.
+    sourceRoot <- liftIO $ flip onException discardWritten $ do
+        forM_ written $ \(destination, entry) -> do
+            createDirectoryIfMissing True (takeDirectory destination)
+            BSL.writeFile destination (Zip.fromEntry entry)
+
+        let packageDir = takeDirectory mainDalfPath
+        shipped <- shippedDamlFiles (outputDir </> packageDir)
+        let sourceRoot = relocationRoot source shipped
+        forM_ shipped $ \relative -> do
+            let destination = outputDir </> sourceRoot </> relative
+            createDirectoryIfMissing True (takeDirectory destination)
+            renamePath (outputDir </> packageDir </> relative) destination
+        pure sourceRoot
+
+    -- A module of the main DALF with no source file fails a rebuild with Could not find module.
+    missing <- liftIO $ flip filterM modules $ \moduleName ->
+        not <$> doesFileExist (outputDir </> sourceRoot </> modulePath moduleName)
+
+    pure UnpackedDar
+        { unpackedRoot = outputDir
+        , unpackedSourceRoot = sourceRoot
+        , unpackedDamlcVersion = damlcVersion
+        , unpackedOutputsOutsidePackage = outputsOutsidePackage (map T.pack (pBuildOptions fields))
+        , unpackedRefusedOptions = refusedOptions (map T.pack (pBuildOptions fields))
+        , unpackedMainPackageId = mainPackageId
+        , unpackedMissingModules = missing
+        }
+
+identityOf :: LF.PackageName -> LF.PackageVersion -> T.Text
+identityOf name version = LF.unPackageName name <> "-" <> LF.unPackageVersion version
+
+componentFilePath :: [FilePath] -> Maybe FilePath
+componentFilePath paths =
+    listToMaybe [path | path <- paths, takeFileName path == "component.yaml"]
+
+-- | Where the modules the DAR ships belong, relative to the package root
+relocationRoot :: FilePath -> [FilePath] -> FilePath
+relocationRoot source shipped =
+    case sortOn length (mapMaybe prefixBefore shipped) of
+        prefix : _ -> prefix
+        [] -> source
+  where
+    sourceSegments = splitDirectories (normalise source)
+    prefixBefore relative =
+        let relativeSegments = splitDirectories (normalise relative)
+            kept = length sourceSegments - length relativeSegments
+        in if relativeSegments `isSuffixOf` sourceSegments
+               then Just (segmentsToPath (take kept sourceSegments))
+               else Nothing
+    segmentsToPath [] = "."
+    segmentsToPath segments = joinPath segments
+
+-- | Every entry the archive is written from, each with the path it is written
+-- to, or why the archive cannot be written.
+resolveEntries :: FilePath -> Zip.Archive -> Either UnpackError [(FilePath, Zip.Entry)]
+resolveEntries outputDir archive = do
+    resolved <- traverse resolve (Zip.zEntries archive)
+    let written = catMaybes resolved
+    case collision (map fst written) of
+        Just destination -> Left (ArchiveEntriesCollide destination)
+        Nothing -> Right written
+  where
+    resolve entry =
+        let name = Zip.eRelativePath entry
+        in case entryDestination outputDir (withoutTrailingSeparator name) of
+               Nothing -> Left (ArchiveEntryEscapes name)
+               Just destination
+                   -- The write of each file under a directory creates it, and a directory entry has no content.
+                   | isDirectoryEntry name -> Right Nothing
+                   | otherwise -> Right (Just (destination, entry))
+
+    -- Case-folded, because a case-insensitive file system writes Daml.yaml and
+    -- daml.yaml to one file.
+    collision destinations =
+        listToMaybe
+            [ destination
+            | destination : _ : _ <- groupOn (map toLower) (sortOn (map toLower) destinations)
+            ]
+
+-- | The bytes of the entry that is written to @path@ of the output directory.
+bytesWrittenTo :: [(FilePath, Zip.Entry)] -> FilePath -> FilePath -> Maybe BSL.ByteString
+bytesWrittenTo written outputDir path =
+    Zip.fromEntry <$> lookup (normalise (outputDir </> path)) written
+
+-- | Whether an archive entry names a directory, which the zip format marks with a trailing separator.
+isDirectoryEntry :: FilePath -> Bool
+isDirectoryEntry name = any (`isSuffixOf` name) ["/", "\\"]
+
+-- | An entry name without its trailing separator, checking both separators because an archive may name its parts with either.
+withoutTrailingSeparator :: FilePath -> FilePath
+withoutTrailingSeparator name
+    | isDirectoryEntry name = take (length name - 1) name
+    | otherwise = name
+
+-- | Where an archive entry is written, or 'Nothing' when its name or resolved path leaves the output directory.
+entryDestination :: FilePath -> FilePath -> Maybe FilePath
+entryDestination outputDir name
+    | isAbsolute name = Nothing
+    | any (`elem` ["", ".."]) segments = Nothing
+    | not (rootSegments `isPrefixOf'` splitDirectories destination) = Nothing
+    | otherwise = Just destination
+  where
+    -- Archive entries name their parts with "/", and a "\" is a separator on Windows, so both are checked.
+    segments = concatMap (splitOn "\\") (splitOn "/" name)
+    destination = normalise (outputDir </> name)
+    rootSegments = splitDirectories (normalise outputDir)
+    isPrefixOf' xs ys = xs == take (length xs) ys
+
+-- | The @.daml@ files under the DAR's package directory, each relative to it.
+shippedDamlFiles :: FilePath -> IO [FilePath]
+shippedDamlFiles packageDir = do
+    exists <- doesDirectoryExist packageDir
+    if not exists
+        then pure []
+        else do
+            files <- listFilesRecursive packageDir
+            pure [makeRelative packageDir file | file <- files, ".daml" `isExtensionOf` file]
+
+-- | The source file a module name resolves to, relative to the import path.
+modulePath :: Ghc.ModuleName -> FilePath
+modulePath moduleName =
+    joinPath (splitOn "." (Ghc.moduleNameString moduleName)) <.> "daml"
+
+escapes :: FilePath -> Bool
+escapes path = isAbsolute path || ".." `elem` splitDirectories path
+
+outputDirectoryUsable :: FilePath -> IO Bool
+outputDirectoryUsable path = do
+    isDirectory <- doesDirectoryExist path
+    if isDirectory
+        then null <$> listDirectory path
+        else not <$> doesFileExist path
+
+liftEither :: Monad m => (e -> e') -> Either e a -> ExceptT e' m a
+liftEither wrap = ExceptT . pure . either (Left . wrap) Right

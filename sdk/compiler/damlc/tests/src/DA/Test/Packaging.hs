@@ -1457,6 +1457,56 @@ tests Tools{damlc} = testGroup "Packaging" $
             expectSameId (built, rebuilt)
       ]
 
+    , testGroup "unpack-dar"
+      [ testCase "a plain package unpacks into a directory that builds" $ withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let unpacked = dir </> "unpacked"
+            out <- unpackDarOrFail damlc dar unpacked
+            assertInfixOf unpacked out
+            built <- mainPackageIdOf dar
+            assertInfixOf (Text.unpack (LF.unPackageId built)) out
+            -- The embedded source: is relative to the package root, so the modules belong under it, not under the package directory.
+            assertFileExists (unpacked </> "daml.yaml")
+            assertFileExists (unpacked </> "daml" </> "Main.daml")
+            rebuildOrFail damlc unpacked
+
+      , testCase "a DAR whose entry escapes the output directory is refused" $ withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let slipping = dir </> "slipping.dar"
+            replaceDarEntry dar slipping (".." </> "escaped") "owned"
+            (exit, out, err) <- readProcessWithExitCode damlc
+                ["unpack-dar", slipping, dir </> "unpacked"] ""
+            assertEqual "unpack-dar did not refuse the escaping entry" (ExitFailure 1) exit
+            assertInfixOf "escaped" (out <> err)
+            escapedExists <- doesFileExist (dir </> "escaped")
+            assertBool "the escaping entry was written" (not escapedExists)
+
+      , testCase "unpack-dar refuses an output directory that is not empty" $ withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let occupied = dir </> "occupied"
+            createDirectoryIfMissing True occupied
+            writeFileUTF8 (occupied </> "Main.daml") "module Main where"
+            (exit, out, err) <- readProcessWithExitCode damlc
+                ["unpack-dar", dar, occupied] ""
+            -- A rebuild in a directory holding anything else can use source the DAR never carried.
+            assertEqual "unpack-dar used the occupied directory" (ExitFailure 1) exit
+            assertInfixOf "empty" (out <> err)
+
+      , testCase "a DAR whose main DALF does not decode is refused with no tree" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            mainDalf <- darEntryBeginning dar "plain-1.0.0-"
+            let corrupt = dir </> "corrupt.dar"
+            replaceDarEntry dar corrupt mainDalf "not a dalf"
+            let unpacked = dir </> "unpacked"
+            (exit, out, err) <- readProcessWithExitCode damlc
+                ["unpack-dar", corrupt, unpacked] ""
+            assertEqual "unpack-dar did not refuse the corrupt main DALF" (ExitFailure 1) exit
+            assertInfixOf corrupt (out <> err)
+            written <- doesDirectoryExist unpacked
+            assertBool "unpack-dar left a tree for the DAR it refused" (not written)
+      ]
+
     , -- TODO(https://github.com/digital-asset/daml/issues/23685): carry the
       -- sources an --include reaches, so that such a DAR rebuilds.
       testCase "a module included from outside source warns" $ withTempDir $ \projDir -> do
@@ -1694,3 +1744,57 @@ checkDarFile :: [FilePath] -> FilePath -> FilePath -> IO ()
 checkDarFile darFiles dir file =
     assertBool (dir </> file <> " not in " <> show darFiles) $
     any (\f -> normalise (dropDirectory1 f) == normalise (dir </> file)) darFiles
+
+-- | A one-module package with no dependencies, built and handed back as a DAR path.
+buildPlainDar :: ComponentVersioned => FilePath -> FilePath -> String -> IO FilePath
+buildPlainDar damlc dir name = do
+    let proj = dir </> name
+    createDirectoryIfMissing True (proj </> "daml")
+    writeFileUTF8 (proj </> "daml.yaml") $ unlines
+        [ "sdk-version: " <> componentVersionString
+        , "name: " <> name
+        , "version: 1.0.0"
+        , "source: daml"
+        , "dependencies: [daml-prim, daml-stdlib]"
+        ]
+    writeFileUTF8 (proj </> "daml" </> "Main.daml") $ unlines
+        [ "module Main where"
+        , "template Holder"
+        , "  with"
+        , "    owner : Party"
+        , "  where"
+        , "    signatory owner"
+        ]
+    withCurrentDirectory proj $ callProcessSilent damlc ["build", "-o", name <> ".dar"]
+    pure (proj </> (name <> ".dar"))
+
+-- | Run @damlc unpack-dar@, and hand back what it said.
+unpackDarOrFail :: FilePath -> FilePath -> FilePath -> IO String
+unpackDarOrFail damlc dar outputDir = do
+    (exit, out, err) <- readProcessWithExitCode damlc ["unpack-dar", dar, outputDir] ""
+    unless (exit == ExitSuccess) $
+        assertFailure $ "damlc unpack-dar failed:\n" <> out <> err
+    pure (out <> err)
+
+-- | Copy a DAR with one entry written over or added.
+replaceDarEntry :: FilePath -> FilePath -> FilePath -> BSL.ByteString -> IO ()
+replaceDarEntry dar copy path contents = do
+    archive <- readArchive dar
+    BSL.writeFile copy $ Zip.fromArchive $
+        Zip.addEntryToArchive (Zip.toEntry path 0 contents) archive
+
+-- | Read a DAR eagerly, so that the caller may write over it.
+readArchive :: FilePath -> IO Zip.Archive
+readArchive dar = do
+    bytes <- BSL.readFile dar
+    BSL.length bytes `seq` pure (Zip.toArchive bytes)
+
+-- | The one entry of a DAR whose file name begins with the given prefix.
+darEntryBeginning :: FilePath -> FilePath -> IO FilePath
+darEntryBeginning dar prefix = do
+    paths <- Zip.filesInArchive <$> readArchive dar
+    case filter ((prefix `isPrefixOf`) . takeFileName) paths of
+        [path] -> pure path
+        found -> assertFailure $
+            "expected one entry whose name begins with " <> prefix <> " in " <> dar
+                <> ", found " <> show found
