@@ -2,6 +2,11 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- | HIDE
+--
+-- WARNING: The generator in `DA.Random` is predictable.
+-- See the warning in `DA.Random`.
 module DA.Random.Types (Minstd(..)) where
 
+-- | The state of the MINSTD pseudo-random number generator.
+-- Any party that sees this value can calculate all the next numbers.
 data Minstd = Minstd Int
