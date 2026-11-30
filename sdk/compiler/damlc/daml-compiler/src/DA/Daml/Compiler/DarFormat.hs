@@ -201,6 +201,7 @@ data OptionRefused = OptionRefused
 data OptionReason
     = OptionNamesProgram
     | OptionOutsidePackage
+    | OptionMoreThanOneJob
     | OptionNotReplayed
     deriving (Eq, Show)
 
@@ -212,6 +213,8 @@ renderOptionRefused refused =
     reason = case refusedReason refused of
         OptionNamesProgram -> "names a program that the build runs instead of the compiler"
         OptionOutsidePackage -> "makes the build read a file outside of the package"
+        OptionMoreThanOneJob ->
+            "records a build at more than one job, whose package id a rebuild at one job does not reproduce"
         OptionNotReplayed -> "a build from a DAR does not replay, because its effect on the package id is not known"
 
 -- | The options in @build-options:@ that a reader of a DAR does not
@@ -223,6 +226,7 @@ refusedOptions = mapMaybe check . buildOptionsOf
     check option
         | namesAProgram option = Just (refuse option OptionNamesProgram)
         | readsOutsideThePackage option = Just (refuse option OptionOutsidePackage)
+        | moreThanOneJob option = Just (refuse option OptionMoreThanOneJob)
         | optionName option `elem` (replayedOptions <> ignoredOptions) = Nothing
         | otherwise = Just (refuse option OptionNotReplayed)
 
@@ -234,10 +238,16 @@ refusedOptions = mapMaybe check . buildOptionsOf
             }
 
     namesAProgram option =
-        optionName option == "--cpp" || any ("-pgm" `T.isPrefixOf`) (ghcOptionsOf option)
+        optionName option == "--cpp"
+            || any (\ghcOption -> any (`T.isPrefixOf` ghcOption) ghcProgramFlags) (ghcOptionsOf option)
 
     readsOutsideThePackage option =
         or [outside path | ghcOption <- ghcOptionsOf option, path <- pathsOf ghcOption]
+
+    -- damlc reads -j as every processor and takes no value for it, so --jobs 1 is the one spelling a rebuild at one job reproduces.
+    moreThanOneJob option =
+        optionName option == "-j"
+            || (optionName option == "--jobs" && optionValue option /= Just "1")
 
     pathsOf ghcOption = mapMaybe (`T.stripPrefix` ghcOption) ghcPathFlags
 
@@ -270,7 +280,13 @@ interpolationDisabled config = do
 -- | The flags of GHC that name a file or a directory.
 ghcPathFlags :: [T.Text]
 ghcPathFlags =
-    ["-i", "-I", "-L", "-optP", "-optc", "-optl", "-hidir", "-odir", "-outputdir", "-stubdir", "-tmpdir"]
+    ["-i", "-I", "-L", "-hidir", "-odir", "-outputdir", "-stubdir", "-tmpdir"]
+
+-- | The flags of GHC that name a program or pass a value to one. A @-opt@
+-- flag carries flags of its own, so a path behind it is out of reach of
+-- 'ghcPathFlags'.
+ghcProgramFlags :: [T.Text]
+ghcProgramFlags = ["-pgm", "-opt"]
 
 -- | The options that a DAR rebuild replays.
 replayedOptions :: [T.Text]
@@ -285,7 +301,8 @@ replayedOptions =
     , "-w"
     ]
 
--- | The options that a DAR rebuild ignores.
+-- | The options that a DAR rebuild ignores. @--jobs@ is here for the value 1,
+-- which is what a rebuild runs at; 'refusedOptions' refuses every other job count.
 ignoredOptions :: [T.Text]
 ignoredOptions =
     [ "--jobs"
