@@ -1918,6 +1918,18 @@ tests Tools{damlc} = testGroup "Packaging" $
             expectOptionRefused damlc preprocessed dir (ExitFailure 6)
                 "names a program that the build runs instead of the compiler"
 
+      , testCase "a recorded build at more than one job is not verifiable" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let parallel = dir </> "parallel.dar"
+            withEmbeddedDamlYaml dar parallel $ embeddedDamlYamlFor "plain"
+                [damlcComponentEntry]
+                ["build-options: ['--jobs=4']"]
+            -- No later damlc reproduces the package id of a parallel build,
+            -- so this is the DAR's own problem rather than this damlc's.
+            expectOptionRefused damlc parallel dir (ExitFailure 3)
+                "records a build at more than one job"
+
       , testCase "verify keeps the work directory it is given" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             built <- mainPackageIdOf dar
