@@ -100,6 +100,8 @@ import DA.Daml.Desugar (desugar)
 import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
+import DA.Daml.Compiler.DarFormat (BuildOption (..), renderOptionRefused)
+import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), renderUnpackError, unpackDar)
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (mainDalf,
@@ -182,7 +184,7 @@ import Data.Either (partitionEithers)
 import Data.FileEmbed (embedFile)
 import qualified Data.HashSet as HashSet
 import Data.List (isPrefixOf, isInfixOf)
-import Data.List.Extra (elemIndices, nubOrd, nubSort)
+import Data.List.Extra (elemIndices, intercalate, nubOrd, nubSort)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe, mapMaybe, maybeToList)
 import qualified Data.Text.Extended as T
@@ -304,6 +306,7 @@ data CommandName =
   | Inspect
   | InspectDar
   | ValidateDar
+  | UnpackDar
   | License
   | Lint
   | Test
@@ -604,6 +607,18 @@ cmdValidateDar =
     info (helper <*> cmd) $ progDesc "Validate a DAR archive" <> fullDesc
   where
     cmd = execValidateDar <$> inputDarOpt
+
+cmdUnpackDar :: Mod CommandFields Command
+cmdUnpackDar =
+    command "unpack-dar" $
+    info (helper <*> cmd) $
+       progDesc "Unpack a DAR into a directory that damlc build rebuilds it from"
+    <> fullDesc
+  where
+    cmd = execUnpackDar <$> inputDarOpt <*> outputDirArgument
+    outputDirArgument = strArgument $
+           metavar "OUTPUT-DIR"
+        <> help "Directory to unpack into. It must be empty or not exist"
 
 cmdDocTest :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CliOptions -> Mod CommandFields Command
 cmdDocTest numProcessors cliOptions =
@@ -1458,6 +1473,45 @@ execValidateDar inFile =
       n <- validateDar inFile -- errors if validation fails
       putStrLn $ "DAR is valid; contains " <> show n <> " packages."
 
+execUnpackDar :: FilePath -> FilePath -> Command
+execUnpackDar inFile outputDir =
+  Command UnpackDar Nothing effect
+  where
+    effect = unpackDar inFile outputDir >>= \case
+      Left reason -> do
+        hPutStrLn stderr $ "damlc unpack-dar: " <> inFile <> ": " <> renderUnpackError reason
+        exitWith (ExitFailure 1)
+      Right UnpackedDar {..} -> do
+        putStrLn $ "Unpacked " <> inFile <> " into " <> unpackedRoot <> "."
+        putStrLn $ "It holds package id " <> T.unpack (LF.unPackageId unpackedMainPackageId)
+          <> ", which damlc build in that directory should reproduce."
+        -- source: can name a file, and the modules then sit above it, so the directory they were moved to is not one the reader can derive.
+        putStrLn $ "Its modules are under " <> (unpackedRoot </> unpackedSourceRoot) <> "."
+        hFlush stdout
+        -- Both reports predict a build failure rather than impose a policy.
+        unless (null unpackedMissingModules) $
+          hPutStrLn stderr $ intercalate "\n"
+            [ "The DAR carries no source for "
+                <> intercalate ", " (map moduleNameString unpackedMissingModules) <> "."
+            , "The build fails with Could not find module until you add it."
+            ]
+        -- A build in the tree writes its DAR to the path the option names, so whoever is about to run one is told first.
+        unless (null unpackedOutputsOutsidePackage) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory, with no -o of its own, writes the DAR outside the package:" ]
+            <> [ "  " <> T.unpack (optionName option) <> maybe "" ((" " <>) . T.unpack) (optionValue option) <> "."
+               | option <- unpackedOutputsOutsidePackage
+               ]
+        -- The options stay in the written daml.yaml, because taking one out changes the build that file describes.
+        unless (null unpackedRefusedOptions) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory does not build the package the DAR holds"
+                <> " while these build options stay in its daml.yaml:"
+            ]
+            <> [ "  " <> renderOptionRefused refused <> "."
+               | refused <- unpackedRefusedOptions
+               ]
+
 -- | Should source files for doc test be imported into the test package (default yes)
 newtype ImportSource = ImportSource Bool
 
@@ -1606,6 +1660,7 @@ options numProcessors buildOptions =
       <> Damldoc.cmd numProcessors cliOptions (\cli -> Command DamlDoc Nothing $ Damldoc.exec cli)
       <> cmdInspectDar
       <> cmdValidateDar
+      <> cmdUnpackDar
       <> cmdDocTest numProcessors cliOptions
       <> cmdLint numProcessors cliOptions
       <> cmdStudio
