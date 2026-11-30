@@ -45,6 +45,9 @@ sqrt x
 exp : Decimal -> Decimal
 exp x
   | x == 0.0 = 1.0
+  -- For x < -24.0, the result is less than 0.5 * 10^-10, so it rounds to 0.0.
+  -- This guard also stops an overflow in `exp (negate x)` for x <= -64.0.
+  | x < -24.0 = 0.0
   | x < 0.0 = 1.0 / exp (negate x)
   | otherwise =
     let (y, e) = expInner 1.0 1.0 x
