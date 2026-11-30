@@ -63,7 +63,7 @@ import MkIface
 import Module
 import qualified Module as Ghc
 import HscTypes
-import DA.Daml.Project.Types (PackagePath (..), VersionInfo, versionToString)
+import DA.Daml.Project.Types (PackagePath (..), VersionInfo (..), versionToString)
 import DA.Daml.Project.Consts (getVersionInfo)
 
 import ComponentVersion.Class (ComponentVersioned)
@@ -194,7 +194,7 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                          pure EmbeddedDamlYaml
                              { edyName = pName
                              , edyVersion = pVersion
-                             , edyDamlcVersion = T.pack (versionToString versionInfo)
+                             , edyDamlcVersion = T.pack (versionToString (viComponentVersion versionInfo))
                              , edySource = source
                              , edyExposedModules = pExposedModules
                              , edyDataDependencies = pointedAt
