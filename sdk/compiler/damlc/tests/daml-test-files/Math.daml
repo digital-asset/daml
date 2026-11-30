@@ -1,10 +1,8 @@
 -- Copyright (c) 2020, Digital Asset (Switzerland) GmbH and/or its affiliates.
 -- All rights reserved.
 
-{-# OPTIONS_GHC -Wno-x-exceptions #-}
-
--- @INFO range=57:22-57:32; Use sqrt
--- @INFO range=76:15-76:25; Use sqrt
+-- @INFO range=54:22-54:32; Use sqrt
+-- @INFO range=73:15-73:25; Use sqrt
 
 
 module Math where
@@ -12,7 +10,6 @@ module Math where
 import Daml.Script
 import DA.Math
 import DA.Assert
-import DA.Exception (GeneralError (..))
 import DA.Text (implode, unlines)
 
 expTest = script do
@@ -129,11 +126,11 @@ quadrantTestCases = do
     ]
 
 powerZeroNegativeExponentTest = script do
-  let expectError y =
-        try do
-          assertFail ("expected an error, got " <> show (0.0 ** y))
-        catch
-          GeneralError msg ->
-            msg === "exponentiation is undefined for zero base with negative exponent"
+  let expectError y = do
+        res <- tryFailureStatus (pure (0.0 ** y))
+        case res of
+          Left status ->
+            status.message === "exponentiation is undefined for zero base with negative exponent"
+          Right r -> assertFail ("expected an error, got " <> show r)
   expectError (-1.0)
   expectError (-0.5)
