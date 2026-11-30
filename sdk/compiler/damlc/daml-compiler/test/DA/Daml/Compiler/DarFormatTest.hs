@@ -135,6 +135,16 @@ refusedOptionTests = testGroup "refusedOptions"
                     , refusedReason = OptionOutsidePackage
                     }
                 ]
+    , testCase "a -optP that carries a path behind a flag of its own" $
+        refusedOptions ["--ghc-option=-optP-I/etc"]
+            @?= [ OptionRefused
+                    { refusedOption = "--ghc-option"
+                    , refusedValue = Just "-optP-I/etc"
+                    , refusedReason = OptionNamesProgram
+                    }
+                ]
+    , testCase "a -optc, which passes its value to the C compiler" $
+        map refusedReason (refusedOptions ["--ghc-option=-optc-O2"]) @?= [OptionNamesProgram]
     , testCase "--ghc-option with a relative include path" $
         refusedOptions ["--ghc-option=-idaml"] @?= []
     , testCase "--ghc-option with an absolute include path" $
@@ -154,8 +164,28 @@ refusedOptionTests = testGroup "refusedOptions"
                     }
                 ]
     , testCase "the options a rebuild overrides, which it reads and does not act on" $
-        refusedOptions ["--jobs", "4", "--enable-multi-package", "yes", "--incremental", "yes"]
+        refusedOptions ["--jobs", "1", "--enable-multi-package", "yes", "--incremental", "yes"]
             @?= []
+    , testCase "--jobs above one, whose package id a rebuild at one job does not reproduce" $
+        refusedOptions ["--jobs", "4"]
+            @?= [ OptionRefused
+                    { refusedOption = "--jobs"
+                    , refusedValue = Just "4"
+                    , refusedReason = OptionMoreThanOneJob
+                    }
+                ]
+    , testCase "-j, which damlc reads as every processor" $
+        refusedOptions ["-j"]
+            @?= [ OptionRefused
+                    { refusedOption = "-j"
+                    , refusedValue = Nothing
+                    , refusedReason = OptionMoreThanOneJob
+                    }
+                ]
+    , testCase "--jobs with no value" $
+        map refusedReason (refusedOptions ["--jobs"]) @?= [OptionMoreThanOneJob]
+    , testCase "--jobs=1 written with an equals sign" $
+        refusedOptions ["--jobs=1"] @?= []
     , testCase "--ghc-option that names neither a program nor a path" $
         refusedOptions ["--ghc-option=-Wno-orphans"] @?= []
     , testCase "an option that replayedOptions does not name" $
@@ -176,6 +206,6 @@ refusedOptionTests = testGroup "refusedOptions"
                 ]
     , testCase "the message of an option that is not replayed names the package id" $
         assertBool "the reason does not mention the package id" $
-            all ("package id" `isInfixOf`) $
-                map renderOptionRefused (refusedOptions ["--include=extra"])
+            all (("package id" `isInfixOf`) . renderOptionRefused)
+                (refusedOptions ["--include=extra"])
     ]

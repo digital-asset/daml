@@ -19,6 +19,7 @@ module DA.Daml.Compiler.VerifyDar
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
+import DA.Daml.Compiler.DarFormat (OptionReason (..), refusedReason)
 import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
 import DA.Daml.Compiler.UnpackDar
 import DA.Daml.Project.Types (versionToString)
@@ -65,6 +66,10 @@ errorExitCode = ExitFailure 5
 -- every rule of the format is about what the archive holds.
 refusalExitCode :: UnpackError -> ExitCode
 refusalExitCode = \case
+    -- A build at more than one job gives a package id that no rebuild
+    -- reproduces, so no later damlc verifies this DAR either.
+    BuildOptionNotReplayed refused
+        | refusedReason refused == OptionMoreThanOneJob -> ExitFailure 3
     -- The DAR records an option that this damlc does not replay, so a later
     -- one may well verify it.
     BuildOptionNotReplayed {} -> ExitFailure 6
