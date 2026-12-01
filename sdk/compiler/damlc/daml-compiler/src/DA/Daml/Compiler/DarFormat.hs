@@ -265,7 +265,7 @@ refusedOptions = mapMaybe check . buildOptionsOf
 
     ghcOptionsOf option =
         concatMap T.words $
-            [fromMaybe "" (optionValue option) | optionName option == "--ghc-option"]
+            [fromMaybe "" (optionValue option)]
                 <> [optionName option <> fromMaybe "" (optionValue option)]
 
 -- | The options of a @build-options:@ list that write a file outside the

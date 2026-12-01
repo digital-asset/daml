@@ -112,6 +112,24 @@ refusedOptionTests = testGroup "refusedOptions"
                 ]
     , testCase "a warning flag carries its value, as damlc writes it" $
         refusedOptions ["-Wno-upgrade-interfaces"] @?= []
+    , testCase "a long option whose value is a flag naming the preprocessor" $
+        refusedOptions ["--target", "-pgmP./pp.sh"]
+            @?= [ OptionRefused
+                    { refusedOption = "--target"
+                    , refusedValue = Just "-pgmP./pp.sh"
+                    , refusedReason = OptionNamesProgram
+                    }
+                ]
+    , testCase "a long option whose value is a flag reading outside the package" $
+        refusedOptions ["--package-name", "-i../shared"]
+            @?= [ OptionRefused
+                    { refusedOption = "--package-name"
+                    , refusedValue = Just "-i../shared"
+                    , refusedReason = OptionOutsidePackage
+                    }
+                ]
+    , testCase "a long option with a value of its own is replayed" $
+        refusedOptions ["--target", "2.3"] @?= []
     , testCase "-j keeps the option after it, because it takes no value" $
         refusedOptions ["-j", "--target=2.3"]
             @?= [ OptionRefused
