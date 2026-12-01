@@ -294,9 +294,7 @@ resolveEntries outputDir archive = do
                    -- The write of each file under a directory creates it, and a directory entry has no content.
                    | isDirectoryEntry name -> Right Nothing
                    | otherwise -> Right (Just (destination, entry))
-
-    -- Case-folded, because a case-insensitive file system writes Daml.yaml and
-    -- daml.yaml to one file.
+    -- On a case-insensitive file system, daml.yaml and Daml.yaml are one file, so a DAR with both is refused even where they are two.
     collision destinations =
         listToMaybe
             [ destination
