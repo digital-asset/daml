@@ -186,7 +186,9 @@ buildOptionsOf elements = case elements of
         BuildOption {optionName = name, optionValue = value} : buildOptionsOf rest
 
     withSeparateValue name rest = case rest of
-        value : afterValue | not ("-" `T.isPrefixOf` value) -> withValue name (Just value) afterValue
+        value : afterValue
+            | "--" `T.isPrefixOf` name || not ("-" `T.isPrefixOf` value) ->
+                withValue name (Just value) afterValue
         _ -> withValue name Nothing rest
 
 -- | An option of a @build-options:@ list that a reader of a DAR does not
@@ -202,6 +204,7 @@ data OptionReason
     = OptionNamesProgram
     | OptionOutsidePackage
     | OptionMoreThanOneJob
+    | OptionValueMissing
     | OptionNotReplayed
     deriving (Eq, Show)
 
@@ -215,6 +218,8 @@ renderOptionRefused refused =
         OptionOutsidePackage -> "makes the build read a file outside of the package"
         OptionMoreThanOneJob ->
             "records a build at more than one job, whose package id a rebuild at one job does not reproduce"
+        OptionValueMissing ->
+            "damlc needs a value for, so a rebuild stops in its option parsing before it compiles"
         OptionNotReplayed -> "a build from a DAR does not replay, because its effect on the package id is not known"
 
 -- | The options in @build-options:@ that a reader of a DAR does not
@@ -227,6 +232,7 @@ refusedOptions = mapMaybe check . buildOptionsOf
         | namesAProgram option = Just (refuse option OptionNamesProgram)
         | readsOutsideThePackage option = Just (refuse option OptionOutsidePackage)
         | moreThanOneJob option = Just (refuse option OptionMoreThanOneJob)
+        | valueMissing option = Just (refuse option OptionValueMissing)
         | optionName option `elem` (replayedOptions <> ignoredOptions) = Nothing
         | otherwise = Just (refuse option OptionNotReplayed)
 
@@ -243,6 +249,10 @@ refusedOptions = mapMaybe check . buildOptionsOf
 
     readsOutsideThePackage option =
         or [outside path | ghcOption <- ghcOptionsOf option, path <- pathsOf ghcOption]
+
+    -- A replayed option that damlc parses with a value is not replayable
+    valueMissing option =
+        optionName option `elem` replayedOptions && optionValue option == Nothing
 
     -- damlc reads -j as every processor and takes no value for it, so --jobs 1 is the one spelling a rebuild at one job reproduces.
     moreThanOneJob option =
@@ -293,12 +303,13 @@ replayedOptions :: [T.Text]
 replayedOptions =
     [ "--target"
     , "--package"
+    , "--explicit-serializable"
+    , "--force-utility-package"
     , "--package-name"
     , "--enable-interfaces"
     , "--typecheck-upgrades"
     , "--ghc-option"
     , "-W"
-    , "-w"
     ]
 
 -- | The options that a DAR rebuild ignores. @--jobs@ is here for the value 1,

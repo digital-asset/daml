@@ -66,10 +66,9 @@ errorExitCode = ExitFailure 5
 -- every rule of the format is about what the archive holds.
 refusalExitCode :: UnpackError -> ExitCode
 refusalExitCode = \case
-    -- A build at more than one job gives a package id that no rebuild
-    -- reproduces, so no later damlc verifies this DAR either.
+    -- A build at more than one job gives a non-reproducible package id
     BuildOptionNotReplayed refused
-        | refusedReason refused == OptionMoreThanOneJob -> ExitFailure 3
+        | refusedReason refused `elem` [OptionMoreThanOneJob, OptionValueMissing] -> ExitFailure 3
     -- The DAR records an option that this damlc does not replay, so a later
     -- one may well verify it.
     BuildOptionNotReplayed {} -> ExitFailure 6
