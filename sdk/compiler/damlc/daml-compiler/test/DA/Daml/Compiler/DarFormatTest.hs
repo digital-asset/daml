@@ -80,6 +80,46 @@ refusedOptionTests :: TestTree
 refusedOptionTests = testGroup "refusedOptions"
     [ testCase "the options damlc writes for a package with a dependency" $
         refusedOptions ["--target=2.3", "--package=dep-1.0.0"] @?= []
+    , testCase "--explicit-serializable, which decides what a package can serialize" $
+        refusedOptions ["--explicit-serializable=yes"] @?= []
+    , testCase "--force-utility-package, which daml-script itself is built with" $
+        refusedOptions ["--force-utility-package=yes"] @?= []
+    , testCase "--force-utility-package with its value in the next element" $
+        refusedOptions ["--force-utility-package", "yes"] @?= []
+    , testCase "--explicit-serializable without a value, which damlc does not parse" $
+        refusedOptions ["--explicit-serializable"]
+            @?= [ OptionRefused
+                    { refusedOption = "--explicit-serializable"
+                    , refusedValue = Nothing
+                    , refusedReason = OptionValueMissing
+                    }
+                ]
+    , testCase "--force-utility-package without a value" $
+        refusedOptions ["--force-utility-package"]
+            @?= [ OptionRefused
+                    { refusedOption = "--force-utility-package"
+                    , refusedValue = Nothing
+                    , refusedReason = OptionValueMissing
+                    }
+                ]
+    , testCase "-W without a value, which damlc does not parse either" $
+        refusedOptions ["-W"]
+            @?= [ OptionRefused
+                    { refusedOption = "-W"
+                    , refusedValue = Nothing
+                    , refusedReason = OptionValueMissing
+                    }
+                ]
+    , testCase "a warning flag carries its value, as damlc writes it" $
+        refusedOptions ["-Wno-upgrade-interfaces"] @?= []
+    , testCase "-j keeps the option after it, because it takes no value" $
+        refusedOptions ["-j", "--target=2.3"]
+            @?= [ OptionRefused
+                    { refusedOption = "-j"
+                    , refusedValue = Nothing
+                    , refusedReason = OptionMoreThanOneJob
+                    }
+                ]
     , testCase "--output with an absolute value, which damlc writes itself" $
         refusedOptions ["--output=/build/my-package-1.0.0.dar"] @?= []
     , testCase "-o with an absolute value" $
@@ -100,14 +140,11 @@ refusedOptionTests = testGroup "refusedOptions"
                     , refusedReason = OptionNamesProgram
                     }
                 ]
-      -- 'buildOptionsOf' reads a -pgm flag that follows --ghc-option as an
-      -- option of its own, and its one-letter rule splits -pgmP./pp.sh into
-      -- -p and gmP./pp.sh, so both spellings have to be refused.
     , testCase "a -pgm flag in the element after --ghc-option" $
         refusedOptions ["--ghc-option", "-pgmP./pp.sh"]
             @?= [ OptionRefused
-                    { refusedOption = "-p"
-                    , refusedValue = Just "gmP./pp.sh"
+                    { refusedOption = "--ghc-option"
+                    , refusedValue = Just "-pgmP./pp.sh"
                     , refusedReason = OptionNamesProgram
                     }
                 ]
@@ -122,8 +159,8 @@ refusedOptionTests = testGroup "refusedOptions"
     , testCase "a value whose second word names the C preprocessor, in two elements" $
         refusedOptions ["--ghc-option", "-Wall -pgmP./pp.sh"]
             @?= [ OptionRefused
-                    { refusedOption = "-W"
-                    , refusedValue = Just "all -pgmP./pp.sh"
+                    { refusedOption = "--ghc-option"
+                    , refusedValue = Just "-Wall -pgmP./pp.sh"
                     , refusedReason = OptionNamesProgram
                     }
                 ]
