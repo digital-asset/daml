@@ -11,7 +11,7 @@ LOG=$(mktemp)
 trap "cat $LOG" EXIT
 
 function print_help () {
-  echo "Builds and locally publishes artifacts from the local canton repository in canton/canton_version.bzl:LOCAL_CANTON_PATH in such a way that this Daml repository can use them."
+  echo "Builds and locally publishes artifacts from the local canton repository in bazel/versions/canton.version.bzl:CANTON_LOCAL_PATH in such a way that this Daml repository can use them."
   echo "For more information on usage, consult canton/README.md"
   echo ""
   echo "Usage: $0 [-h|-v] [--all|--libraries|--app|--repin]"
