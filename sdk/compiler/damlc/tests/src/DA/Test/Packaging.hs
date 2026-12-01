@@ -1911,6 +1911,33 @@ tests Tools{damlc} = testGroup "Packaging" $
             expectOptionRefused damlc unknown dir (ExitFailure 6)
                 "its effect on the package id is not known"
 
+      , testCase "verify keeps a Daml package that the work directory holds" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let work = dir </> "work"
+                mine = work </> "unpacked"
+            createDirectoryIfMissing True (mine </> "daml")
+            writeFileUTF8 (mine </> "daml.yaml") "name: mine\nversion: 1.0.0\nsource: daml\n"
+            writeFileUTF8 (mine </> "daml" </> "Mine.daml") "module Mine where"
+            out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 5)
+            assertInfixOf "is neither empty nor absent" out
+            assertFileExists (mine </> "daml.yaml")
+            assertFileExists (mine </> "daml" </> "Mine.daml")
+
+      , testCase "verify replaces what an earlier run of its own wrote" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let work = dir </> "work"
+            out <- expectVerifyWith damlc ["--work-directory", work] dar ExitSuccess
+            assertInfixOf "verified" out
+            assertFileExists (work </> ".damlc-verify")
+            let stale = work </> "unpacked" </> "stale.txt"
+            writeFileUTF8 stale "from the first run"
+            again <- expectVerifyWith damlc ["--work-directory", work] dar ExitSuccess
+            assertInfixOf "verified" again
+            staleLeft <- doesFileExist stale
+            assertBool "verify kept a file of its own earlier run" (not staleLeft)
+
       , testCase "a recorded build at more than one job is not verifiable" $
           withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
