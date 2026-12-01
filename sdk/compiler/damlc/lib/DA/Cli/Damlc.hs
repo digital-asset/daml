@@ -1521,11 +1521,20 @@ execUnpackDar inFile outputDir =
         exitWith (ExitFailure 1)
       Right UnpackedDar {..} -> do
         putStrLn $ "Unpacked " <> inFile <> " into " <> unpackedRoot <> "."
-        putStrLn $ "It holds package id " <> T.unpack (LF.unPackageId unpackedMainPackageId)
-          <> ", which damlc build in that directory should reproduce."
+        putStrLn $ "The DAR holds package id " <> T.unpack (LF.unPackageId unpackedMainPackageId) <> "."
+
         -- source: can name a file, and the modules then sit above it, so the directory they were moved to is not one the reader can derive.
         putStrLn $ "Its modules are under " <> (unpackedRoot </> unpackedSourceRoot) <> "."
         hFlush stdout
+        -- unpack-dar writes the tree the DAR describes and says what a build
+        -- in it does. verify is the command that decides whether the DAR
+        -- reproduces its package id.
+        unless (null unpackedNotReproducible) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory does not reproduce the package id the DAR holds:" ]
+            <> [ "  " <> renderUnpackError finding <> "."
+               | finding <- unpackedNotReproducible
+               ]
         -- Both reports predict a build failure rather than impose a policy.
         unless (null unpackedMissingModules) $
           hPutStrLn stderr $ intercalate "\n"
