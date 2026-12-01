@@ -1870,7 +1870,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             -- The components entry still names damlc, and dpm reads this file
             -- all the same.
             expectRefusedBeforeUnpacking damlc carrying dir
-                "a DAR that damlc built has no component.yaml"
+                "a DAR that damlc builds has no component.yaml"
 
       , testCase "a data-dependency with an absolute path is refused" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
