@@ -15,7 +15,7 @@ function cleanup () {
 trap cleanup EXIT
 
 function print_help () {
-  echo "Builds and locally publishes artifacts from this Daml repository in such a way that the local canton repository in canton/canton_version.bzl:LOCAL_CANTON_PATH can use them."
+  echo "Builds and locally publishes artifacts from this Daml repository in such a way that the local canton repository in bazel/versions/canton.version.bzl:CANTON_LOCAL_PATH can use them."
   echo ""
   echo "For more information on usage, consult canton/README.md"
   echo ""

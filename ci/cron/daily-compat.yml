@@ -300,7 +300,7 @@ jobs:
           git fetch
           git checkout "origin/$source_branch"
 
-          old_canton_tag=$(grep 'CANTON_OPEN_SOURCE_TAG' canton/canton_version.bzl | sed 's/.*"\(.*\)".*/\1/')
+          old_canton_tag=$(grep '^CANTON_VERSION' bazel/versions/canton.version.bzl | sed 's/.*"\(.*\)".*/\1/')
           old_canton_commit="${old_canton_tag##*v}"
 
           version=$(ci/refresh-canton.sh)
@@ -315,11 +315,11 @@ jobs:
 
           branch="main-canton-update-$version"
 
-          if git diff --exit-code "origin/$source_branch" -- canton daml-lf/daml-lf-versions.json daml-lf/daml-lf-features.json >/dev/null; then
+          if git diff --exit-code "origin/$source_branch" -- bazel/versions/canton.version.bzl canton daml-lf/daml-lf-versions.json daml-lf/daml-lf-features.json >/dev/null; then
               echo "Already up-to-date with latest Canton source & snapshot."
           else
               if [ "main" = "$source_branch" ] && [ '${{ variables.publishing_enabled }}' = 'true' ]; then
-                  git add canton/canton_version.bzl canton/shared_dependencies.json maven_install_2.13.json daml-lf/daml-lf-versions.json daml-lf/daml-lf-features.json
+                  git add bazel/versions/canton.version.bzl canton/shared_dependencies.json maven_install_2.13.json daml-lf/daml-lf-versions.json daml-lf/daml-lf-features.json
                   new_canton_commit="${version##*v}"
 
                   changelog=$(curl -s -H "Authorization: token $GITHUB_TOKEN" \

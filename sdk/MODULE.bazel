@@ -727,8 +727,6 @@ use_repo(
 
 # --- Maven version constants ---
 
-CANTON_VERSION = "3.9.0-snapshot.20261125.21566.0.vef9dd45c"
-
 AUTH0_JWT_VERSION = "4.2.1"
 
 SHAPELESS_VERSION = "2.4.0-M1"
@@ -807,51 +805,57 @@ SCALAFMT_VERSION = "3.5.1"
 
 # --- Maven / JVM dependencies ---
 
+canton_ext = use_extension("//bazel/canton:canton_extension.bzl", "canton_extension")
+canton_ext.maven(
+    artifacts = [
+        "com.daml:base-errors_2.13",
+        "com.daml:bindings-java",
+        "com.daml:community-admin-api_2.13",
+        "com.daml:community-base_2.13",
+        "com.daml:contextualized-logging_2.13",
+        "com.daml:crypto_2.13",
+        "com.daml:daml-grpc-utils_2.13",
+        "com.daml:daml-jwt_2.13",
+        "com.daml:daml-lf-api-type-signature_2.13",
+        "com.daml:daml-lf-archive_2.13",
+        "com.daml:daml-lf-archive-encoder_2.13",
+        "com.daml:daml-lf-data_2.13",
+        "com.daml:daml-lf-encoder_2.13",
+        "com.daml:daml-lf-engine_2.13",
+        "com.daml:daml-lf-ide-ledger_2.13",
+        "com.daml:daml-lf-interpreter_2.13",
+        "com.daml:daml-lf-language_2.13",
+        "com.daml:daml-lf-parser_2.13",
+        "com.daml:daml-lf-stable-packages_2.13",
+        "com.daml:daml-lf-transaction_2.13",
+        "com.daml:daml-lf-upgrade-check_2.13",
+        "com.daml:daml-lf-validation_2.13",
+        "com.daml:daml-resources_2.13",
+        "com.daml:daml-tls_2.13",
+        "com.daml:ledger-api-core_2.13",
+        "com.daml:ledger-api-proto",
+        "com.daml:ledger-api-scala_2.13",
+        "com.daml:ledger-api-value_2.13",
+        "com.daml:ledger-resources_2.13",
+        "com.daml:logging-entries_2.13",
+        "com.daml:magnolify-addon_2.13",
+        "com.daml:nonempty_2.13",
+        "com.daml:observability-metrics_2.13",
+        "com.daml:ports_2.13",
+        "com.daml:rs-grpc-bridge_2.13",
+        "com.daml:rs-grpc-pekko_2.13",
+        "com.daml:scala-utils_2.13",
+        "com.daml:testing-utils_2.13",
+        "com.daml:timer-utils_2.13",
+        "com.daml:util-observability_2.13",
+    ],
+)
+use_repo(canton_ext, "canton_maven")
+
 maven_ext = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+maven_ext.from_toml(libs_versions_toml = "@canton_maven//:libs.versions.toml")
 maven_ext.install(
     artifacts = [
-        # com.daml / canton
-        "com.daml:base-errors_2.13:" + CANTON_VERSION,
-        "com.daml:bindings-java:" + CANTON_VERSION,
-        "com.daml:community-admin-api_2.13:" + CANTON_VERSION,
-        "com.daml:community-base_2.13:" + CANTON_VERSION,
-        "com.daml:contextualized-logging_2.13:" + CANTON_VERSION,
-        "com.daml:crypto_2.13:" + CANTON_VERSION,
-        "com.daml:daml-grpc-utils_2.13:" + CANTON_VERSION,
-        "com.daml:daml-jwt_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-api-type-signature_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-archive_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-archive-encoder_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-data_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-encoder_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-engine_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-ide-ledger_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-interpreter_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-language_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-parser_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-stable-packages_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-transaction_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-upgrade-check_2.13:" + CANTON_VERSION,
-        "com.daml:daml-lf-validation_2.13:" + CANTON_VERSION,
-        "com.daml:daml-resources_2.13:" + CANTON_VERSION,
-        "com.daml:daml-tls_2.13:" + CANTON_VERSION,
-        "com.daml:ledger-api-core_2.13:" + CANTON_VERSION,
-        "com.daml:ledger-api-proto:" + CANTON_VERSION,
-        "com.daml:ledger-api-scala_2.13:" + CANTON_VERSION,
-        "com.daml:ledger-api-value_2.13:" + CANTON_VERSION,
-        "com.daml:ledger-resources_2.13:" + CANTON_VERSION,
-        "com.daml:logging-entries_2.13:" + CANTON_VERSION,
-        "com.daml:magnolify-addon_2.13:" + CANTON_VERSION,
-        "com.daml:nonempty_2.13:" + CANTON_VERSION,
-        "com.daml:observability-metrics_2.13:" + CANTON_VERSION,
-        "com.daml:ports_2.13:" + CANTON_VERSION,
-        "com.daml:rs-grpc-bridge_2.13:" + CANTON_VERSION,
-        "com.daml:rs-grpc-pekko_2.13:" + CANTON_VERSION,
-        "com.daml:scala-utils_2.13:" + CANTON_VERSION,
-        "com.daml:testing-utils_2.13:" + CANTON_VERSION,
-        "com.daml:timer-utils_2.13:" + CANTON_VERSION,
-        "com.daml:util-observability_2.13:" + CANTON_VERSION,
-
         # auth
         "com.auth0:java-jwt:" + AUTH0_JWT_VERSION,
 
