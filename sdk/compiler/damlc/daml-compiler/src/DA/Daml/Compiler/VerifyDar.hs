@@ -15,21 +15,18 @@ module DA.Daml.Compiler.VerifyDar
     , verifyDetail
     , notVerifiableReason
     ) where
-
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
 import DA.Daml.Compiler.DarFormat (OptionReason (..), refusedReason)
-import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
 import DA.Daml.Compiler.UnpackDar
 import DA.Daml.Project.Types (versionToString)
 import qualified "zip-archive" Codec.Archive.Zip as Zip
 import ComponentVersion.Class (ComponentVersioned, getComponentVersion)
 import qualified Data.ByteString.Lazy as BSL
-import Control.Monad.Extra (whenM)
 import Data.List (sortOn)
 import qualified Data.Text as T
-import System.Directory (createDirectoryIfMissing, doesFileExist, makeAbsolute, removePathForcibly)
+import System.Directory (createDirectoryIfMissing, doesFileExist, listDirectory, makeAbsolute, removePathForcibly)
 import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Extra (withTempDir)
@@ -113,6 +110,10 @@ unpackedSubdirectory, rebuiltDarName :: FilePath
 unpackedSubdirectory = "unpacked"
 rebuiltDarName = "rebuilt.dar"
 
+-- | The file that denotes @verify@ wrote this work directory.
+workDirectoryMarker :: FilePath
+workDirectoryMarker = ".damlc-verify"
+
 -- | Unpack @darPath@, rebuild it and compare the main package id.
 --
 -- @workDirectory@ names a directory that is created if it is absent and that
@@ -150,16 +151,20 @@ verifyDar rebuild workDirectory darPath = withWorkDirectory $ \workDir -> do
             -- relative path would resolve against that tree instead.
             absolute <- makeAbsolute workDir
             createDirectoryIfMissing True absolute
-            -- Only what a run writes: a tree with the embedded daml.yaml at
-            -- its root, and the DAR of the rebuild. Anything else in the
-            -- directory, including a tree of the operator's own, stays and
-            -- refuses the run.
-            let unpackedDir = absolute </> unpackedSubdirectory
-                rebuiltDar = absolute </> rebuiltDarName
-            whenM (doesFileExist (unpackedDir </> embeddedDamlYamlEntryPath)) $
-                removePathForcibly unpackedDir
-            whenM (doesFileExist rebuiltDar) $ removePathForcibly rebuiltDar
-            act absolute
+            ours <- doesFileExist (absolute </> workDirectoryMarker)
+            entries <- listDirectory absolute
+            if not ours && not (null entries)
+                then pure (NotVerifiable (OutputDirectoryNotEmpty absolute))
+                else do
+                    writeFile (absolute </> workDirectoryMarker) markerContent
+                    removePathForcibly (absolute </> unpackedSubdirectory)
+                    removePathForcibly (absolute </> rebuiltDarName)
+                    act absolute
+
+    markerContent = unlines
+        [ "This directory holds the unpacked tree and the rebuilt DAR of damlc verify."
+        , "Each run replaces both. Remove the directory to reclaim the space."
+        ]
 
 -- | damlc does not restrict unknown @daml.yaml@ fields, so it ignores the
 -- embedded @components:@ list and rebuilds on whichever damlc the operator
