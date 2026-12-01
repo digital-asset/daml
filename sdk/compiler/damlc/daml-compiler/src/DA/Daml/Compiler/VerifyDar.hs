@@ -27,6 +27,7 @@ import qualified "zip-archive" Codec.Archive.Zip as Zip
 import ComponentVersion.Class (ComponentVersioned, getComponentVersion)
 import qualified Data.ByteString.Lazy as BSL
 import Control.Monad.Extra (whenM)
+import Data.List (sortOn)
 import qualified Data.Text as T
 import System.Directory (createDirectoryIfMissing, doesFileExist, makeAbsolute, removePathForcibly)
 import System.Exit (ExitCode (..))
@@ -66,12 +67,11 @@ errorExitCode = ExitFailure 5
 -- every rule of the format is about what the archive holds.
 refusalExitCode :: UnpackError -> ExitCode
 refusalExitCode = \case
-    -- A build at more than one job gives a non-reproducible package id
+    -- The effect of the option on the package id is not known to this damlc,
+    -- so a later one may well verify the DAR. Every other refused option is
+    -- one that no damlc replays, and falls through to exit 3.
     BuildOptionNotReplayed refused
-        | refusedReason refused `elem` [OptionMoreThanOneJob, OptionValueMissing] -> ExitFailure 3
-    -- The DAR records an option that this damlc does not replay, so a later
-    -- one may well verify it.
-    BuildOptionNotReplayed {} -> ExitFailure 6
+        | refusedReason refused == OptionNotReplayed -> ExitFailure 6
     -- The work directory holds a tree that verify did not write, which the
     -- operator chose and can undo.
     OutputDirectoryNotEmpty {} -> errorExitCode
@@ -180,9 +180,11 @@ notVerifiableReason unpacked
     -- A rebuild leaves out an option that it does not replay, so it is a
     -- different build from the one the DAR records and its package id says
     -- nothing about the archive. The option is reported instead of built on.
-    | refused : _ <- unpackedRefusedOptions unpacked =
+    | refused : _ <- sortOn unknownToThisDamlc (unpackedRefusedOptions unpacked) =
         Just (BuildOptionNotReplayed refused)
     | otherwise = Nothing
+  where
+    unknownToThisDamlc refused = refusedReason refused == OptionNotReplayed
 
 -- | The version an embedded @components: damlc:@ entry names for this binary
 -- to be the compiler that built the DAR. It is the version of this component,
