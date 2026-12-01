@@ -22,8 +22,8 @@ import           Control.Monad.Extra
 import           Data.Foldable (for_)
 
 import DA.Daml.LF.Ast
-import DA.Daml.LF.TypeChecker.Env
-import DA.Daml.LF.TypeChecker.Error
+import DA.Daml.LF.TypeChecker.Env (withContext, MonadGamma)
+import DA.Daml.LF.TypeChecker.Error (Context(..), InterfacePart(..), TemplatePart(..))
 import Data.Functor.Foldable (cataA, embed)
 import DA.Daml.LF.Ast.Recursive (TypeF(..))
 
