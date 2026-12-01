@@ -1867,7 +1867,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             withEmbeddedDamlYaml dar preprocessed $ embeddedDamlYamlFor "plain"
                 [damlcComponentEntry]
                 ["build-options:", "- --cpp", "- ./pp.sh"]
-            expectOptionRefused damlc preprocessed dir (ExitFailure 6)
+            expectOptionRefused damlc preprocessed dir (ExitFailure 3)
                 "names a program that the build runs instead of the compiler"
 
       , testCase "a ghc-option naming the preprocessor is not verifiable" $ withTempDir $ \dir -> do
@@ -1876,7 +1876,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             withEmbeddedDamlYaml dar preprocessed $ embeddedDamlYamlFor "plain"
                 [damlcComponentEntry]
                 ["build-options:", "- --ghc-option", "- -pgmP./pp.sh"]
-            expectOptionRefused damlc preprocessed dir (ExitFailure 6)
+            expectOptionRefused damlc preprocessed dir (ExitFailure 3)
                 "names a program that the build runs instead of the compiler"
 
       , testCase "a ghc-option naming the preprocessor in one element is not verifiable" $
@@ -1886,8 +1886,30 @@ tests Tools{damlc} = testGroup "Packaging" $
             withEmbeddedDamlYaml dar preprocessed $ embeddedDamlYamlFor "plain"
                 [damlcComponentEntry]
                 ["build-options: ['--ghc-option=-pgmP./pp.sh']"]
-            expectOptionRefused damlc preprocessed dir (ExitFailure 6)
+            expectOptionRefused damlc preprocessed dir (ExitFailure 3)
                 "names a program that the build runs instead of the compiler"
+
+      , testCase "a ghc-option reading outside the package is not verifiable" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let climbing = dir </> "climbing.dar"
+            withEmbeddedDamlYaml dar climbing $ embeddedDamlYamlFor "plain"
+                [damlcComponentEntry]
+                ["build-options: ['--ghc-option=-i../shared']"]
+            expectOptionRefused damlc climbing dir (ExitFailure 3)
+                "makes the build read a file outside of the package"
+
+      , testCase "an option whose effect this damlc does not know is not verifiable" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let unknown = dir </> "unknown-option.dar"
+            withEmbeddedDamlYaml dar unknown $ embeddedDamlYamlFor "plain"
+                [damlcComponentEntry]
+                ["build-options: ['--no-such-option=1']"]
+            -- A later damlc may replay this option, so the refusal is this
+            -- damlc's own limit rather than the DAR's problem.
+            expectOptionRefused damlc unknown dir (ExitFailure 6)
+                "its effect on the package id is not known"
 
       , testCase "a recorded build at more than one job is not verifiable" $
           withTempDir $ \dir -> do
