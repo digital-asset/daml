@@ -1,0 +1,18 @@
+-- Copyright (c) 2026, Digital Asset (Switzerland) GmbH and/or its affiliates.
+-- All rights reserved.
+
+module DateToDateUTC where
+
+import Daml.Script
+import DA.Assert
+import DA.Date
+
+toDateUTCTest = script do
+  -- After the epoch
+  toDateUTC (datetime 1970 Jan 1 0 0 0) === date 1970 Jan 1
+  toDateUTC (datetime 2024 Feb 29 23 59 59) === date 2024 Feb 29
+  -- Before the epoch: the result must not round toward the epoch
+  toDateUTC (datetime 1969 Dec 31 23 59 59) === date 1969 Dec 31
+  toDateUTC (datetime 1969 Dec 31 0 0 0) === date 1969 Dec 31
+  toDateUTC (datetime 1969 Dec 30 23 59 59) === date 1969 Dec 30
+  toDateUTC (datetime 1 Jan 1 0 0 1) === date 1 Jan 1
