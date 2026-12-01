@@ -180,6 +180,9 @@ compilerCheck unpacked
 -- | What a rebuild cannot repair, and nor can the operator.
 notVerifiableReason :: UnpackedDar -> Maybe UnpackError
 notVerifiableReason unpacked
+    -- What the DAR says about itself comes first, because a rebuild of a tree
+    -- that holds another package says nothing about this DAR.
+    | finding : _ <- unpackedNotReproducible unpacked = Just finding
     | missing@(_ : _) <- unpackedMissingModules unpacked =
         Just (ModulesWithoutSource missing)
     -- A rebuild leaves out an option that it does not replay, so it is a

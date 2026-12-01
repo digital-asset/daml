@@ -77,6 +77,9 @@ data UnpackedDar = UnpackedDar
       -- ^ The directory the shipped modules were moved to, relative to 'unpackedRoot'. See 'relocationRoot'.
     , unpackedDamlcVersion :: T.Text
       -- ^ The @damlc@ version from the embedded @components:@ list.
+    , unpackedNotReproducible :: [UnpackError]
+      -- ^ What stops a rebuild in the tree from reproducing the DAR, while
+      -- leaving the tree worth writing.
     , unpackedOutputsOutsidePackage :: [BuildOption]
       -- ^ The @build-options:@ that write a DAR outside the package.
     , unpackedRefusedOptions :: [OptionRefused]
@@ -87,7 +90,9 @@ data UnpackedDar = UnpackedDar
       -- ^ Modules of the main DALF the DAR ships no source for.
     }
 
--- | Errors that stop a DAR from being unpacked.
+-- | What a reader of a DAR refuses. 'unpackDar' returns one of these when it
+-- writes no tree. 'unpackedNotReproducible' captures the options that
+-- will make the build non-reproducible.
 data UnpackError
     = NoEmbeddedDamlYaml
     | EmbeddedDamlYamlUnparseable ConfigError
@@ -194,10 +199,7 @@ unpackDar darPath outputDir = runExceptT $ do
             =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf config)
     whenJust (componentFilePath (map Zip.eRelativePath (Zip.zEntries archive))) $
         throwE . ComponentFileInArchive
-    liftEither DependencyOutsideArchive (dependenciesInsidePackage fields)
-    whenJust (upgradedPackagePath =<< pUpgradeDar fields) $ throwE . UpgradesNamesPath
     disabled <- liftEither EmbeddedDamlYamlUnparseable (interpolationDisabled config)
-    unless disabled $ throwE InterpolationEnabled
 
     -- relativeSource refuses to write a source: that escapes, and this reads the field back as untrusted text.
     let source = normalise (pSrc fields)
@@ -213,15 +215,23 @@ unpackDar darPath outputDir = runExceptT $ do
 
     let metadata = LF.packageMetadata mainPackage
         embeddedVersion = fromMaybe (LF.PackageVersion "0.0.0") (pVersion fields)
-    unless (LF.packageName metadata == pName fields && LF.packageVersion metadata == embeddedVersion) $
-        throwE $ MainDalfDisagreesWithEmbedded
-            (identityOf (LF.packageName metadata) (LF.packageVersion metadata))
-            (identityOf (pName fields) embeddedVersion)
-    let embeddedUnitId =
+        embeddedUnitId =
             T.pack $ Ghc.unitIdString $ pkgNameVersion (pName fields) (pVersion fields)
-    whenJust packageName $ \fromManifest ->
-        unless (T.pack fromManifest == embeddedUnitId) $
-            throwE (ManifestDisagreesWithEmbedded (T.pack fromManifest) embeddedUnitId)
+
+    let notReproducible =
+            [DependencyOutsideArchive reason | Left reason <- [dependenciesInsidePackage fields]]
+                <> [UpgradesNamesPath path | Just path <- [upgradedPackagePath =<< pUpgradeDar fields]]
+                <> [InterpolationEnabled | not disabled]
+                <> [ MainDalfDisagreesWithEmbedded
+                        (identityOf (LF.packageName metadata) (LF.packageVersion metadata))
+                        (identityOf (pName fields) embeddedVersion)
+                   | LF.packageName metadata /= pName fields
+                        || LF.packageVersion metadata /= embeddedVersion
+                   ]
+                <> [ ManifestDisagreesWithEmbedded (T.pack fromManifest) embeddedUnitId
+                   | Just fromManifest <- [packageName]
+                   , T.pack fromManifest /= embeddedUnitId
+                   ]
 
     -- The tree, and then the sources moved to where source: expects them.
     sourceRoot <- liftIO $ flip onException discardWritten $ do
@@ -246,6 +256,7 @@ unpackDar darPath outputDir = runExceptT $ do
         { unpackedRoot = outputDir
         , unpackedSourceRoot = sourceRoot
         , unpackedDamlcVersion = damlcVersion
+        , unpackedNotReproducible = notReproducible
         , unpackedOutputsOutsidePackage = outputsOutsidePackage (map T.pack (pBuildOptions fields))
         , unpackedRefusedOptions = refusedOptions (map T.pack (pBuildOptions fields))
         , unpackedMainPackageId = mainPackageId
