@@ -9,8 +9,20 @@ schedule, i.e. if you add an entry effective at or after the first
 header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
+## Until 2026-12-08 (Exclusive)
+- Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
+  negative `y`. Before, it returned `0.0`. This change can break code that
+  uses `0.0 ** y` with a negative `y`. (PR #23669)
+
+## Until 2026-12-01 (Exclusive)
+- Daml Stdlib: `exp x` in `DA.Math` now returns `0.0` for `x < -24.0`. Before,
+  it failed with an `ArithmeticError` for `x <= -64.0`. The result does not
+  change for inputs that worked before. (PR #23671)
+
 ## Until 2026-11-24 (Exclusive)
 - Add support for package-ids in the `upgrades` daml.yaml field and CLI flag
+- The default version of Daml-LF is now 2.4. A Daml project that does not
+  specify an LF version now compiles to LF 2.4. (PR #23645)
 
 ## Until 2026-11-10 (Exclusive)
 - Fixed Js Codegen @daml/types version generation
