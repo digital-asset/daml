@@ -1,0 +1,182 @@
+# Ott spec -> Coq, proofs, and the typeset spec (PDF + HTML).  Every step is a sandboxed genrule
+# calling a tool from PATH, so run from inside `nix develop`:
+#   bazel test //...
+
+load("//:defs.bzl", "SPEC_FILES", "SPEC_TYPED", "SPEC_UNTYPED", "coq_compile", "coq_print", "ott_coq_cmd", "ott_inputs")
+
+package(default_visibility = ["//visibility:public"])
+
+# --- Spec -> Coq ------------------------------------------------------------
+
+# The whole spec.
+genrule(
+    name = "ott_coq",
+    srcs = SPEC_FILES,
+    outs = ["cek_generated.v"],
+    cmd = ott_coq_cmd(),
+    message = "Ott -> Coq ",
+)
+
+coq_compile(name = "cek_generated_vo", src = "cek_generated.v")
+
+# TYPED LAYER ONLY: source syntax + the type system, no runtime sort in scope.
+# Ott fails if a typing RULE names a runtime construct; the compile catches a
+# leak in an `embed`, which Ott copies through unchecked.
+genrule(
+    name = "ott_typed",
+    srcs = SPEC_TYPED,
+    outs = ["cek_typed.v"],
+    cmd = ott_coq_cmd(SPEC_TYPED),
+    message = "Ott -> Coq (typed layer) ",
+)
+
+coq_compile(name = "cek_typed_vo", src = "cek_typed.v")
+
+# UNTYPED LAYER ONLY: the erased syntax + the machine, with no type, kind,
+# context or table in scope.  Same two-part check as ott_typed.
+genrule(
+    name = "ott_untyped",
+    srcs = SPEC_UNTYPED,
+    outs = ["cek_untyped.v"],
+    cmd = ott_coq_cmd(SPEC_UNTYPED),
+    message = "Ott -> Coq (untyped layer) ",
+)
+
+coq_compile(name = "cek_untyped_vo", src = "cek_untyped.v")
+
+# --- Proofs -----------------------------------------------------------------
+
+# What is proved: the statements and the hand-written definitions they use.
+coq_compile(
+    name = "cek_statements_vo",
+    src = "coq/core/cek_statements.v",
+    deps = [":cek_generated_vo", ":cek_step_vo"],
+)
+
+# Executable stepf, and its equivalence with the generated step relation.
+coq_compile(
+    name = "cek_step_vo",
+    src = "coq/core/cek_step.v",
+    deps = [":cek_generated_vo"],
+)
+
+coq_compile(
+    name = "cek_equiv_vo",
+    src = "coq/core/cek_equiv.v",
+    deps = [
+        ":cek_generated_vo",
+        ":cek_step_vo",
+    ],
+)
+
+# Polymorphism support, then progress + preservation (the type-safety proof).
+coq_compile(
+    name = "cek_poly_vo",
+    src = "coq/core/cek_poly.v",
+    deps = [":cek_generated_vo", ":cek_step_vo", ":cek_statements_vo"],
+)
+
+coq_compile(
+    name = "cek_pure_safety_vo",
+    src = "coq/core/cek_pure_safety.v",
+    deps = [":cek_generated_vo", ":cek_step_vo", ":cek_statements_vo", ":cek_poly_vo"],
+)
+
+# Prove each statement (cek_theorems.v) and capture coqc's `Print Assumptions`
+# output.
+coq_print(
+    name = "proof_assumptions",
+    src = "coq/core/cek_theorems.v",
+    deps = [
+        ":cek_generated_vo",
+        ":cek_step_vo",
+        ":cek_statements_vo",
+        ":cek_poly_vo",
+        ":cek_pure_safety_vo",
+        ":cek_equiv_vo",
+    ],
+)
+
+# The proofs compile and every theorem reports "Closed under the global context".
+sh_test(
+    name = "proofs_build_test",
+    size = "small",
+    timeout = "short",
+    srcs = ["tools/check_assumptions.sh"],
+    args = [
+        "$(rootpath :proof_assumptions)",
+        "$(rootpath coq/core/cek_theorems.v)",
+    ],
+    data = [
+        ":proof_assumptions",
+        "coq/core/cek_theorems.v",
+    ],
+)
+
+# --- Spec -> LaTeX -> PDF ---------------------------------------------------
+
+genrule(
+    name = "ott_tex",
+    srcs = SPEC_FILES,
+    outs = ["cek_generated.tex"],
+    cmd = "ott %s -o $@" % ott_inputs(),
+    message = "Ott -> LaTeX ",
+)
+
+genrule(
+    name = "spec_pdf",
+    srcs = [":ott_tex"],
+    outs = ["cek_generated.pdf"],
+    cmd = """
+set -eu
+work="$$(mktemp -d)"
+export HOME="$$work" TEXMFVAR="$$work/texmf-var"
+cp $(location :ott_tex) "$$work/cek_generated.tex"
+(cd "$$work" \\
+  && pdflatex -interaction=nonstopmode -halt-on-error cek_generated.tex >pass1.log 2>&1 \\
+  && pdflatex -interaction=nonstopmode -halt-on-error cek_generated.tex >pass2.log 2>&1) \\
+  || { echo "pdflatex failed:" >&2; tail -n 40 "$$work"/pass*.log >&2; exit 1; }
+cp "$$work/cek_generated.pdf" $@
+""",
+    message = "LaTeX -> PDF ",
+)
+
+sh_test(
+    name = "spec_pdf_test",
+    size = "small",
+    timeout = "short",
+    srcs = ["tools/check_pdf.sh"],
+    args = ["$(rootpath :spec_pdf)"],
+    data = [":spec_pdf"],
+)
+
+# --- Spec -> HTML -----------------------------------------------------------
+
+# One self-contained HTML page from the same LaTeX: KaTeX css + fonts inlined,
+# so the file opens offline in any browser.
+genrule(
+    name = "spec_html",
+    srcs = [
+        ":ott_tex",
+        "tools/spec_html.js",
+        "tools/spec_html.css",
+    ],
+    outs = ["cek_spec.html"],
+    cmd = "node $(location tools/spec_html.js) --standalone" +
+          " --tex $(location :ott_tex) --out $@ >/dev/null",
+    message = "Spec -> HTML ",
+)
+
+# `bazel run //:update_rendered` refreshes the checked-in spec.pdf and spec.html.
+sh_binary(
+    name = "update_rendered",
+    srcs = ["tools/update_rendered.sh"],
+    args = [
+        "$(rootpath :spec_pdf)",
+        "$(rootpath :spec_html)",
+    ],
+    data = [
+        ":spec_pdf",
+        ":spec_html",
+    ],
+)

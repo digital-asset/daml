@@ -1,0 +1,7 @@
+# Empty module graph: no third-party Bazel deps (no rules_ocaml/rules_coq), so
+# Bazel stays fully offline.  Every action is a genrule invoking a tool from the
+# Nix dev shell.
+module(
+    name = "ott_coq",
+    version = "0.1.0",
+)
