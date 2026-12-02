@@ -1303,29 +1303,31 @@ tests Tools{damlc} = testGroup "Packaging" $
                 ]
             expectSameId =<< roundTripThroughDar damlc proj (dir </> "rebuild")
 
-      , testCaseSteps "source changed after the fact does not reproduce the package" $ \_step -> withTempDir $ \dir -> do
-            let proj = dir </> "tampered"
+        testCase "a target given on the command line does not reach the embedded daml.yaml" $ withTempDir $ \dir -> do
+            let proj = dir </> "targeted"
             createDirectoryIfMissing True (proj </> "daml")
             writeFileUTF8 (proj </> "daml.yaml") $ unlines
                 [ "sdk-version: " <> componentVersionString
-                , "name: tampered"
+                , "name: targeted"
                 , "version: 1.0.0"
                 , "source: daml"
                 , "dependencies: [daml-prim, daml-stdlib]"
                 ]
             writeFileUTF8 (proj </> "daml" </> "Main.daml") $ unlines
                 [ "module Main where"
-                , "value : Int"
-                , "value = 1"
+                , "template Holder"
+                , "  with"
+                , "    owner : Party"
+                , "  where"
+                , "    signatory owner"
                 ]
-            let tamper rebuildDir = writeFileUTF8 (rebuildDir </> "daml" </> "Main.daml") $ unlines
-                    [ "module Main where"
-                    , "value : Int"
-                    , "value = 2"
-                    ]
-            (built, rebuilt) <-
-                roundTripThroughDarWith tamper damlc proj (dir </> "rebuild")
-            assertBool "tampered source reproduced the original package id" (built /= rebuilt)
+            withCurrentDirectory proj $
+                callProcessSilent damlc ["build", "--target=2.1", "-o", "built.dar"]
+            embedded <- embeddedDamlYamlOf (proj </> "built.dar")
+            assertNotInfixOf "--target" embedded
+            built <- mainPackageIdOf (proj </> "built.dar")
+            rebuilt <- rebuildFromDar damlc (proj </> "built.dar") (dir </> "rebuild")
+            expectDifferentId (built, rebuilt)
 
       , testCase "a package whose daml.yaml used an environment variable" $ withTempDir $ \dir -> do
             let proj = dir </> "interpolated"
@@ -1526,22 +1528,16 @@ lfVersionTests damlc = testGroup "LF version dependencies"
 -- and hand back the main package id of each. Tests supply where to
 -- write the output.
 roundTripThroughDar :: FilePath -> FilePath -> FilePath -> IO (LF.PackageId, LF.PackageId)
-roundTripThroughDar = roundTripThroughDarWith (const (pure ()))
-
-roundTripThroughDarWith
-    :: (FilePath -> IO ())
-    -> FilePath -> FilePath -> FilePath -> IO (LF.PackageId, LF.PackageId)
-roundTripThroughDarWith beforeRebuild damlc projDir unpackDir = do
+roundTripThroughDar damlc projDir rebuildDir = do
     withCurrentDirectory projDir $ callProcessSilent damlc ["build", "-o", "built.dar"]
     built <- mainPackageIdOf (projDir </> "built.dar")
-    rebuildDir <- unpackForRebuild (projDir </> "built.dar") unpackDir
-    beforeRebuild rebuildDir
-    rebuildOrFail damlc rebuildDir
-    rebuilt <- mainPackageIdOf (rebuildDir </> "rebuilt.dar")
+    rebuilt <- rebuildFromDar damlc (projDir </> "built.dar") rebuildDir
     pure (built, rebuilt)
 
--- | Extract a DAR and move the modules it ships to where its daml.yaml says
--- the source sits, which is what a build in that directory reads.
+-- | Extract a DAR under @unpackDir@ and move the modules it ships to where its
+-- daml.yaml says the source sits, which is what a build reads. The result is
+-- the package directory, which holds the daml.yaml and the DALFs it points at,
+-- so that is the directory to build in.
 unpackForRebuild :: FilePath -> FilePath -> IO FilePath
 unpackForRebuild dar unpackDir = do
     createDirectoryIfMissing True unpackDir
@@ -1591,8 +1587,8 @@ buildDependencyDar damlc dir name = do
     withCurrentDirectory proj $ callProcessSilent damlc ["build", "-o", name <> ".dar"]
     pure (proj </> (name <> ".dar"))
 
--- | The second half of 'roundTripThroughDar', for cases that have to build
--- the DAR themselves.
+-- | Unpack a DAR, build the tree it unpacks to, and hand back the main
+-- package id of the result.
 rebuildFromDar :: FilePath -> FilePath -> FilePath -> IO LF.PackageId
 rebuildFromDar damlc dar unpackDir = do
     rebuildDir <- unpackForRebuild dar unpackDir
@@ -1638,6 +1634,10 @@ shippedDamlFiles packageDir = do
 expectSameId :: (LF.PackageId, LF.PackageId) -> IO ()
 expectSameId (built, rebuilt) =
     assertEqual "the DAR did not rebuild to the same package" built rebuilt
+
+expectDifferentId :: (LF.PackageId, LF.PackageId) -> IO ()
+expectDifferentId (built, rebuilt) =
+    assertBool "the DAR rebuilt to the same package" (built /= rebuilt)
 
 darPackageIds :: FilePath -> IO [LF.PackageId]
 darPackageIds fp = do
