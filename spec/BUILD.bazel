@@ -17,7 +17,10 @@ genrule(
     message = "Ott -> Coq ",
 )
 
-coq_compile(name = "cek_generated_vo", src = "cek_generated.v")
+coq_compile(
+    name = "cek_generated_vo",
+    src = "cek_generated.v",
+)
 
 # TYPED LAYER ONLY: source syntax + the type system, no runtime sort in scope.
 # Ott fails if a typing RULE names a runtime construct; the compile catches a
@@ -30,7 +33,10 @@ genrule(
     message = "Ott -> Coq (typed layer) ",
 )
 
-coq_compile(name = "cek_typed_vo", src = "cek_typed.v")
+coq_compile(
+    name = "cek_typed_vo",
+    src = "cek_typed.v",
+)
 
 # UNTYPED LAYER ONLY: the erased syntax + the machine, with no type, kind,
 # context or table in scope.  Same two-part check as ott_typed.
@@ -42,7 +48,10 @@ genrule(
     message = "Ott -> Coq (untyped layer) ",
 )
 
-coq_compile(name = "cek_untyped_vo", src = "cek_untyped.v")
+coq_compile(
+    name = "cek_untyped_vo",
+    src = "cek_untyped.v",
+)
 
 # --- Proofs -----------------------------------------------------------------
 
@@ -50,7 +59,10 @@ coq_compile(name = "cek_untyped_vo", src = "cek_untyped.v")
 coq_compile(
     name = "cek_statements_vo",
     src = "coq/core/cek_statements.v",
-    deps = [":cek_generated_vo", ":cek_step_vo"],
+    deps = [
+        ":cek_generated_vo",
+        ":cek_step_vo",
+    ],
 )
 
 # Executable stepf, and its equivalence with the generated step relation.
@@ -73,13 +85,22 @@ coq_compile(
 coq_compile(
     name = "cek_poly_vo",
     src = "coq/core/cek_poly.v",
-    deps = [":cek_generated_vo", ":cek_step_vo", ":cek_statements_vo"],
+    deps = [
+        ":cek_generated_vo",
+        ":cek_statements_vo",
+        ":cek_step_vo",
+    ],
 )
 
 coq_compile(
     name = "cek_pure_safety_vo",
     src = "coq/core/cek_pure_safety.v",
-    deps = [":cek_generated_vo", ":cek_step_vo", ":cek_statements_vo", ":cek_poly_vo"],
+    deps = [
+        ":cek_generated_vo",
+        ":cek_poly_vo",
+        ":cek_statements_vo",
+        ":cek_step_vo",
+    ],
 )
 
 # Prove each statement (cek_theorems.v) and capture coqc's `Print Assumptions`
@@ -88,12 +109,12 @@ coq_print(
     name = "proof_assumptions",
     src = "coq/core/cek_theorems.v",
     deps = [
+        ":cek_equiv_vo",
         ":cek_generated_vo",
-        ":cek_step_vo",
-        ":cek_statements_vo",
         ":cek_poly_vo",
         ":cek_pure_safety_vo",
-        ":cek_equiv_vo",
+        ":cek_statements_vo",
+        ":cek_step_vo",
     ],
 )
 
@@ -108,8 +129,8 @@ sh_test(
         "$(rootpath coq/core/cek_theorems.v)",
     ],
     data = [
-        ":proof_assumptions",
         "coq/core/cek_theorems.v",
+        ":proof_assumptions",
     ],
 )
 
@@ -176,7 +197,7 @@ sh_binary(
         "$(rootpath :spec_html)",
     ],
     data = [
-        ":spec_pdf",
         ":spec_html",
+        ":spec_pdf",
     ],
 )

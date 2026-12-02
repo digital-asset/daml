@@ -124,7 +124,7 @@ def coq_print(name, src, deps = [], out = None, tags = []):
     out = out if out != None else name + ".txt"
     env = 'export ROCQPATH="$$COQPATH" HOME="$$work" && unset COQPATH && '
     run = (
-        'set -o pipefail\n' +
+        "set -o pipefail\n" +
         '(cd "$$work" && %scoqc -Q . CEK -w %s %s.v) ' +
         '| sed -E "s/cek_(generated|step|notations|statements)\\.//g" ' +
         '> "$(RULEDIR)/%s"'
