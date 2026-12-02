@@ -124,3 +124,13 @@ quadrantTestCases = do
     , show actual
     , " (delta of ", show delta, ")"
     ]
+
+powerZeroNegativeExponentTest = script do
+  let expectError y = do
+        res <- tryFailureStatus (pure (0.0 ** y))
+        case res of
+          Left status ->
+            status.message === "exponentiation is undefined for zero base with negative exponent"
+          Right r -> assertFail ("expected an error, got " <> show r)
+  expectError (-1.0)
+  expectError (-0.5)
