@@ -94,7 +94,3 @@ out
 /bazel/ide/.bazel-path
 
 docs/build/
-
-# TODO: REMOVE
-.bzlmigration/
-experiments/
