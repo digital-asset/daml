@@ -189,30 +189,31 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                  srcRoot <- getSrcRoot pSrc
                  let packageRoot = maybe "." unwrapPackagePath mbProjectPath
                  let pointedAt = dataDependencies (Map.keys unstableDeps)
-                 let mbEmbeddedDamlYaml = do
-                         source <- relativeSource packageRoot pSrc
-                         pure EmbeddedDamlYaml
-                             { edyName = pName
-                             , edyVersion = pVersion
-                             , edyDamlcVersion = T.pack (versionToString (viComponentVersion versionInfo))
-                             , edySource = source
-                             , edyExposedModules = pExposedModules
-                             , edyDataDependencies = pointedAt
-                             , edyUpgrades = LF.unUpgradedPackageId <$> mbUpgradedPackageId
-                             , edyModulePrefixes = pModulePrefixes
-                             , edyBuildOptions =
-                                 map T.pack pBuildOptions
-                                 <> packageExposureFlags rootDepsUnitIds pointedAt
-                                 <> upgradeCheckOptions (LF.unUpgradedPackageId <$> mbUpgradedPackageId)
-                             }
-                 when (isNothing mbEmbeddedDamlYaml) $
-                     liftIO $ IdeLogger.logWarning (ideLogger service) $ T.concat
-                         [ "This DAR will carry no daml.yaml, so it cannot be rebuilt from its own contents: source "
-                         , T.pack (show pSrc)
-                         , " resolves outside the package root "
-                         , T.pack (show packageRoot)
-                         , "."
-                         ]
+                 embeddedDamlYamlSource <- case relativeSource packageRoot pSrc of
+                     Just relative -> pure relative
+                     Nothing -> do
+                         -- FIXME: Should be producing a proper diagnostic (this
+                         -- pattern is copied from validateExposedModules)
+                         liftIO $ hPutStrLn stderr $ concat
+                             [ "source ", show pSrc
+                             , " resolves outside the package root ", show packageRoot
+                             , ", so this DAR could not be rebuilt from its own contents."
+                             ]
+                         MaybeT (pure Nothing)
+                 let embeddedDamlYaml = EmbeddedDamlYaml
+                         { edyName = pName
+                         , edyVersion = pVersion
+                         , edyDamlcVersion = T.pack (versionToString (viComponentVersion versionInfo))
+                         , edySource = embeddedDamlYamlSource
+                         , edyExposedModules = pExposedModules
+                         , edyDataDependencies = pointedAt
+                         , edyUpgrades = LF.unUpgradedPackageId <$> mbUpgradedPackageId
+                         , edyModulePrefixes = pModulePrefixes
+                         , edyBuildOptions =
+                             map T.pack pBuildOptions
+                             <> packageExposureFlags rootDepsUnitIds pointedAt
+                             <> upgradeCheckOptions (LF.unUpgradedPackageId <$> mbUpgradedPackageId)
+                         }
                  (unshipped, unreported) <- lift $ unshippedSources files
                  unless (null unshipped) $
                      liftIO $ IdeLogger.logWarning (ideLogger service) $ T.concat
@@ -239,7 +240,7 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                        files
                        dataFiles
                        ifaces
-                       mbEmbeddedDamlYaml
+                       (Just embeddedDamlYaml)
                    , Just pkgId
                    )
 
