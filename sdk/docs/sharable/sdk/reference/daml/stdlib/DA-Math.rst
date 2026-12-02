@@ -22,8 +22,8 @@ Functions
 
   Take a power of a number Example\: ``2.0 ** 3.0 == 8.0``\.
 
-  ``0.0 ** y`` is ``0.0`` for positive ``y`` and an error for negative ``y``\.
   ``x ** 0.0`` is ``1.0`` for any ``x``\.
+  ``0.0 ** y`` is ``0.0`` for positive ``y`` and an error for negative ``y``\.
 
 .. _function-da-math-sqrt-24467:
 
