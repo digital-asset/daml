@@ -33,6 +33,9 @@ import System.FilePath (isAbsolute, makeRelative, normalise, splitDirectories)
 embeddedDamlYamlEntryPath :: FilePath
 embeddedDamlYamlEntryPath = "daml.yaml"
 
+-- | What the embedded daml.yaml records. This is not PackageConfigFields,
+-- damlc's record of a project's daml.yaml: the damlc version, the carried
+-- DALFs and the upgraded package id come from the build, not from a daml.yaml.
 data EmbeddedDamlYaml = EmbeddedDamlYaml
     { edyName :: LF.PackageName
     , edyVersion :: Maybe LF.PackageVersion
