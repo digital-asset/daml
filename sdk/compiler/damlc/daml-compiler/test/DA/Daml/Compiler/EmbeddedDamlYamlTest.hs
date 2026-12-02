@@ -56,8 +56,8 @@ renderTests = testGroup "renderEmbeddedDamlYaml"
         assertBool "no data-dependencies key" (not ("data-dependencies:" `isInfixOf` rendered))
         assertBool "no module-prefixes key" (not ("module-prefixes:" `isInfixOf` rendered))
         assertBool "no build-options key" (not ("build-options:" `isInfixOf` rendered))
-    , testCase "points at the DALFs the DAR carries" $
-        assertInfixOf "- my-package-1.0.0-abc/dep-1.0.0-def.dalf"
+    , testCase "points at the DALFs the DAR carries, relative to the package directory" $
+        assertInfixOf "- dep-1.0.0-def.dalf"
             (render sample { edyDataDependencies = [Ghc.stringToUnitId "dep-1.0.0"] })
     , testCase "always lists the base packages as dependencies" $ do
         let rendered = render sample
@@ -99,7 +99,7 @@ renderTests = testGroup "renderEmbeddedDamlYaml"
         }
     render = BSLC.unpack . renderEmbeddedDamlYaml dalfPaths
     dalfPaths = Map.fromList
-        [ (Ghc.stringToUnitId "dep-1.0.0", "my-package-1.0.0-abc/dep-1.0.0-def.dalf") ]
+        [ (Ghc.stringToUnitId "dep-1.0.0", "dep-1.0.0-def.dalf") ]
     assertInfixOf needle haystack =
         assertBool (show needle <> " not found in:\n" <> haystack) (needle `isInfixOf` haystack)
     indexOf needle haystack =

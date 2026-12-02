@@ -440,19 +440,19 @@ createArchive pName pVersion versionInfo pkgId dalf dalfDependencies srcRoot fil
     let dalfName = pkgName </> fullPkgName pName pVersion pkgId <.> "dalf"
     let dependencyEntries =
             [ ( stringToUnitId (T.unpack depName)
-              , pkgName </> T.unpack depName <> "-" <> (T.unpack $ LF.unPackageId depPkgId) <> ".dalf"
+              , T.unpack depName <> "-" <> (T.unpack $ LF.unPackageId depPkgId) <> ".dalf"
               , BSL.fromStrict bs
               )
             | (depName, bs, depPkgId) <- dalfDependencies
             ]
-    let dependencies = [(path, content) | (_, path, content) <- dependencyEntries]
+    let dependencies = [(pkgName </> path, content) | (_, path, content) <- dependencyEntries]
     let dataFiles' =
             [ (pkgName </> "data" </> n, BSC.fromStrict bs)
             | (n, bs) <- dataFiles
             ]
     let dalfPaths = Map.fromList [(unitId, path) | (unitId, path, _) <- dependencyEntries]
     let embeddedFiles =
-            [ (embeddedDamlYamlEntryPath, renderEmbeddedDamlYaml dalfPaths embedded)
+            [ (pkgName </> embeddedDamlYamlEntryPath, renderEmbeddedDamlYaml dalfPaths embedded)
             | Just embedded <- [mbEmbeddedDamlYaml]
             ]
     -- construct a zip file from all required files
