@@ -59,23 +59,7 @@ case "$(uname -s)" in
   Darwin|Linux)
     tar=$(abspath "$(runfile_by_name tar)")
     mktgz=$(abspath $(rlocation _main/bazel_tools/sh/mktgz))
-    # Support both the BCR layout (`patchelf~/patchelf`) and the
-    # pinned static-release layout (`patchelf~/bin/patchelf`).
-    patchelf_runfile=""
-    for candidate in \
-      "patchelf~/patchelf" \
-      "patchelf~/bin/patchelf" \
-      "_main~patchelf~patchelf/bin/patchelf" \
-      "_main/external/_main~patchelf~patchelf/bin/patchelf" \
-      "+patchelf+patchelf/patchelf" \
-      "+patchelf+patchelf/bin/patchelf" \
-      "_main/external/+patchelf+patchelf/bin/patchelf"
-    do
-      patchelf_runfile=$(rlocation "$candidate" || true)
-      if [[ -n "${patchelf_runfile:-}" ]]; then
-        break
-      fi
-    done
+    patchelf_runfile=$(rlocation "+patchelf+patchelf/bin/patchelf" || true)
     if [[ -z "${patchelf_runfile:-}" ]]; then
       echo "ERROR: cannot locate patchelf in runfiles" >&2
       exit 1

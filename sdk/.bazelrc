@@ -34,8 +34,6 @@ build --incompatible_strict_action_env
 # Heap bumped to 8 GB max (from 3 GB) to avoid OOM during full //... builds (~23k actions) under bzlmod.
 startup --host_jvm_args=-Xms4g --host_jvm_args=-Xmx8g --host_jvm_args=-Djdk.tls.client.protocols=TLSv1.2
 
-# Limit the number of parallel actions spawned by Bazel to the number of
-# physical CPUs. (Assuming a CPU with hyp,5"
 build --local_resources=cpu="HOST_CPUS*.5"
 
 # Enable sandboxing and caching for exclusive tests
@@ -58,15 +56,6 @@ test --strategy=Scalac=worker
 #  to regular symbol". See
 #  https://github.com/grpc/grpc/pull/13929/files
 build --copt -DGRPC_BAZEL_BUILD
-
-# build --java_language_version=17
-# build:linux --java_runtime_version=nixpkgs_java_17
-# build:linux --tool_java_runtime_version=nixpkgs_java_17
-# build:darwin --java_runtime_version=nixpkgs_java_17
-# build:darwin --tool_java_runtime_version=nixpkgs_java_17
-# build:windows --java_runtime_version=17
-# build:windows --tool_java_runtime_version=17
-# build --tool_java_language_version=17
 
 build --java_language_version=17
 build --tool_java_language_version=17

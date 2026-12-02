@@ -482,25 +482,8 @@ HASKELL_PACKAGES = [
     "tasty-quickcheck",
 ]
 
-# GHC's `integer-gmp` core library emits `-lgmp` into every Haskell
-# link command. Under the bzlmod migration we register a hermetic
-# C/C++ toolchain whose sysroot ships no libgmp; the host's
-# `/usr/lib/libgmp.so` is no longer on the linker search path. Wire the
-# hermetic `@gmp//:gmp_cc_lib` (built by sdk/bazel/extensions/files/
-# gmp.BUILD.bzl) into every stack_snapshot package that is generated as
-# a `haskell_cabal_library`, so `-L<gmp-dir>` reaches its link command.
-#
-# `stack_snapshot.bzl` (rules_haskell 0.18) only supports per-package
-# `extra_deps` via the `package` tag class -- there is no global
-# `snapshot.extra_deps` attribute (see external/rules_haskell~/
-# extensions/stack_snapshot.bzl _package_tag at L80-132 and _snapshot_tag
-# at L17-29). The legacy WORKSPACE flow used the same per-package shape
-# (sdk/bazel-haskell-deps.bzl L450-453).
 GMP_DEPS = ["@gmp//:gmp_cc_lib"]
 
-# Transitive stackage packages that also link `-lgmp` (observed failing
-# in sdk/dump.txt). They are not exposed top-level via HASKELL_PACKAGES
-# but must still be configured here so the `extra_deps` reaches them.
 HASKELL_TRANSITIVE_GMP_PACKAGES = [
     "appar",
     "auto-update",
@@ -576,14 +559,6 @@ HASKELL_TRANSITIVE_GMP_PACKAGES = [
     for pkg in HASKELL_TRANSITIVE_GMP_PACKAGES
 ]
 
-# Group I: `digest` and `zlib` Cabal packages additionally need the
-# foreign zlib library + zlib.h header at configure-time. The bzlmod
-# port dropped the legacy mapping `extra_deps = {"digest": [...],
-# "zlib": [...]}` from sdk/bazel-haskell-deps.bzl L450-453, leaving the
-# Cabal `Setup.hs` configure failing with "Missing (or bad) header
-# file: zlib.h" / "Missing (or bad) C library: z" (sdk/dump.txt L246,
-# L310). `@libz//:libz` is the hermetic zlib cc_library; `@libz//:libs`
-# carries the bundled libz.so.
 stack_snapshot_ext.package(
     name = "digest",
     extra_deps = [
@@ -598,16 +573,6 @@ stack_snapshot_ext.package(
         "@gmp//:gmp_cc_lib",
     ],
 )
-
-# Group II: `haskeline` and `bzlib-conduit` each need an extra foreign
-# library beyond gmp. `haskeline` links `-ltinfo` via `terminfo` (the
-# hermetic sysroot ships no libtinfo; sdk/dump.txt L328/L524),
-# so we wire the hermetic `//bazel/haskell/toolchain:tinfo_cc_lib` (libtinfo built at
-# action time via configure_make on the cc toolchain). `bzlib-conduit` fails
-# Cabal's configure with "Missing (or bad) C library: bz2"
-# (sdk/dump.txt L600-601), so we wire `@bzip2//:bz2_cc_lib` (built by
-# sdk/bazel/extensions/files/bzip2.BUILD.bzl), which exposes both the
-# libbz2.so and the bzlib.h header that the configure step probes.
 stack_snapshot_ext.package(
     name = "haskeline",
     extra_deps = [
@@ -636,10 +601,6 @@ stack_snapshot_ext.package(
     components_dependencies = {"lib:attoparsec": ["lib:attoparsec-internal"]},
     extra_deps = GMP_DEPS,
 )
-
-# `cabal-doctest` is pulled by setup_deps for xml-conduit. It is a
-# haskell_cabal_library and emits `-lgmp` at link time; failing in
-# sdk/dump.txt at the unix-compat / call-stack wave.
 stack_snapshot_ext.package(
     name = "cabal-doctest",
     extra_deps = GMP_DEPS,
@@ -995,15 +956,6 @@ maven_ext.install(
         "https://europe-maven.pkg.dev/da-images/public-maven-unstable",
     ],
 )
-
-# Counter-overrides for io.grpc:* coordinates.
-# The grpc-java BCR module (@@grpc-java~), which is a transitive dep via
-# googleapis~ → grpc~, provides maven.override() calls that redirect all
-# io.grpc:* Maven coordinates to its own source-built Bazel targets.
-# Those source builds have unresolved dependencies in our setup (e.g.
-# @@googleapis~//google/rpc:rpc_java_proto).  The root module's overrides
-# take precedence, so we redirect each coordinate back to the pre-override
-# Maven JAR that rules_jvm_external stores as original_<label>.
 maven_ext.override(
     coordinates = "io.grpc:grpc-alts",
     target = "@maven//:original_io_grpc_grpc_alts",

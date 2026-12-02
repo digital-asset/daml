@@ -35,9 +35,6 @@ runfile_by_name() {
 
 PIGZ="$(rlocation "pigz+/pigz" || true)"
 if [[ -z "${PIGZ:-}" ]]; then
-  PIGZ="$(rlocation "pigz~/pigz" || true)"
-fi
-if [[ -z "${PIGZ:-}" ]]; then
   PIGZ="$(runfile_by_name pigz)"
 fi
 TAR="$(runfile_by_name tar)"
