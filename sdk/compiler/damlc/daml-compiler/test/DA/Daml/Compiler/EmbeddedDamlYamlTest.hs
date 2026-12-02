@@ -59,8 +59,11 @@ renderTests = testGroup "renderEmbeddedDamlYaml"
     , testCase "points at the DALFs the DAR carries" $
         assertInfixOf "- my-package-1.0.0-abc/dep-1.0.0-def.dalf"
             (render sample { edyDataDependencies = [Ghc.stringToUnitId "dep-1.0.0"] })
-    , testCase "always writes a dependencies list" $
-        assertInfixOf "dependencies: []" (render sample)
+    , testCase "always lists the base packages as dependencies" $ do
+        let rendered = render sample
+        assertInfixOf "dependencies:" rendered
+        assertInfixOf "- daml-prim" rendered
+        assertInfixOf "- daml-stdlib" rendered
 
     , testCase "records the modules the package exposes" $
         assertInfixOf "- A.B" (render sample { edyExposedModules = Just [Ghc.mkModuleName "A.B"] })

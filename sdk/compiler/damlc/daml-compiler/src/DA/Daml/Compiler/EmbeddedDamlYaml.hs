@@ -61,7 +61,10 @@ embeddedDamlYamlValue :: Map Ghc.UnitId FilePath -> EmbeddedDamlYaml -> A.Value
 embeddedDamlYamlValue dalfPaths EmbeddedDamlYaml {..} = A.object $
         [ "components" A..= [componentRef "damlc" edyDamlcVersion]
         , "name" A..= LF.unPackageName edyName
-        , "dependencies" A..= ([] :: [T.Text])
+          -- A rebuild does not need daml-prim and daml-stdlib, they are
+          -- listed so that the generated file follows the same convention as a
+          -- hand-written daml.yaml.
+        , "dependencies" A..= map T.pack basePackages
         , "source" A..= T.pack edySource
         , "environment-variable-interpolation" A..= False
         ]
