@@ -1379,8 +1379,9 @@ tests Tools{damlc} = testGroup "Packaging" $
                 , "  where"
                 , "    signatory owner"
                 ]
-            callCommandSilentWithEnvIn proj [("PACKAGING_TEST_SOURCE", "daml")] $
-                unwords [damlc, "build", "-o", "built.dar"]
+            withCurrentDirectory proj $
+                callProcessSilentWithEnv [("PACKAGING_TEST_SOURCE", "daml")] damlc
+                    ["build", "-o", "built.dar"]
             built <- mainPackageIdOf (proj </> "built.dar")
             -- Rebuilt with the variable gone from the environment.
             rebuilt <- rebuildFromDar damlc (proj </> "built.dar") (dir </> "rebuild")
