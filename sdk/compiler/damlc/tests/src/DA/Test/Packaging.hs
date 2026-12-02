@@ -1335,7 +1335,7 @@ tests Tools{damlc} = testGroup "Packaging" $
                 ]
             expectSameId =<< roundTripThroughDar damlc proj (dir </> "rebuild")
 
-        testCase "a target given on the command line does not reach the embedded daml.yaml" $ withTempDir $ \dir -> do
+      , testCase "a target given on the command line does not reach the embedded daml.yaml" $ withTempDir $ \dir -> do
             let proj = dir </> "targeted"
             createDirectoryIfMissing True (proj </> "daml")
             writeFileUTF8 (proj </> "daml.yaml") $ unlines
@@ -1456,7 +1456,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             expectSameId (built, rebuilt)
       ]
 
-    , -- TODO(https://github.com/digital-asset/daml/issues/23683): carry the
+    , -- TODO(https://github.com/digital-asset/daml/issues/23685): carry the
       -- sources an --include reaches, so that such a DAR rebuilds.
       testCase "a module included from outside source warns" $ withTempDir $ \projDir -> do
           createDirectoryIfMissing True (projDir </> "daml")
