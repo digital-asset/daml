@@ -98,8 +98,8 @@ onSubIde_ :: MultiIdeState -> PackageHome -> (SubIdeData -> SubIdeData) -> STM (
 onSubIde_ miState home f = onSubIde miState home ((,()) . f)
 
 -- Taken directly from the Initialize response
-initializeResult :: Maybe T.Text -> LSP.InitializeResult
-initializeResult mCommandPrefix = LSP.InitializeResult 
+initializeResult :: LSP.InitializeResult
+initializeResult = LSP.InitializeResult
   { _capabilities = LSP.ServerCapabilities 
       { _textDocumentSync = Just $ LSP.InL $ LSP.TextDocumentSyncOptions 
           { _openClose = Just True
@@ -132,11 +132,7 @@ initializeResult mCommandPrefix = LSP.InitializeResult
       , _documentOnTypeFormattingProvider = Nothing
       , _renameProvider = false
       , _foldingRangeProvider = false
-      , _executeCommandProvider = Just (LSP.ExecuteCommandOptions
-          { _workDoneProgress = Nothing
-          , _commands = LSP.List
-              [maybe "" (<> ".") mCommandPrefix <> "typesignature.add"]
-          })
+      , _executeCommandProvider = Just (LSP.ExecuteCommandOptions {_workDoneProgress = Nothing, _commands = LSP.List ["typesignature.add"]})
       , _selectionRangeProvider = false
       , _callHierarchyProvider = false
       , _semanticTokensProvider = Just $ LSP.InR $ LSP.SemanticTokensRegistrationOptions

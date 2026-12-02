@@ -51,12 +51,12 @@ createDefaultPackage = do
     ]
   pure (PackageHome misDefaultPackagePath, cleanup)
 
-runMultiIde :: ComponentVersioned => Logger.Priority -> Maybe T.Text -> [String] -> IO ()
-runMultiIde loggingThreshold mIdentifier args = do
+runMultiIde :: ComponentVersioned => Logger.Priority -> [String] -> IO ()
+runMultiIde loggingThreshold args = do
   homePath <- toPosixFilePath <$> getCurrentDirectory
   (misDefaultPackagePath, cleanupDefaultPackage) <- createDefaultPackage
   let misSubIdeArgs = if loggingThreshold <= Logger.Debug then "--debug" : args else args
-  miState <- newMultiIdeState homePath misDefaultPackagePath loggingThreshold mIdentifier misSubIdeArgs subIdeMessageHandler unsafeAddNewSubIdeAndSend rebootIdeByHome
+  miState <- newMultiIdeState homePath misDefaultPackagePath loggingThreshold misSubIdeArgs subIdeMessageHandler unsafeAddNewSubIdeAndSend rebootIdeByHome
   invalidPackageHomes <- updatePackageData miState
 
   -- Ensure we don't send messages to the client until it finishes initializing
