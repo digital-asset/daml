@@ -244,7 +244,8 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                    , Just pkgId
                    )
 
--- | The sources compiled into the package that the DAR will not carry
+-- | The sources compiled into the package that the DAR will not carry: a
+-- module under an @--include@ directory is compiled in but not carried.
 unshippedSources :: [NormalizedFilePath] -> Action ([NormalizedFilePath], [NormalizedFilePath])
 unshippedSources files = do
     graphs <- mapM getDependencies files
