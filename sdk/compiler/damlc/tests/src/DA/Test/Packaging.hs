@@ -1275,6 +1275,38 @@ tests Tools{damlc} = testGroup "Packaging" $
                 ]
             expectSameId =<< roundTripThroughDar damlc proj (dir </> "rebuild")
 
+      , testCase "a package whose source names a file rather than a directory" $ withTempDir $ \dir -> do
+            let proj = dir </> "file-source"
+            createDirectoryIfMissing True (proj </> "daml")
+            writeFileUTF8 (proj </> "daml.yaml") $ unlines
+                [ "sdk-version: " <> componentVersionString
+                , "name: file-source"
+                , "version: 1.0.0"
+                , "source: daml/Main.daml"
+                , "dependencies: [daml-prim, daml-stdlib]"
+                ]
+            writeFileUTF8 (proj </> "daml" </> "Sibling.daml") $ unlines
+                [ "module Sibling where"
+                , "template Asset"
+                , "  with"
+                , "    owner : Party"
+                , "  where"
+                , "    signatory owner"
+                ]
+            writeFileUTF8 (proj </> "daml" </> "Main.daml") $ unlines
+                [ "module Main where"
+                , "import Sibling"
+                , "template Holder"
+                , "  with"
+                , "    owner : Party"
+                , "  where"
+                , "    signatory owner"
+                , "    nonconsuming choice Make : ContractId Asset"
+                , "      controller owner"
+                , "      do create Asset with owner = owner"
+                ]
+            expectSameId =<< roundTripThroughDar damlc proj (dir </> "rebuild")
+
       , testCase "a package with module prefixes" $ withTempDir $ \dir -> do
             dep <- buildDependencyDar damlc dir "dep"
             let proj = dir </> "prefixed"
@@ -1620,7 +1652,10 @@ sourceDirectoryOf :: FilePath -> IO FilePath
 sourceDirectoryOf damlYaml = do
     fields <- Yaml.decodeFileThrow damlYaml :: IO (Map.Map Text.Text Yaml.Value)
     case Map.lookup "source" fields of
-        Just (Yaml.String source) -> pure (Text.unpack source)
+        Just (Yaml.String source)
+            | takeExtension (Text.unpack source) == ".daml" ->
+                pure (takeDirectory (Text.unpack source))
+            | otherwise -> pure (Text.unpack source)
         _ -> fail $ damlYaml <> " names no source directory"
 
 -- | The .daml files a DAR ships under its package directory, each relative to
