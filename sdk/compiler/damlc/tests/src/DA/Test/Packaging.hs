@@ -1456,7 +1456,9 @@ tests Tools{damlc} = testGroup "Packaging" $
             expectSameId (built, rebuilt)
       ]
 
-    , testCase "a module included from outside source warns" $ withTempDir $ \projDir -> do
+    , -- TODO(https://github.com/digital-asset/daml/issues/23683): carry the
+      -- sources an --include reaches, so that such a DAR rebuilds.
+      testCase "a module included from outside source warns" $ withTempDir $ \projDir -> do
           createDirectoryIfMissing True (projDir </> "daml")
           createDirectoryIfMissing True (projDir </> "extra")
           writeFileUTF8 (projDir </> "daml.yaml") $ unlines
