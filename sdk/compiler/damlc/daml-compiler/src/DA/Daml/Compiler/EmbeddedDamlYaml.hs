@@ -58,7 +58,8 @@ data EmbeddedDamlYaml = EmbeddedDamlYaml
       -- path stays in the DAR.
     }
 
--- | The file's JSON shape, given where in the archive each carried DALF sits.
+-- | The file's JSON shape, given where each carried DALF sits relative to the
+-- package directory the file is written to.
 embeddedDamlYamlValue :: Map Ghc.UnitId FilePath -> EmbeddedDamlYaml -> A.Value
 embeddedDamlYamlValue dalfPaths EmbeddedDamlYaml {..} = A.object $
         [ "components" A..= [componentRef "damlc" edyDamlcVersion]
