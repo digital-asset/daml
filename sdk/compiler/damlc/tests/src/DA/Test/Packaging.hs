@@ -1172,9 +1172,7 @@ tests Tools{damlc} = testGroup "Packaging" $
           step "Checking the embedded daml.yaml"
           let dar = projDir </> "embedded.dar"
           assertFileExists dar
-          archive <- Zip.toArchive <$> BSL.readFile dar
-          Just entry <- pure $ Zip.findEntryByPath "daml.yaml" archive
-          let embedded = BSL.Char8.unpack (Zip.fromEntry entry)
+          embedded <- embeddedDamlYamlOf dar
           assertInfixOf ("damlc:" <> componentVersionString) embedded
           assertInfixOf "name: embedded" embedded
           assertInfixOf "version: 1.0.0" embedded
@@ -1533,10 +1531,10 @@ roundTripThroughDar = roundTripThroughDarWith (const (pure ()))
 roundTripThroughDarWith
     :: (FilePath -> IO ())
     -> FilePath -> FilePath -> FilePath -> IO (LF.PackageId, LF.PackageId)
-roundTripThroughDarWith beforeRebuild damlc projDir rebuildDir = do
+roundTripThroughDarWith beforeRebuild damlc projDir unpackDir = do
     withCurrentDirectory projDir $ callProcessSilent damlc ["build", "-o", "built.dar"]
     built <- mainPackageIdOf (projDir </> "built.dar")
-    unpackForRebuild (projDir </> "built.dar") rebuildDir
+    rebuildDir <- unpackForRebuild (projDir </> "built.dar") unpackDir
     beforeRebuild rebuildDir
     rebuildOrFail damlc rebuildDir
     rebuilt <- mainPackageIdOf (rebuildDir </> "rebuilt.dar")
@@ -1544,17 +1542,22 @@ roundTripThroughDarWith beforeRebuild damlc projDir rebuildDir = do
 
 -- | Extract a DAR and move the modules it ships to where its daml.yaml says
 -- the source sits, which is what a build in that directory reads.
-unpackForRebuild :: FilePath -> FilePath -> IO ()
-unpackForRebuild dar rebuildDir = do
-    createDirectoryIfMissing True rebuildDir
+unpackForRebuild :: FilePath -> FilePath -> IO FilePath
+unpackForRebuild dar unpackDir = do
+    createDirectoryIfMissing True unpackDir
     archive <- Zip.toArchive <$> BSL.readFile dar
-    Zip.extractFilesFromArchive [Zip.OptDestination rebuildDir] archive
+    Zip.extractFilesFromArchive [Zip.OptDestination unpackDir] archive
+    packageDir <- packageDirectoryOf archive
+    let rebuildDir = unpackDir </> packageDir
     source <- sourceDirectoryOf (rebuildDir </> "daml.yaml")
     shipped <- shippedDamlFiles rebuildDir
-    forM_ shipped $ \(packageDir, relative) -> do
-        let destination = rebuildDir </> source </> relative
-        createDirectoryIfMissing True (takeDirectory destination)
-        renamePath (rebuildDir </> packageDir </> relative) destination
+    forM_ shipped $ \relative -> do
+        let origin = rebuildDir </> relative
+            destination = rebuildDir </> source </> relative
+        unless (normalise destination == normalise origin) $ do
+            createDirectoryIfMissing True (takeDirectory destination)
+            renamePath origin destination
+    pure rebuildDir
 
 -- | Rebuild the unpacked tree
 rebuildOrFail :: FilePath -> FilePath -> IO ()
@@ -1591,8 +1594,8 @@ buildDependencyDar damlc dir name = do
 -- | The second half of 'roundTripThroughDar', for cases that have to build
 -- the DAR themselves.
 rebuildFromDar :: FilePath -> FilePath -> FilePath -> IO LF.PackageId
-rebuildFromDar damlc dar rebuildDir = do
-    unpackForRebuild dar rebuildDir
+rebuildFromDar damlc dar unpackDir = do
+    rebuildDir <- unpackForRebuild dar unpackDir
     rebuildOrFail damlc rebuildDir
     mainPackageIdOf (rebuildDir </> "rebuilt.dar")
 
@@ -1606,9 +1609,16 @@ mainPackageIdOf dar = do
 embeddedDamlYamlOf :: FilePath -> IO String
 embeddedDamlYamlOf dar = do
     archive <- Zip.toArchive <$> BSL.readFile dar
-    case Zip.findEntryByPath "daml.yaml" archive of
-        Nothing -> fail (dar <> " carries no daml.yaml")
+    packageDir <- packageDirectoryOf archive
+    let entryPath = packageDir </> "daml.yaml"
+    case Zip.findEntryByPath entryPath archive of
+        Nothing -> fail (dar <> " carries no " <> entryPath)
         Just entry -> pure (BSL.Char8.unpack (Zip.fromEntry entry))
+
+packageDirectoryOf :: Zip.Archive -> IO FilePath
+packageDirectoryOf archive = do
+    manifest <- either fail pure (readDalfManifest archive)
+    pure (takeDirectory (mainDalfPath manifest))
 
 sourceDirectoryOf :: FilePath -> IO FilePath
 sourceDirectoryOf damlYaml = do
@@ -1617,16 +1627,12 @@ sourceDirectoryOf damlYaml = do
         Just (Yaml.String source) -> pure (Text.unpack source)
         _ -> fail $ damlYaml <> " names no source directory"
 
--- | The .daml files a DAR ships, as the package directory they sit in and
--- their path relative to it.
-shippedDamlFiles :: FilePath -> IO [(FilePath, FilePath)]
-shippedDamlFiles unpacked = do
-    entries <- listDirectory unpacked
-    packageDirs <- filterM (doesDirectoryExist . (unpacked </>)) entries
-    fmap concat $ forM packageDirs $ \packageDir -> do
-        files <- listFilesRecursive (unpacked </> packageDir)
-        pure [ (packageDir, makeRelative (unpacked </> packageDir) file)
-             | file <- files, takeExtension file == ".daml" ]
+-- | The .daml files a DAR ships under its package directory, each relative to
+-- that directory.
+shippedDamlFiles :: FilePath -> IO [FilePath]
+shippedDamlFiles packageDir = do
+    files <- listFilesRecursive packageDir
+    pure [makeRelative packageDir file | file <- files, takeExtension file == ".daml"]
 
 -- | The claim every case in the round-trip group makes.
 expectSameId :: (LF.PackageId, LF.PackageId) -> IO ()
