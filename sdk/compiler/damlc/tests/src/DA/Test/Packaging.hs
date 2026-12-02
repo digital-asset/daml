@@ -1229,8 +1229,7 @@ tests Tools{damlc} = testGroup "Packaging" $
                 ]
             expectSameId =<< roundTripThroughDar damlc proj (dir </> "rebuild")
 
-      , -- Fails today: it passes once every dependency can be read as a data-dependency
-        testCase "a dependency the package named" $ withTempDir $ \dir -> do
+      , testCase "a dependency the package named" $ withTempDir $ \dir -> do
             dep <- buildDependencyDar damlc dir "dep"
             let proj = dir </> "named"
             createDirectoryIfMissing True (proj </> "daml")
