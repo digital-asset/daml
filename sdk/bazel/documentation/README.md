@@ -1,4 +1,4 @@
-# Quickstart
+# Bazel build environment
 
 This page takes you to your first build of the SDK: what you need to bring, what
 the build fetches for itself, and where
