@@ -176,7 +176,7 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                  let dataFiles = [confFile]
                  srcRoot <- getSrcRoot pSrc
                  let packageRoot = maybe "." unwrapPackagePath mbProjectPath
-                 let transitiveDependencies = dataDependencies (Map.keys unstableDeps)
+                 let nonBaseTransitiveDependencies = dataDependencies (Map.keys unstableDeps)
                  embeddedDamlYamlSource <- case relativeSource packageRoot pSrc of
                      Just relative -> pure relative
                      Nothing -> do
@@ -194,12 +194,12 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                          , edyDamlcVersion = T.pack (versionToString (viComponentVersion versionInfo))
                          , edySource = embeddedDamlYamlSource
                          , edyExposedModules = pExposedModules
-                         , edyDataDependencies = transitiveDependencies
+                         , edyDataDependencies = nonBaseTransitiveDependencies
                          , edyUpgrades = LF.unUpgradedPackageId <$> mbUpgradedPackageId
                          , edyModulePrefixes = pModulePrefixes
                          , edyBuildOptions =
                              map T.pack pBuildOptions
-                             <> packageExposureFlags rootDepsUnitIds transitiveDependencies
+                             <> packageExposureFlags rootDepsUnitIds nonBaseTransitiveDependencies
                              <> upgradeCheckOptions (LF.unUpgradedPackageId <$> mbUpgradedPackageId)
                          }
                  (unshipped, unreported) <- lift $ unshippedSources files
