@@ -130,6 +130,8 @@ instance Pretty UnpackError where
             "source " <> show source <> " in the " <> embeddedDamlYamlEntryPath
                 <> " the DAR carries resolves outside the package root"
         ComponentsNotFromDamlc reason -> renderPretty reason
+        -- `components:` cannot name a directory, so an archive carrying
+        -- a component.yaml was not assembled by damlc.
         ComponentFileInArchive path ->
             "the DAR has the archive entry " <> show path
                 <> ", and a DAR that damlc builds has no component.yaml"
@@ -169,6 +171,8 @@ unpackDar darPath outputDir = runExceptT $ do
     usable <- liftIO $ outputDirectoryUsable outputDir
     unless usable $ throwE (OutputDirectoryNotEmpty outputDir)
     existed <- liftIO $ doesDirectoryExist outputDir
+    -- The caller's own directory is kept when it was there already, and only
+    -- what this write put in it is cleared.
     let discardWritten =
             if existed
                 then listDirectory outputDir
