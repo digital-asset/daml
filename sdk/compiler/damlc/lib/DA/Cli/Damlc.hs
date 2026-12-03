@@ -13,7 +13,8 @@
 module DA.Cli.Damlc (main, Command (..), MultiPackageManifestEntry (..), fullParseArgs) where
 
 import qualified "zip-archive" Codec.Archive.Zip as ZipArchive
-import Control.Exception (bracket, catch, displayException, throwIO, handle)
+import Control.Exception (bracket, bracket_, catch, displayException, throwIO, handle)
+import Control.Exception.Safe (tryAny)
 import Control.Monad (forM, forM_, msum, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Extra (allM, mapMaybeM, whenM, whenJust)
@@ -100,6 +101,17 @@ import DA.Daml.Desugar (desugar)
 import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
+import DA.Daml.Compiler.DarFormat (BuildOption (..), renderOptionRefused)
+import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), renderUnpackError, unpackDar)
+import DA.Daml.Compiler.VerifyDar
+    ( errorExitCode
+    , rebuiltDarName
+    , renderVerifyResult
+    , unpackedSubdirectory
+    , verifyDar
+    , verifyDetail
+    , verifyExitCode
+    )
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (mainDalf,
@@ -182,7 +194,7 @@ import Data.Either (partitionEithers)
 import Data.FileEmbed (embedFile)
 import qualified Data.HashSet as HashSet
 import Data.List (isPrefixOf, isInfixOf)
-import Data.List.Extra (elemIndices, nubOrd, nubSort)
+import Data.List.Extra (elemIndices, intercalate, nubOrd, nubSort, takeEnd)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe, mapMaybe, maybeToList)
 import qualified Data.Text.Extended as T
@@ -234,6 +246,7 @@ import Options.Applicative ((<|>),
                             flag,
                             flag',
                             forwardOptions,
+                            footer,
                             fullDesc,
                             getParseResult,
                             handleParseResult,
@@ -258,6 +271,7 @@ import qualified Proto3.Suite as PS
 import qualified Proto3.Suite.JSONPB as Proto.JSONPB
 import System.Directory.Extra
 import System.Environment
+import qualified System.Environment.Blank as EnvBlank
 import System.Exit
 import System.FilePath
 import System.IO.Extra
@@ -304,6 +318,8 @@ data CommandName =
   | Inspect
   | InspectDar
   | ValidateDar
+  | UnpackDar
+  | Verify
   | License
   | Lint
   | Test
@@ -604,6 +620,43 @@ cmdValidateDar =
     info (helper <*> cmd) $ progDesc "Validate a DAR archive" <> fullDesc
   where
     cmd = execValidateDar <$> inputDarOpt
+
+cmdUnpackDar :: Mod CommandFields Command
+cmdUnpackDar =
+    command "unpack-dar" $
+    info (helper <*> cmd) $
+       progDesc "Unpack a DAR into a directory that damlc build rebuilds it from"
+    <> fullDesc
+  where
+    cmd = execUnpackDar <$> inputDarOpt <*> outputDirArgument
+    outputDirArgument = strArgument $
+           metavar "OUTPUT-DIR"
+        <> help "Directory to unpack into. It must be empty or not exist"
+
+cmdVerify :: ComponentVersion.Class.ComponentVersioned => Mod CommandFields Command
+cmdVerify =
+    command "verify" $
+    info (helper <*> cmd) $
+       progDesc "Rebuild a DAR from the daml.yaml it carries and compare the package id"
+    <> footer (unwords
+         [ "Exit codes: 0 the rebuild reproduced the package id,"
+         , "1 it produced another one,"
+         , "2 the unpacked DAR did not compile,"
+         , "3 the DAR does not describe a rebuild,"
+         , "4 the DAR records another damlc,"
+         , "5 verify could not run,"
+         , "6 the DAR records a build this damlc does not replay."
+         ])
+    <> fullDesc
+  where
+    cmd = execVerify <$> inputDarOpt <*> workDirectoryOpt
+    workDirectoryOpt = optional $ strOptionOnce $
+           long "work-directory"
+        <> metavar "DIR"
+        <> help ("Directory to unpack and rebuild in, which is kept, with the unpacked tree in "
+                   <> unpackedSubdirectory <> " and the rebuilt DAR at " <> rebuiltDarName
+                   <> ", both of which a run replaces."
+                   <> " Without it a temporary directory is used and removed")
 
 cmdDocTest :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CliOptions -> Mod CommandFields Command
 cmdDocTest numProcessors cliOptions =
@@ -1458,6 +1511,115 @@ execValidateDar inFile =
       n <- validateDar inFile -- errors if validation fails
       putStrLn $ "DAR is valid; contains " <> show n <> " packages."
 
+execUnpackDar :: FilePath -> FilePath -> Command
+execUnpackDar inFile outputDir =
+  Command UnpackDar Nothing effect
+  where
+    effect = unpackDar inFile outputDir >>= \case
+      Left reason -> do
+        hPutStrLn stderr $ "damlc unpack-dar: " <> inFile <> ": " <> renderUnpackError reason
+        exitWith (ExitFailure 1)
+      Right UnpackedDar {..} -> do
+        putStrLn $ "Unpacked " <> inFile <> " into " <> unpackedRoot <> "."
+        putStrLn $ "The DAR holds package id " <> T.unpack (LF.unPackageId unpackedMainPackageId) <> "."
+
+        -- source: can name a file, and the modules then sit above it, so the directory they were moved to is not one the reader can derive.
+        putStrLn $ "Its modules are under " <> (unpackedRoot </> unpackedSourceRoot) <> "."
+        hFlush stdout
+        -- unpack-dar writes the tree the DAR describes and says what a build
+        -- in it does. verify is the command that decides whether the DAR
+        -- reproduces its package id.
+        unless (null unpackedNotReproducible) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory does not reproduce the package id the DAR holds:" ]
+            <> [ "  " <> renderUnpackError finding <> "."
+               | finding <- unpackedNotReproducible
+               ]
+        -- Both reports predict a build failure rather than impose a policy.
+        unless (null unpackedMissingModules) $
+          hPutStrLn stderr $ intercalate "\n"
+            [ "The DAR carries no source for "
+                <> intercalate ", " (map moduleNameString unpackedMissingModules) <> "."
+            , "The build fails with Could not find module until you add it."
+            ]
+        -- A build in the tree writes its DAR to the path the option names, so whoever is about to run one is told first.
+        unless (null unpackedOutputsOutsidePackage) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory, with no -o of its own, writes the DAR outside the package:" ]
+            <> [ "  " <> T.unpack (optionName option) <> maybe "" ((" " <>) . T.unpack) (optionValue option) <> "."
+               | option <- unpackedOutputsOutsidePackage
+               ]
+        -- The options stay in the written daml.yaml, because taking one out changes the build that file describes.
+        unless (null unpackedRefusedOptions) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory does not build the package the DAR holds"
+                <> " while these build options stay in its daml.yaml:"
+            ]
+            <> [ "  " <> renderOptionRefused refused <> "."
+               | refused <- unpackedRefusedOptions
+               ]
+
+execVerify :: ComponentVersion.Class.ComponentVersioned => FilePath -> Maybe FilePath -> Command
+execVerify inFile workDirectory =
+  Command Verify Nothing effect
+  where
+    effect = tryAny (verifyDar rebuildUnpackedDar workDirectory inFile) >>= \case
+      -- Reading the DAR, writing the work directory and reading the rebuilt
+      -- DAR all throw, and an exception that reaches main exits 1, which is
+      -- the code of a DAR that does not reproduce its package id.
+      Left err -> do
+        hPutStrLn stderr $ "damlc verify: " <> inFile <> ": " <> displayException err
+        exitWith errorExitCode
+      Right result -> do
+        putStrLn $ inFile <> ": " <> renderVerifyResult result
+        hFlush stdout
+        forM_ (verifyDetail result) $ hPutStr stderr
+        exitWith (verifyExitCode result)
+
+-- | Build the tree `damlc verify` unpacked, reading its daml.yaml the way a
+-- build invoked there would.
+--
+-- The build runs at one job, because a parallel build permutes unique
+-- allocation and gives a fresh package id per run on a package whose module
+-- structure parallelises, and the comparison then means nothing. An inherited
+-- DAML_ or DPM_ variable would point the build at the operator's own package,
+-- or at the dependencies DPM resolved for it, instead of at the unpacked tree,
+-- so all of them are taken out of the environment.
+rebuildUnpackedDar
+  :: ComponentVersion.Class.ComponentVersioned
+  => FilePath -> FilePath -> IO (Either String ())
+rebuildUnpackedDar unpackedDir outputDar = do
+  numProcessors <- getNumProcessors
+  (output, outcome) <-
+    captureOutput $ withoutDamlEnvironment $ withCurrentDirectory unpackedDir $
+      -- A build that does not compile exits, so the failure arrives as an
+      -- exception rather than a result.
+      tryAny $ do
+        Command _ _ build <- fullParseArgs numProcessors buildArgs
+        build
+  pure $ case outcome of
+    Right () -> Right ()
+    Left _ -> Left (unlines (takeEnd 20 (lines output)))
+  where
+    -- Multi-package support is on by default and searches upward from the
+    -- package for a multi-package.yaml, so one above the work directory would
+    -- add packages that the DAR does not carry to the rebuild.
+    buildArgs =
+      ["build", "--jobs", "1", "--enable-multi-package", "no", "--output", outputDar]
+
+withoutDamlEnvironment :: IO a -> IO a
+withoutDamlEnvironment act = do
+  inherited <- getEnvironment
+  let bindings =
+        [ binding
+        | binding@(name, _) <- inherited
+        , any (`isPrefixOf` name) ["DAML_", "DPM_"]
+        ]
+  bracket_
+    (forM_ bindings $ \(name, _) -> unsetEnv name)
+    (forM_ bindings $ \(name, value) -> EnvBlank.setEnv name value True)
+    act
+
 -- | Should source files for doc test be imported into the test package (default yes)
 newtype ImportSource = ImportSource Bool
 
@@ -1606,6 +1768,8 @@ options numProcessors buildOptions =
       <> Damldoc.cmd numProcessors cliOptions (\cli -> Command DamlDoc Nothing $ Damldoc.exec cli)
       <> cmdInspectDar
       <> cmdValidateDar
+      <> cmdUnpackDar
+      <> cmdVerify
       <> cmdDocTest numProcessors cliOptions
       <> cmdLint numProcessors cliOptions
       <> cmdStudio
