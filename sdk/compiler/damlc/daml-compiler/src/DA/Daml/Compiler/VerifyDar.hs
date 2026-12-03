@@ -14,6 +14,9 @@ module DA.Daml.Compiler.VerifyDar
     , verifyDetail
     , notVerifiableReason
     ) where
+import Control.Monad (forM_)
+import Control.Monad.IO.Class (liftIO)
+import Control.Monad.Trans.Except (ExceptT, except, runExceptT, throwE)
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
@@ -121,29 +124,34 @@ workDirectoryMarker = ".damlc-verify"
 -- the rebuilt DAR passes. Without one the work happens in a temporary
 -- directory that is removed before this returns.
 verifyDar :: ComponentVersioned => Rebuild -> Maybe FilePath -> FilePath -> IO VerifyResult
-verifyDar rebuild workDirectory darPath = withWorkDirectory $ \workDir -> do
-    let unpackedDir = workDir </> unpackedSubdirectory
-        rebuiltDar = workDir </> rebuiltDarName
-    unpackDar darPath unpackedDir >>= \case
-        Left reason -> pure (NotVerifiable reason)
-        Right unpacked -> do
-            -- The wrong compiler comes first of the refusals, because it is
-            -- the only one the operator can act on.
-            case compilerCheck unpacked of
-                Just result -> pure result
-                Nothing -> case notVerifiableReason unpacked of
-                    Just reason -> pure (NotVerifiable reason)
-                    Nothing -> rebuild unpackedDir rebuiltDar >>= \case
-                        Left output -> pure (BuildFailed output)
-                        Right () -> do
-                            rebuilt <- mainPackageIdOf rebuiltDar
-                            let claimed = unpackedMainPackageId unpacked
-                            pure $ case rebuilt of
-                                Left message -> NotVerifiable (ArchiveUnreadable message)
-                                Right rebuiltId
-                                    | rebuiltId == claimed -> Verified rebuiltId
-                                    | otherwise -> Mismatch claimed rebuiltId
+verifyDar rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
+    -- Every verdict but the last is a refusal, so each check throws the
+    -- verdict it reaches and the rest of the run is the happy path.
+    outcome $ do
+        let unpackedDir = workDir </> unpackedSubdirectory
+            rebuiltDar = workDir </> rebuiltDarName
+        unpacked <-
+            withRefusal NotVerifiable =<< liftIO (unpackDar darPath unpackedDir)
+        -- The wrong compiler comes first of the refusals, because it is the
+        -- only one the operator can act on.
+        forM_ (compilerCheck unpacked) throwE
+        forM_ (notVerifiableReason unpacked) (throwE . NotVerifiable)
+        withRefusal BuildFailed =<< liftIO (rebuild unpackedDir rebuiltDar)
+        rebuiltId <-
+            withRefusal (NotVerifiable . ArchiveUnreadable)
+                =<< liftIO (mainPackageIdOf rebuiltDar)
+        let claimed = unpackedMainPackageId unpacked
+        pure $
+            if rebuiltId == claimed
+                then Verified rebuiltId
+                else Mismatch claimed rebuiltId
   where
+    outcome = fmap (either id id) . runExceptT
+
+    -- A step that refuses carries the verdict its Left becomes.
+    withRefusal :: Monad m => (e -> VerifyResult) -> Either e a -> ExceptT VerifyResult m a
+    withRefusal verdict = except . either (Left . verdict) Right
+
     withWorkDirectory act = case workDirectory of
         Nothing -> withTempDir act
         Just workDir -> do
