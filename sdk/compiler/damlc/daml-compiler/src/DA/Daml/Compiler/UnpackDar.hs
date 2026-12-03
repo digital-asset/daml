@@ -237,9 +237,9 @@ unpackDar darPath outputDir = runExceptT $ do
             createDirectoryIfMissing True (takeDirectory destination)
             BSL.writeFile destination (Zip.fromEntry entry)
 
-        shipped <- shippedDamlFiles outputDir
-        let sourceRoot = relocationRoot source shipped
-        forM_ shipped $ \relative -> do
+        damlSources <- shippedDamlFiles outputDir
+        let sourceRoot = relocationRoot source damlSources
+        forM_ damlSources $ \relative -> do
             let destination = outputDir </> sourceRoot </> relative
             createDirectoryIfMissing True (takeDirectory destination)
             renamePath (outputDir </> relative) destination
