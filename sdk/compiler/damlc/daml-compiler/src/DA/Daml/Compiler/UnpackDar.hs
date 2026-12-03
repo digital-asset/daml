@@ -41,7 +41,7 @@ import DA.Daml.Project.Config (readPackageConfigPure)
 import DA.Daml.Project.Types (ConfigError)
 import qualified Data.ByteString.Lazy as BSL
 import Data.Char (toLower)
-import Data.List (isSuffixOf, sortOn)
+import Data.List (isSuffixOf, sortOn, stripPrefix)
 import Data.List.Extra (groupOn, intercalate, splitOn)
 import Data.Maybe (catMaybes, fromMaybe, listToMaybe, mapMaybe)
 import qualified Data.Text as T
@@ -181,7 +181,8 @@ unpackDar darPath outputDir = runExceptT $ do
         liftEither ArchiveUnreadable (readDalfManifest archive)
 
     -- One entry per written file, so that every check below reads the bytes the tree gets.
-    written <- liftEither id (resolveEntries outputDir archive)
+    let packageDir = takeDirectory mainDalfPath
+    written <- liftEither id (resolveEntryUnpackPaths outputDir packageDir archive)
     embeddedBytes <- case bytesWrittenTo written outputDir embeddedDamlYamlEntryPath of
         Nothing -> throwE NoEmbeddedDamlYaml
         Just bytes -> pure bytes
@@ -205,7 +206,7 @@ unpackDar darPath outputDir = runExceptT $ do
     let source = normalise (pSrc fields)
     when (escapes source) $ throwE (SourceEscapesPackageRoot (pSrc fields))
 
-    mainDalf <- case bytesWrittenTo written outputDir mainDalfPath of
+    mainDalf <- case bytesWrittenTo written outputDir (insidePackage packageDir mainDalfPath) of
         Nothing -> throwE (ArchiveUnreadable ("the DAR holds no entry " <> show mainDalfPath))
         Just bytes -> pure bytes
     (mainPackageId, mainPackage) <-
@@ -239,13 +240,12 @@ unpackDar darPath outputDir = runExceptT $ do
             createDirectoryIfMissing True (takeDirectory destination)
             BSL.writeFile destination (Zip.fromEntry entry)
 
-        let packageDir = takeDirectory mainDalfPath
-        shipped <- shippedDamlFiles (outputDir </> packageDir)
+        shipped <- shippedDamlFiles outputDir
         let sourceRoot = relocationRoot source shipped
         forM_ shipped $ \relative -> do
             let destination = outputDir </> sourceRoot </> relative
             createDirectoryIfMissing True (takeDirectory destination)
-            renamePath (outputDir </> packageDir </> relative) destination
+            renamePath (outputDir </> relative) destination
         pure sourceRoot
 
     -- A module of the main DALF with no source file fails a rebuild with Could not find module.
@@ -287,10 +287,8 @@ relocationRoot source shipped =
     segmentsToPath [] = "."
     segmentsToPath segments = joinPath segments
 
--- | Every entry the archive is written from, each with the path it is written
--- to, or why the archive cannot be written.
-resolveEntries :: FilePath -> Zip.Archive -> Either UnpackError [(FilePath, Zip.Entry)]
-resolveEntries outputDir archive = do
+resolveEntryUnpackPaths :: FilePath -> FilePath -> Zip.Archive -> Either UnpackError [(FilePath, Zip.Entry)]
+resolveEntryUnpackPaths outputDir packageDir archive = do
     resolved <- traverse resolve (Zip.zEntries archive)
     let written = catMaybes resolved
     case collision (map fst written) of
@@ -299,7 +297,7 @@ resolveEntries outputDir archive = do
   where
     resolve entry =
         let name = Zip.eRelativePath entry
-        in case entryDestination outputDir (withoutTrailingSeparator name) of
+        in case entryDestination outputDir (insidePackage packageDir (withoutTrailingSeparator name)) of
                Nothing -> Left (ArchiveEntryEscapes name)
                Just destination
                    -- The write of each file under a directory creates it, and a directory entry has no content.
@@ -316,6 +314,14 @@ resolveEntries outputDir archive = do
 bytesWrittenTo :: [(FilePath, Zip.Entry)] -> FilePath -> FilePath -> Maybe BSL.ByteString
 bytesWrittenTo written outputDir path =
     Zip.fromEntry <$> lookup (normalise (outputDir </> path)) written
+
+insidePackage :: FilePath -> FilePath -> FilePath
+insidePackage packageDir name = case stripPrefix (separated packageDir) (separated name) of
+    Just rest@(_ : _) -> joinPath rest
+    _ -> name
+
+separated :: FilePath -> [String]
+separated name = concatMap (splitOn "\\") (splitOn "/" name)
 
 -- | Whether an archive entry names a directory, which the zip format marks with a trailing separator.
 isDirectoryEntry :: FilePath -> Bool
@@ -335,8 +341,7 @@ entryDestination outputDir name
     | not (rootSegments `isPrefixOf'` splitDirectories destination) = Nothing
     | otherwise = Just destination
   where
-    -- Archive entries name their parts with "/", and a "\" is a separator on Windows, so both are checked.
-    segments = concatMap (splitOn "\\") (splitOn "/" name)
+    segments = separated name
     destination = normalise (outputDir </> name)
     rootSegments = splitDirectories (normalise outputDir)
     isPrefixOf' xs ys = xs == take (length xs) ys
