@@ -1843,7 +1843,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             withEmbeddedDamlYaml dar renamed $
                 embeddedDamlYamlFor "plain" ["- notdamlc:1.0.0"] []
             expectRefusedBeforeUnpacking damlc renamed dir
-                "damlc writes damlc and no other component"
+                "damlc writes a single damlc entry"
 
       , testCase "a component.yaml in the archive is refused" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
