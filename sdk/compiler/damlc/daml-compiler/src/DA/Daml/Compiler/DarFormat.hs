@@ -4,7 +4,6 @@
 -- | The rules that a @daml.yaml@ reader checks
 module DA.Daml.Compiler.DarFormat
     ( ComponentsRefused (..)
-    , renderComponentsRefused
     , damlcVersionOf
     , DependencyRefused (..)
     , renderDependencyRefused
@@ -26,6 +25,7 @@ import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.Maybe (fromMaybe, mapMaybe)
 import qualified Data.Text as T
 import DA.Daml.Package.Config (DependencySpec (..), PackageConfigFields (..), getSimplePathOrName)
+import DA.Pretty (Pretty (..), fcommasep, string)
 import DA.Daml.Project.Config (PackageConfig, queryPackageConfig)
 import DA.Daml.Project.Types (ConfigError)
 import System.FilePath (isAbsolute, splitDirectories)
@@ -40,21 +40,23 @@ data ComponentsRefused
       -- ^ The version of the damlc entry, which is not a version number.
     deriving (Eq, Show)
 
-renderComponentsRefused :: ComponentsRefused -> String
-renderComponentsRefused reason = case reason of
-    InvalidComponentsShape entries ->
-        "the components of the embedded daml.yaml are " <> rendered entries
-            <> ", and damlc writes a single damlc entry"
-    ComponentNamesProgram entry ->
-        "the components of the embedded daml.yaml have the entry " <> T.unpack entry
-            <> ", so a build runs the program that this component declares instead of the compiler"
-    ComponentVersionMalformed version ->
-        "the components of the daml.yaml of the DAR name the damlc version "
-            <> show (T.unpack version)
-            <> ", which is not a version number"
-  where
-    rendered [] = "empty"
-    rendered entries = T.unpack (T.intercalate ", " (map renderEntry entries))
+instance Pretty ComponentsRefused where
+    pPrint = \case
+        InvalidComponentsShape entries ->
+            "the components of the embedded daml.yaml are " <> prettyEntries entries
+                <> ", and damlc writes a single damlc entry"
+        ComponentNamesProgram entry ->
+            "the components of the embedded daml.yaml have the entry " <> pPrint entry
+                <> ", so a build runs the program that this component declares instead of the compiler"
+        ComponentVersionMalformed version ->
+            "the components of the daml.yaml of the DAR name the damlc version "
+                -- show, so that a version from the archive cannot write control
+                -- characters into the message.
+                <> string (show (T.unpack version))
+                <> ", which is not a version number"
+      where
+        prettyEntries [] = "empty"
+        prettyEntries entries = fcommasep (map (pPrint . renderEntry) entries)
 
 -- | The damlc version recorded by @components:@ of a @daml.yaml@
 
