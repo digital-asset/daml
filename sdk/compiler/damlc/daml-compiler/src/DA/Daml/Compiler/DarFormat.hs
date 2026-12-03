@@ -25,7 +25,7 @@ import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.Maybe (fromMaybe, mapMaybe)
 import qualified Data.Text as T
 import DA.Daml.Package.Config (DependencySpec (..), PackageConfigFields (..), getSimplePathOrName)
-import DA.Pretty (Pretty (..), fcommasep, string)
+import DA.Pretty (Pretty (..), braces, fcommasep, shown, string)
 import DA.Daml.Project.Config (PackageConfig, queryPackageConfig)
 import DA.Daml.Project.Types (ConfigError)
 import System.FilePath (isAbsolute, splitDirectories)
@@ -34,7 +34,7 @@ data ComponentsRefused
     = InvalidComponentsShape [A.Value]
       -- ^ The components list, which is not the one damlc writes: a single
       -- entry that names damlc and its version.
-    | ComponentNamesProgram T.Text
+    | ComponentNamesProgram A.Value
       -- ^ The entry: an @oci:\/\/@ reference or a mapping with a @path@.
     | ComponentVersionMalformed T.Text
       -- ^ The version of the damlc entry, which is not a version number.
@@ -46,17 +46,26 @@ instance Pretty ComponentsRefused where
             "the components of the embedded daml.yaml are " <> prettyEntries entries
                 <> ", and damlc writes a single damlc entry"
         ComponentNamesProgram entry ->
-            "the components of the embedded daml.yaml have the entry " <> pPrint entry
+            "the components of the embedded daml.yaml have the entry " <> prettyEntry entry
                 <> ", so a build runs the program that this component declares instead of the compiler"
         ComponentVersionMalformed version ->
             "the components of the daml.yaml of the DAR name the damlc version "
-                -- show, so that a version from the archive cannot write control
-                -- characters into the message.
-                <> string (show (T.unpack version))
+                -- shown, so that a version from the archive cannot write
+                -- control characters into the message.
+                <> shown (T.unpack version)
                 <> ", which is not a version number"
       where
         prettyEntries [] = "empty"
-        prettyEntries entries = fcommasep (map (pPrint . renderEntry) entries)
+        prettyEntries entries = fcommasep (map prettyEntry entries)
+
+        prettyEntry value = case value of
+            A.String entry -> pPrint entry
+            A.Object fields ->
+                braces $ fcommasep
+                    [ pPrint (Key.toText key) <> ": " <> prettyEntry field
+                    | (key, field) <- KeyMap.toList fields
+                    ]
+            other -> shown other
 
 -- | The damlc version recorded by @components:@ of a @daml.yaml@
 
@@ -68,7 +77,7 @@ damlcVersionOf config = do
 damlcVersionOfEntries :: [A.Value] -> Either ComponentsRefused T.Text
 damlcVersionOfEntries entries
     | entry : _ <- filter namesNonDaComponent entries =
-        Left (ComponentNamesProgram (renderEntry entry))
+        Left (ComponentNamesProgram entry)
     | [A.String entry] <- entries
     , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
         if versionShape version
@@ -104,15 +113,6 @@ versionShape version =
     asciiLetterDigitOrDash character =
         isDigit character || isAsciiLower character || isAsciiUpper character
             || character == '-'
-
-renderEntry :: A.Value -> T.Text
-renderEntry value = case value of
-    A.String entry -> entry
-    A.Object fields ->
-        "{"
-            <> T.intercalate ", " [Key.toText key <> ": " <> renderEntry field | (key, field) <- KeyMap.toList fields]
-            <> "}"
-    _ -> T.pack (show value)
 
 -- | A dependency of a @daml.yaml@ in a DAR that a rebuild cannot read from
 -- the archive.
