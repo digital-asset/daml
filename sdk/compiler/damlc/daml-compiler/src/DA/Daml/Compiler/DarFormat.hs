@@ -31,32 +31,30 @@ import DA.Daml.Project.Types (ConfigError)
 import System.FilePath (isAbsolute, splitDirectories)
 
 data ComponentsRefused
-    = ComponentsAbsent
+    = InvalidComponentsShape [A.Value]
+      -- ^ The components list, which is not the one damlc writes: a single
+      -- entry that names damlc and its version.
     | ComponentNamesProgram T.Text
       -- ^ The entry: an @oci:\/\/@ reference or a mapping with a @path@.
-    | ComponentNotDamlc T.Text
-      -- ^ An entry that damlc does not write.
-    | ComponentsRepeatName T.Text
     | ComponentVersionMalformed T.Text
       -- ^ The version of the damlc entry, which is not a version number.
     deriving (Eq, Show)
 
 renderComponentsRefused :: ComponentsRefused -> String
 renderComponentsRefused reason = case reason of
-    ComponentsAbsent ->
-        "the embedded daml.yaml has no damlc entry in components"
+    InvalidComponentsShape entries ->
+        "the components of the embedded daml.yaml are " <> rendered entries
+            <> ", and damlc writes a single damlc entry"
     ComponentNamesProgram entry ->
         "the components of the embedded daml.yaml have the entry " <> T.unpack entry
             <> ", so a build runs the program that this component declares instead of the compiler"
-    ComponentNotDamlc entry ->
-        "the components of the embedded daml.yaml have the entry " <> T.unpack entry
-            <> ", and damlc writes damlc and no other component"
-    ComponentsRepeatName name ->
-        "the components of the embedded daml.yaml name " <> T.unpack name <> " more than once"
     ComponentVersionMalformed version ->
         "the components of the daml.yaml of the DAR name the damlc version "
             <> show (T.unpack version)
             <> ", which is not a version number"
+  where
+    rendered [] = "empty"
+    rendered entries = T.unpack (T.intercalate ", " (map renderEntry entries))
 
 -- | The damlc version recorded by @components:@ of a @daml.yaml@
 
@@ -68,25 +66,13 @@ damlcVersionOf config = do
 damlcVersionOfEntries :: [A.Value] -> Either ComponentsRefused T.Text
 damlcVersionOfEntries entries = case filter namesProgram entries of
     entry : _ -> Left (ComponentNamesProgram (renderEntry entry))
-    [] -> do
-        references <- traverse reference entries
-        let names = map fst references
-        case [name | name <- names, name /= damlcComponentName] of
-            name : _ -> Left (ComponentNotDamlc name)
-            [] -> case [name | name <- names, length (filter (name ==) names) > 1] of
-                name : _ -> Left (ComponentsRepeatName name)
-                [] -> case lookup damlcComponentName references of
-                    Nothing -> Left ComponentsAbsent
-                    Just version
-                        | versionShape version -> Right version
-                        | otherwise -> Left (ComponentVersionMalformed version)
-  where
-    reference entry = case entry of
-        A.String text
-            | (name, afterName) <- T.breakOn ":" text
-            , Just version <- T.stripPrefix ":" afterName ->
-                Right (name, version)
-        _ -> Left (ComponentNotDamlc (renderEntry entry))
+    [] -> case entries of
+        [A.String entry]
+            | Just version <- T.stripPrefix (damlcComponentName <> ":") entry ->
+                if versionShape version
+                    then Right version
+                    else Left (ComponentVersionMalformed version)
+        _ -> Left (InvalidComponentsShape entries)
 
 -- | The only component the embedded daml.yaml can have.
 damlcComponentName :: T.Text

@@ -6,6 +6,7 @@ module DA.Daml.Compiler.DarFormatTest (main) where
 import Control.Exception (displayException)
 import DA.Daml.Compiler.DarFormat
 import DA.Daml.Project.Config (readPackageConfigPure)
+import qualified Data.Aeson as A
 import Data.List (isInfixOf)
 import qualified Data.Text as T
 import Test.Tasty
@@ -22,9 +23,9 @@ damlcVersionTests = testGroup "damlcVersionOf"
     [ testCase "the damlc entry damlc writes" $
         damlcVersionIn ["components:", "- damlc:3.5.2"] >>= (@?= Right "3.5.2")
     , testCase "a daml.yaml without a components list" $
-        damlcVersionIn ["name: my-package"] >>= (@?= Left ComponentsAbsent)
+        damlcVersionIn ["name: my-package"] >>= (@?= Left (InvalidComponentsShape []))
     , testCase "an empty components list" $
-        damlcVersionIn ["components: []"] >>= (@?= Left ComponentsAbsent)
+        damlcVersionIn ["components: []"] >>= (@?= Left (InvalidComponentsShape []))
     , testCase "an oci:// reference" $
         damlcVersionIn ["components:", "- oci://example.invalid/damlc:3.5.2"]
             >>= (@?= Left (ComponentNamesProgram "oci://example.invalid/damlc:3.5.2"))
@@ -37,12 +38,13 @@ damlcVersionTests = testGroup "damlcVersionOf"
             other -> assertFailure ("expected a refused mapping, got " <> show other)
     , testCase "a component that is not damlc" $
         damlcVersionIn ["components:", "- damlc-extras:1.0.0"]
-            >>= (@?= Left (ComponentNotDamlc "damlc-extras"))
+            >>= (@?= Left (InvalidComponentsShape [A.String "damlc-extras:1.0.0"]))
     , testCase "an entry without a version" $
-        damlcVersionIn ["components:", "- damlc"] >>= (@?= Left (ComponentNotDamlc "damlc"))
+        damlcVersionIn ["components:", "- damlc"]
+            >>= (@?= Left (InvalidComponentsShape [A.String "damlc"]))
     , testCase "damlc named twice" $
         damlcVersionIn ["components:", "- damlc:3.5.2", "- damlc:3.5.3"]
-            >>= (@?= Left (ComponentsRepeatName "damlc"))
+            >>= (@?= Left (InvalidComponentsShape [A.String "damlc:3.5.2", A.String "damlc:3.5.3"]))
     , testCase "a snapshot version" $
         damlcVersionIn ["components:", "- damlc:3.6.0-snapshot.20260707.14742.0.v139b01b2"]
             >>= (@?= Right "3.6.0-snapshot.20260707.14742.0.v139b01b2")

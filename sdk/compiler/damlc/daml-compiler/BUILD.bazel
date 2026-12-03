@@ -78,6 +78,7 @@ da_haskell_test(
     name = "dar-format-tests",
     srcs = ["test/DA/Daml/Compiler/DarFormatTest.hs"],
     hackage_deps = [
+        "aeson",
         "base",
         "tasty",
         "tasty-hunit",
