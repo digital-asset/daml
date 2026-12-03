@@ -41,6 +41,7 @@ import qualified Data.ByteString.Lazy as BSL
 import Data.Char (toLower)
 import Data.List (isSuffixOf, sortOn, stripPrefix)
 import Data.List.Extra (groupOn, intercalate, splitOn)
+import Data.List.Split (splitWhen)
 import Data.Maybe (catMaybes, fromMaybe, listToMaybe, mapMaybe)
 import qualified Data.Text as T
 import Data.Text.Encoding (decodeUtf8')
@@ -318,7 +319,7 @@ insidePackage packageDir name = case stripPrefix (separated packageDir) (separat
     _ -> name
 
 separated :: FilePath -> [String]
-separated name = concatMap (splitOn "\\") (splitOn "/" name)
+separated = splitWhen (\character -> character == '/' || character == '\\')
 
 -- | Whether an archive entry names a directory, which the zip format marks with a trailing separator.
 isDirectoryEntry :: FilePath -> Bool
