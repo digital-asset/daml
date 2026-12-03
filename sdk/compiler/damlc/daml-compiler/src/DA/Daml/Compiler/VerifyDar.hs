@@ -11,7 +11,6 @@ module DA.Daml.Compiler.VerifyDar
     , rebuiltDarName
     , verifyExitCode
     , errorExitCode
-    , renderVerifyResult
     , verifyDetail
     , notVerifiableReason
     ) where
@@ -21,7 +20,7 @@ import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
 import DA.Daml.Compiler.DarFormat (OptionReason (..), refusedReason)
 import DA.Daml.Compiler.UnpackDar
 import DA.Daml.Project.Types (versionToString)
-import DA.Pretty (renderPretty)
+import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified "zip-archive" Codec.Archive.Zip as Zip
 import ComponentVersion.Class (ComponentVersioned, getComponentVersion)
 import qualified Data.ByteString.Lazy as BSL
@@ -76,18 +75,18 @@ refusalExitCode = \case
     _ -> ExitFailure 3
 
 -- | The verdict, one line.
-renderVerifyResult :: VerifyResult -> String
-renderVerifyResult = \case
-    Verified packageId ->
-        "verified: the rebuild reproduced package id " <> T.unpack (LF.unPackageId packageId)
-    Mismatch claimed rebuilt ->
-        "mismatch: the DAR holds package id " <> T.unpack (LF.unPackageId claimed)
-            <> ", the rebuild produced " <> T.unpack (LF.unPackageId rebuilt)
-    BuildFailed _ -> "build failed: the unpacked DAR did not compile"
-    NotVerifiable reason -> "not verifiable: " <> renderPretty reason
-    WrongCompiler recorded ours ->
-        "wrong compiler: the DAR was built with damlc " <> T.unpack recorded
-            <> ", this is damlc " <> T.unpack ours
+instance Pretty VerifyResult where
+    pPrint = string . \case
+        Verified packageId ->
+            "verified: the rebuild reproduced package id " <> T.unpack (LF.unPackageId packageId)
+        Mismatch claimed rebuilt ->
+            "mismatch: the DAR holds package id " <> T.unpack (LF.unPackageId claimed)
+                <> ", the rebuild produced " <> T.unpack (LF.unPackageId rebuilt)
+        BuildFailed _ -> "build failed: the unpacked DAR did not compile"
+        NotVerifiable reason -> "not verifiable: " <> renderPretty reason
+        WrongCompiler recorded ours ->
+            "wrong compiler: the DAR was built with damlc " <> T.unpack recorded
+                <> ", this is damlc " <> T.unpack ours
 
 -- | What to print after the verdict, for the outcomes that carry more.
 verifyDetail :: VerifyResult -> Maybe String
