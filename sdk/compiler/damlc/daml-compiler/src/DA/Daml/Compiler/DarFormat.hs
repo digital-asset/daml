@@ -6,7 +6,6 @@ module DA.Daml.Compiler.DarFormat
     ( ComponentsRefused (..)
     , damlcVersionOf
     , DependencyRefused (..)
-    , renderDependencyRefused
     , dependenciesInsidePackage
     , BuildOption (..)
     , buildOptionsOf
@@ -118,17 +117,21 @@ versionShape version =
 -- the archive.
 data DependencyRefused
     = DependencyOutsidePackage FilePath
-    | DependencyUnresolved T.Text
+    | DependencyUnresolved DependencySpec
     deriving (Eq, Show)
 
-renderDependencyRefused :: DependencyRefused -> String
-renderDependencyRefused reason = case reason of
-    DependencyOutsidePackage path ->
-        "the dependency " <> show path
-            <> " of the daml.yaml of the DAR is outside of the package, so a rebuild would read a file that the DAR does not carry"
-    DependencyUnresolved rendered ->
-        "the dependency " <> T.unpack rendered
-            <> " of the daml.yaml of the DAR is a reference that dpm resolves, and a rebuild reads only the DALFs that the archive carries"
+instance Pretty DependencyRefused where
+    pPrint = \case
+        DependencyOutsidePackage path ->
+            "the dependency " <> shown path
+                <> " of the daml.yaml of the DAR is outside of the package, so a rebuild would read a file that the DAR does not carry"
+        DependencyUnresolved dependency ->
+            "the dependency " <> prettyUnresolved dependency
+                <> " of the daml.yaml of the DAR is a reference that dpm resolves, and a rebuild reads only the DALFs that the archive carries"
+      where
+        prettyUnresolved dependency = case dependency of
+            UnresolvedDpmDependency value -> shown value
+            SimplePathOrName path -> string path
 
 -- | Whether every dependency of a @daml.yaml@ in a DAR is inside the package.
 dependenciesInsidePackage :: PackageConfigFields -> Either DependencyRefused ()
@@ -136,14 +139,10 @@ dependenciesInsidePackage fields =
     mapM_ check (pDependencies fields <> pDataDependencies fields)
   where
     check dependency = case getSimplePathOrName dependency of
-        Nothing -> Left (DependencyUnresolved (T.pack (renderUnresolved dependency)))
+        Nothing -> Left (DependencyUnresolved dependency)
         Just path
             | escapes path -> Left (DependencyOutsidePackage path)
             | otherwise -> Right ()
-
-    renderUnresolved dependency = case dependency of
-        UnresolvedDpmDependency value -> show value
-        SimplePathOrName path -> path
 
     escapes path = isAbsolute path || ".." `elem` splitDirectories path
 
