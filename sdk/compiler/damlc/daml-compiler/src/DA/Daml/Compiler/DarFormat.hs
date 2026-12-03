@@ -21,7 +21,7 @@ import qualified Data.Aeson as A
 import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KeyMap
 import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
-import Data.Maybe (fromMaybe, mapMaybe)
+import Data.Maybe (fromMaybe, isNothing, mapMaybe)
 import qualified Data.Text as T
 import DA.Daml.Package.Config (DependencySpec (..), PackageConfigFields (..), getSimplePathOrName)
 import DA.Pretty (Pretty (..), braces, fcommasep, shown, string)
@@ -238,7 +238,7 @@ refusedOptions = mapMaybe check . buildOptionsOf
 
     -- A replayed option that damlc parses with a value is not replayable
     valueMissing option =
-        optionName option `elem` replayedOptions && optionValue option == Nothing
+        optionName option `elem` replayedOptions && isNothing (optionValue option)
 
     -- damlc reads -j as every processor and takes no value for it, so --jobs 1 is the one spelling a rebuild at one job reproduces.
     moreThanOneJob option =
