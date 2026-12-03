@@ -3,13 +3,13 @@
 
 load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("//canton:canton_version.bzl", "CANTON_OPEN_SOURCE_SHA", "CANTON_OPEN_SOURCE_TAG", "LOCAL_CANTON_PATH")
+load("//bazel/versions:canton.version.bzl", "CANTON_LOCAL_PATH", "CANTON_SHA256", "CANTON_VERSION")
 
 def local_canton_repo():
-    if LOCAL_CANTON_PATH != None:
+    if CANTON_LOCAL_PATH != None:
         native.new_local_repository(
             name = "canton_local",
-            path = LOCAL_CANTON_PATH,
+            path = CANTON_LOCAL_PATH,
             build_file_content = """
 filegroup(
   name = "bundle.jar",
@@ -38,7 +38,7 @@ def _canton_bucket(tag):
     return "public"
 
 def canton_jar():
-    if LOCAL_CANTON_PATH != None:
+    if CANTON_LOCAL_PATH != None:
         copy_file(
             name = "canton_open_source_jar",
             src = "@canton_local//:bundle.jar",
@@ -56,13 +56,13 @@ def canton_jar():
         FAKE_HOME=$$(mktemp -d)
         export HOME=$$FAKE_HOME
         export USERPROFILE=$$FAKE_HOME
-        REF=europe-docker.pkg.dev/da-images/{bucket}/components/canton-open-source:{tag}@{sha}
+        REF=europe-docker.pkg.dev/da-images/{bucket}/components/canton-open-source:{tag}@sha256:{sha256}
         $(execpath @dpm_binary//:oras) pull $$REF --output $$TMPDIR
         cp $$TMPDIR/lib/canton-open-source-{tag}.jar $@
         """.format(
-                sha = CANTON_OPEN_SOURCE_SHA,
-                tag = CANTON_OPEN_SOURCE_TAG,
-                bucket = _canton_bucket(CANTON_OPEN_SOURCE_TAG),
+                sha256 = CANTON_SHA256,
+                tag = CANTON_VERSION,
+                bucket = _canton_bucket(CANTON_VERSION),
             ),
             tools = ["@dpm_binary//:oras"],
             visibility = ["//visibility:private"],
