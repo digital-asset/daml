@@ -37,7 +37,6 @@ trait DamlScriptTestRunner extends AnyWordSpec with CantonFixture with Matchers 
     def log(s: String): Unit = { val _ = builder.append(s).append('\n') }
     val mainCmd = Seq(
       scriptPath,
-      "--static-time",
       "--dar",
       darPath.toString,
       "--max-inbound-message-size",
