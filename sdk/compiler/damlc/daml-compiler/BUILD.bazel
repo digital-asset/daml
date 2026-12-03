@@ -37,6 +37,7 @@ da_haskell_library(
         "semigroupoids",
         "semver",
         "shake",
+        "split",
         "text",
         "time",
         "transformers",
