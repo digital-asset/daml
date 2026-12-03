@@ -67,7 +67,8 @@ damlcVersionOf config = do
 
 damlcVersionOfEntries :: [A.Value] -> Either ComponentsRefused T.Text
 damlcVersionOfEntries entries
-    | entry : _ <- filter namesProgram entries = Left (ComponentNamesProgram (renderEntry entry))
+    | entry : _ <- filter namesNonDaComponent entries =
+        Left (ComponentNamesProgram (renderEntry entry))
     | [A.String entry] <- entries
     , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
         if versionShape version
@@ -79,12 +80,11 @@ damlcVersionOfEntries entries
 damlcComponentName :: T.Text
 damlcComponentName = "damlc"
 
--- | Whether an entry names a component that the publisher chose
-namesProgram :: A.Value -> Bool
-namesProgram value = case value of
-    A.String entry -> "oci://" `T.isPrefixOf` entry
-    A.Object fields -> KeyMap.member "path" fields
-    _ -> False
+-- | Whether an entry names a component that is not one of DA's
+namesNonDaComponent :: A.Value -> Bool
+namesNonDaComponent value = case value of
+    A.String entry -> any (`T.isPrefixOf` entry) ["oci://", "http://", "https://", "@"]
+    _ -> True
 
 -- | Whether the version of a components entry is really a version number
 versionShape :: T.Text -> Bool
