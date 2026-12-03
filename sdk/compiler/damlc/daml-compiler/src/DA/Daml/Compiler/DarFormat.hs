@@ -66,15 +66,14 @@ damlcVersionOf config = do
     pure (damlcVersionOfEntries (fromMaybe [] components))
 
 damlcVersionOfEntries :: [A.Value] -> Either ComponentsRefused T.Text
-damlcVersionOfEntries entries = case filter namesProgram entries of
-    entry : _ -> Left (ComponentNamesProgram (renderEntry entry))
-    [] -> case entries of
-        [A.String entry]
-            | Just version <- T.stripPrefix (damlcComponentName <> ":") entry ->
-                if versionShape version
-                    then Right version
-                    else Left (ComponentVersionMalformed version)
-        _ -> Left (InvalidComponentsShape entries)
+damlcVersionOfEntries entries
+    | entry : _ <- filter namesProgram entries = Left (ComponentNamesProgram (renderEntry entry))
+    | [A.String entry] <- entries
+    , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
+        if versionShape version
+            then Right version
+            else Left (ComponentVersionMalformed version)
+    | otherwise = Left (InvalidComponentsShape entries)
 
 -- | The only component the embedded daml.yaml can have.
 damlcComponentName :: T.Text
