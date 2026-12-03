@@ -42,7 +42,7 @@ import Data.Char (toLower)
 import Data.List (isPrefixOf, isSuffixOf, sortOn, stripPrefix)
 import Data.List.Extra (groupOn, intercalate, splitOn)
 import Data.List.Split (splitWhen)
-import Data.Maybe (catMaybes, fromMaybe, listToMaybe, mapMaybe)
+import Data.Maybe (catMaybes, fromMaybe, listToMaybe)
 import qualified Data.Text as T
 import Data.Text.Encoding (decodeUtf8')
 import qualified Module as Ghc
@@ -243,7 +243,7 @@ unpackDar darPath outputDir = runExceptT $ do
             BSL.writeFile destination (Zip.fromEntry entry)
 
         damlSources <- shippedDamlFiles outputDir
-        let sourceRoot = relocationRoot source damlSources
+        let sourceRoot = relocationRoot source modules
         forM_ damlSources $ \relative -> do
             let destination = outputDir </> sourceRoot </> relative
             createDirectoryIfMissing True (takeDirectory destination)
@@ -272,22 +272,26 @@ componentFilePath :: [FilePath] -> Maybe FilePath
 componentFilePath paths =
     listToMaybe [path | path <- paths, takeFileName path == "component.yaml"]
 
--- | Where the modules the DAR ships belong, relative to the package root
-relocationRoot :: FilePath -> [FilePath] -> FilePath
-relocationRoot source shipped =
-    case sortOn length (mapMaybe prefixBefore shipped) of
-        prefix : _ -> prefix
-        [] -> source
+-- | The prefix to prepend to each shipped module path, so that the modules
+-- end up where @source@ of the daml.yaml expects them.
+relocationRoot :: FilePath -> [Ghc.ModuleName] -> FilePath
+relocationRoot source modules
+    | not (".daml" `isExtensionOf` source) = source
+    | segments : _ <- matchingModulePaths = withoutLast (length segments)
+    | otherwise = source
   where
     sourceSegments = splitDirectories (normalise source)
-    prefixBefore relative =
-        let relativeSegments = splitDirectories (normalise relative)
-            kept = length sourceSegments - length relativeSegments
-        in if relativeSegments `isSuffixOf` sourceSegments
-               then Just (segmentsToPath (take kept sourceSegments))
-               else Nothing
-    segmentsToPath [] = "."
-    segmentsToPath segments = joinPath segments
+    matchingModulePaths =
+        sortOn (negate . length)
+            [ segments
+            | moduleName <- modules
+            , let segments = splitDirectories (modulePath moduleName)
+            , segments `isSuffixOf` sourceSegments
+            ]
+
+    withoutLast dropped = case take (length sourceSegments - dropped) sourceSegments of
+        [] -> "."
+        kept -> joinPath kept
 
 resolveEntryUnpackPaths :: FilePath -> FilePath -> Zip.Archive -> Either UnpackError [(FilePath, Zip.Entry)]
 resolveEntryUnpackPaths outputDir packageDir archive = do
