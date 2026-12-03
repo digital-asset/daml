@@ -39,7 +39,7 @@ import DA.Daml.Project.Types (ConfigError)
 import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified Data.ByteString.Lazy as BSL
 import Data.Char (toLower)
-import Data.List (isSuffixOf, sortOn, stripPrefix)
+import Data.List (isPrefixOf, isSuffixOf, sortOn, stripPrefix)
 import Data.List.Extra (groupOn, intercalate, splitOn)
 import Data.List.Split (splitWhen)
 import Data.Maybe (catMaybes, fromMaybe, listToMaybe, mapMaybe)
@@ -336,13 +336,12 @@ entryDestination :: FilePath -> FilePath -> Maybe FilePath
 entryDestination outputDir name
     | isAbsolute name = Nothing
     | any (`elem` ["", ".."]) segments = Nothing
-    | not (rootSegments `isPrefixOf'` splitDirectories destination) = Nothing
+    | not (rootSegments `isPrefixOf` splitDirectories destination) = Nothing
     | otherwise = Just destination
   where
     segments = separated name
     destination = normalise (outputDir </> name)
     rootSegments = splitDirectories (normalise outputDir)
-    isPrefixOf' xs ys = xs == take (length xs) ys
 
 -- | The @.daml@ files under the DAR's package directory, each relative to it.
 shippedDamlFiles :: FilePath -> IO [FilePath]
