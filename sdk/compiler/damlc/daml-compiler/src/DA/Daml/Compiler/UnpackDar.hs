@@ -30,7 +30,6 @@ import DA.Daml.Compiler.DarFormat
     , interpolationDisabled
     , outputsOutsidePackage
     , refusedOptions
-    , renderDependencyRefused
     , renderOptionRefused
     )
 import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
@@ -134,7 +133,7 @@ renderUnpackError = \case
     ComponentFileInArchive path ->
         "the DAR has the archive entry " <> show path
             <> ", and a DAR that damlc builds has no component.yaml"
-    DependencyOutsideArchive reason -> renderDependencyRefused reason
+    DependencyOutsideArchive reason -> renderPretty reason
     InterpolationEnabled ->
         "the " <> embeddedDamlYamlEntryPath
             <> " the DAR carries does not set environment-variable-interpolation to false"
