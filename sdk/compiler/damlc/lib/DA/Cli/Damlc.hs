@@ -106,7 +106,6 @@ import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), unpackDar)
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
     , rebuiltDarName
-    , renderVerifyResult
     , unpackedSubdirectory
     , verifyDar
     , verifyDetail
@@ -1571,7 +1570,7 @@ execVerify inFile workDirectory =
         hPutStrLn stderr $ "damlc verify: " <> inFile <> ": " <> displayException err
         exitWith errorExitCode
       Right result -> do
-        putStrLn $ inFile <> ": " <> renderVerifyResult result
+        putStrLn $ inFile <> ": " <> DA.Pretty.renderPretty result
         hFlush stdout
         forM_ (verifyDetail result) $ hPutStr stderr
         exitWith (verifyExitCode result)
