@@ -2,6 +2,14 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 -- | HIDE
+--
+-- A pseudo-random number generator (MINSTD).
+--
+-- WARNING: Do not use this module where a party must not predict the result.
+-- For example, do not use it for cryptography, lotteries, or secret codes.
+-- The generator is deterministic. Any party that sees a `Minstd` value can
+-- calculate all the next numbers. Any party that knows the ledger time can
+-- calculate the start value from `minstd_initFromTime`.
 module DA.Random (Minstd, minstd_rand, minstd_init, minstd_initFromTime) where
 
 import DA.Time
@@ -11,6 +19,8 @@ import DA.Random.Types (Minstd (..))
 next : Int -> Int
 next s = (48271 * s) % 2147483647
 
+-- | Get the next number from 0 to `bound - 1` and the next generator state.
+-- The result is predictable. See the warning on this module.
 minstd_rand : Int -> Minstd -> (Minstd, Int)
 minstd_rand bound (Minstd state) =
   let
@@ -18,9 +28,14 @@ minstd_rand bound (Minstd state) =
   in
     (Minstd s, s % bound)
 
+-- | Make a generator from a start value.
+-- The result is predictable. See the warning on this module.
 minstd_init : Int -> Minstd
 minstd_init = Minstd . next
 
+-- | Make a generator from the ledger time.
+-- The ledger time is not secret, so the result is predictable.
+-- See the warning on this module.
 minstd_initFromTime : Update Minstd
 minstd_initFromTime = do
   t <- getTime

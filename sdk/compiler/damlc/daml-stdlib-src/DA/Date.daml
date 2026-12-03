@@ -157,4 +157,9 @@ datetime year month day h m s = time (date year month day) h m s
 -- yesterday if retrieved when the market opens in say Singapore.
 toDateUTC : Time -> Date
 toDateUTC t =
-  daysSinceEpochToDate $ (/ microsecondsPerDay) $ timeToMicrosecondsSinceEpoch t
+  let us = timeToMicrosecondsSinceEpoch t
+      days = us / microsecondsPerDay
+      -- `/` rounds toward zero. Before the epoch, that gives the next day,
+      -- unless the time is exactly midnight. Thus subtract one day.
+      isPreEpochNotMidnight = us < 0 && days * microsecondsPerDay /= us
+  in daysSinceEpochToDate (if isPreEpochNotMidnight then days - 1 else days)

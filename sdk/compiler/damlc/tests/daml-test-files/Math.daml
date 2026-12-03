@@ -1,8 +1,8 @@
 -- Copyright (c) 2020, Digital Asset (Switzerland) GmbH and/or its affiliates.
 -- All rights reserved.
 
--- @INFO range=49:22-49:32; Use sqrt
--- @INFO range=68:15-68:25; Use sqrt
+-- @INFO range=54:22-54:32; Use sqrt
+-- @INFO range=73:15-73:25; Use sqrt
 
 
 module Math where
@@ -24,6 +24,11 @@ expTest = script do
   exp10 === exp 10.0
   expm10 === exp (negate 10.0)
   expm20 === exp (negate 20.0)
+  -- e^x rounds to 0.0 below x = ln(0.5 * 10^-10) = -23.719
+  0.0000000001 === exp (negate 23.71)
+  0.0 === exp (negate 23.73)
+  0.0 === exp (negate 64.0)
+  0.0 === exp (negate 1000.0)
   assert(abs(exp60 - exp 60.0) < 0.00000001)
 
 logTest = script do
@@ -119,3 +124,13 @@ quadrantTestCases = do
     , show actual
     , " (delta of ", show delta, ")"
     ]
+
+powerZeroNegativeExponentTest = script do
+  let expectError y = do
+        res <- tryFailureStatus (pure (0.0 ** y))
+        case res of
+          Left status ->
+            status.message === "exponentiation is undefined for zero base with negative exponent"
+          Right r -> assertFail ("expected an error, got " <> show r)
+  expectError (-1.0)
+  expectError (-0.5)
