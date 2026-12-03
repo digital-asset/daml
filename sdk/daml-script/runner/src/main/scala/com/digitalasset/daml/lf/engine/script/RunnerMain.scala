@@ -33,6 +33,7 @@ import java.io.File
 import com.digitalasset.canton.tracing.TraceContext
 import com.digitalasset.daml.lf.language.PackageInterface
 
+import scala.collection.immutable.SortedMap
 import scala.util.{Failure, Success}
 
 // We have our own type for time modes since TimeProviderType
@@ -287,8 +288,8 @@ object RunnerMain {
         val params =
           Participants(
             default_participant = Some(ApiParameters(host, port, token, config.userId, oAdminPort)),
-            participants = Map.empty,
-            party_participants = Map.empty,
+            participants = SortedMap.empty,
+            party_participants = SortedMap.empty,
           )
         connectApiParameters(config, params)
       case ParticipantMode.IdeLedgerParticipant() =>

@@ -17,7 +17,6 @@ da_scala_library(
         "@maven//:com_daml_daml_lf_language",
         "@maven//:com_daml_daml_lf_stable_packages",
         "@maven//:com_daml_daml_lf_transaction",
-        "@maven//:org_scalaz_scalaz_core",
         "@maven//:org_typelevel_cats_core",
     ],
     scalacopts = lf_scalacopts_stricter,

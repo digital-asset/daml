@@ -22,10 +22,10 @@ import com.digitalasset.daml.lf.stablepackages.StablePackagesV2
 import com.digitalasset.daml.lf.value.Value
 import com.digitalasset.daml.lf.value.Value._
 import scala.jdk.CollectionConverters._
-import scalaz.std.list._
-import scalaz.std.either._
-import scalaz.std.option._
-import scalaz.syntax.traverse._
+import cats.instances.list._
+import cats.instances.either._
+import cats.instances.option._
+import cats.syntax.traverse._
 
 object Converter extends script.ConverterMethods(StablePackagesV2) {
   import com.digitalasset.daml.lf.script.converter.Converter._

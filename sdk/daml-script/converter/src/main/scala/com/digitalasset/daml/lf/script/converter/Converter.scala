@@ -9,8 +9,6 @@ import com.digitalasset.daml.lf.data.Ref._
 import com.digitalasset.daml.lf.stablepackages.StablePackagesV2
 import com.digitalasset.daml.lf.engine.ScriptEngine.ExtendedValue
 import com.digitalasset.daml.lf.value.Value._
-import scalaz.std.either._
-import scalaz.syntax.bind._
 
 class ConverterException(message: String) extends RuntimeException(message)
 
@@ -59,10 +57,10 @@ object Converter {
 
   object Implicits {
     implicit final class `intoOr and expect`[A](private val self: A) extends AnyVal {
-      def intoOr[R, L](pf: A PartialFunction R)(orElse: => L): Either[L, R] =
+      def intoOr[R, L](pf: PartialFunction[A, R])(orElse: => L): Either[L, R] =
         pf.lift(self) toRight orElse
 
-      def expect[R](name: String, pf: A PartialFunction R): ErrorOr[R] = {
+      def expect[R](name: String, pf: PartialFunction[A, R]): ErrorOr[R] = {
         if (name == self.getClass.getSimpleName) {
           self.intoOr(pf)(s"Expected $name but partial function was undefined")
         } else {
@@ -70,8 +68,8 @@ object Converter {
         }
       }
 
-      def expectE[R](name: String, pf: A PartialFunction ErrorOr[R]): ErrorOr[R] =
-        self.expect(name, pf).join
+      def expectE[R](name: String, pf: PartialFunction[A, ErrorOr[R]]): ErrorOr[R] =
+        self.expect(name, pf).flatten
     }
 
     implicit final class `ErrorOr ops`[A](private val self: ErrorOr[A]) extends AnyVal {

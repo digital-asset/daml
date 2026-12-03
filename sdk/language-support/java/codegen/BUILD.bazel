@@ -46,7 +46,9 @@ da_scala_library(
     scala_deps = [
         "@maven//:com_github_scopt_scopt",
         "@maven//:com_typesafe_scala_logging_scala_logging",
-        "@maven//:org_scalaz_scalaz_core",
+        "@maven//:org_typelevel_cats_core",
+        "@maven//:org_typelevel_cats_kernel",
+        "@maven//:com_daml_scala_utils",
     ],
     tags = ["maven_coordinates=com.daml:codegen-java-lib:__VERSION__"],
     deps = [
