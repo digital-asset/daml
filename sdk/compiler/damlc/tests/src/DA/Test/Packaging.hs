@@ -1640,28 +1640,14 @@ tests Tools{damlc} = testGroup "Packaging" $
             void $ expectVerify damlc (dir </> "elsewhere" </> "custom.dar") ExitSuccess
 
       , testCase "a DAR with no embedded daml.yaml is not verifiable" $ withTempDir $ \dir -> do
-            let proj = dir </> "escaping"
-            createDirectoryIfMissing True (proj </> "daml")
-            createDirectoryIfMissing True (dir </> "outside")
-            writeFileUTF8 (proj </> "daml.yaml") $ unlines
-                [ "sdk-version: " <> componentVersionString
-                , "name: escaping"
-                , "version: 1.0.0"
-                , "source: ../outside"
-                , "dependencies: [daml-prim, daml-stdlib]"
-                ]
-            writeFileUTF8 (dir </> "outside" </> "Main.daml") $ unlines
-                [ "module Main where"
-                , "value : Int"
-                , "value = 1"
-                ]
-            withCurrentDirectory proj $ callProcessSilent damlc ["build", "-o", "built.dar"]
-            -- Not a corrupt archive: damlc writes no embedded file when
-            -- source: resolves outside the package root.
-            out <- expectVerify damlc (proj </> "built.dar") (ExitFailure 3)
+            dar <- buildPlainDar damlc dir "plain"
+            packageDir <- packageDirectoryOf =<< readArchive dar
+            let stripped = dir </> "stripped.dar"
+            removeDarEntry dar stripped (packageDir </> "daml.yaml")
+            out <- expectVerify damlc stripped (ExitFailure 3)
             assertInfixOf "no daml.yaml" out
             (exit, unpackOut, unpackErr) <- readProcessWithExitCode damlc
-                ["unpack-dar", proj </> "built.dar", dir </> "unpacked"] ""
+                ["unpack-dar", stripped, dir </> "unpacked"] ""
             assertEqual "unpack-dar did not refuse the DAR" (ExitFailure 1) exit
             assertInfixOf "no daml.yaml" (unpackOut <> unpackErr)
 
@@ -1803,17 +1789,17 @@ tests Tools{damlc} = testGroup "Packaging" $
 
       , testCase "a DAR built by another damlc reports the wrong compiler" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
-            embedded <- BSL.Char8.unpack <$> darEntryContents dar "daml.yaml"
+            embedded <- embeddedDamlYamlOf dar
             let otherCompiler = componentVersionString <> "-not-this-compiler"
-                rewritten = unlines
+                rewritten =
                     [ if "- damlc:" `isPrefixOf` line
                         then "- damlc:" <> otherCompiler
                         else line
                     | line <- lines embedded
                     ]
                 relabelled = dir </> "relabelled.dar"
-            assertInfixOf otherCompiler rewritten
-            replaceDarEntry dar relabelled "daml.yaml" (BSL.Char8.pack rewritten)
+            assertInfixOf otherCompiler (unlines rewritten)
+            withEmbeddedDamlYaml dar relabelled rewritten
             -- damlc does not restrict unknown daml.yaml fields, so a rebuild
             -- would silently run on this compiler and produce a different id
             -- for a reason that has nothing to do with the contents.
@@ -2244,8 +2230,10 @@ embeddedDamlYamlFor name components trailingFields =
 
 -- | Copy a DAR with the daml.yaml it carries written over.
 withEmbeddedDamlYaml :: FilePath -> FilePath -> [String] -> IO ()
-withEmbeddedDamlYaml dar copy damlYamlLines =
-    replaceDarEntry dar copy "daml.yaml" (BSL.Char8.pack (unlines damlYamlLines))
+withEmbeddedDamlYaml dar copy damlYamlLines = do
+    packageDir <- packageDirectoryOf =<< readArchive dar
+    replaceDarEntry dar copy (packageDir </> "daml.yaml")
+        (BSL.Char8.pack (unlines damlYamlLines))
 
 -- | The claim every case makes whose DAR is refused while it is read: verify
 -- reports it rather than building, unpack-dar writes no tree, and both give
@@ -2304,13 +2292,6 @@ darEntryBeginning dar prefix = do
         found -> assertFailure $
             "expected one entry whose name begins with " <> prefix <> " in " <> dar
                 <> ", found " <> show found
-
-darEntryContents :: FilePath -> FilePath -> IO BSL.ByteString
-darEntryContents dar path = do
-    archive <- readArchive dar
-    case Zip.findEntryByPath path archive of
-        Nothing -> assertFailure $ dar <> " holds no entry " <> path
-        Just entry -> pure (Zip.fromEntry entry)
 
 -- | Copy a DAR with one entry written over or added.
 replaceDarEntry :: FilePath -> FilePath -> FilePath -> BSL.ByteString -> IO ()
