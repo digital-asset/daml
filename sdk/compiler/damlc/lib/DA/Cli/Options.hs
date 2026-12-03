@@ -438,7 +438,6 @@ data CliOptions = CliOptions
   , cliOptIsGenerated :: OverwritableFlagResult Bool
   , cliOptDflagCheck :: OverwritableFlagResult Bool
   , cliOptCppPath :: OverwritableFlagResult (Maybe FilePath)
-  , cliOptIncrementalBuild :: OverwritableFlagResult IncrementalBuild
   , cliOptAccessTokenPath :: OverwritableFlagResult (Maybe FilePath)
   , cliOptUpgradedPackage :: OverwritableFlagResult (Maybe UpgradedPackage)
   , cliOptTypecheckUpgrades :: OverwritableFlagResult Bool
@@ -455,13 +454,13 @@ data CliOptions = CliOptions
 -- Would derive it generically but thats messy and slows compilation
 -- Not proud of this one, I wish we had more recent GHC
 instance Semigroup CliOptions where
-  CliOptions f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27 f28
-    <> CliOptions f1' f2' f3' f4' f5' f6' f7' f8' f9' f10' f11' f12' f13' f14' f15' f16' f17' f18' f19' f20' f21' f22' f23' f24' f25' f26' f27' f28'
+  CliOptions f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14 f15 f16 f17 f18 f19 f20 f21 f22 f23 f24 f25 f26 f27
+    <> CliOptions f1' f2' f3' f4' f5' f6' f7' f8' f9' f10' f11' f12' f13' f14' f15' f16' f17' f18' f19' f20' f21' f22' f23' f24' f25' f26' f27'
     = CliOptions
         (f1 <> f1') (f2 <> f2') (f3 <> f3') (f4 <> f4') (f5 <> f5') (f6 <> f6') (f7 <> f7')
         (f8 <> f8') (f9 <> f9') (f10 <> f10') (f11 <> f11') (f12 <> f12') (f13 <> f13') (f14 <> f14')
         (f15 <> f15') (f16 <> f16') (f17 <> f17') (f18 <> f18') (f19 <> f19') (f20 <> f20') (f21 <> f21')
-        (f22 <> f22') (f23 <> f23') (f24 <> f24') (f25 <> f25') (f26 <> f26') (f27 <> f27') (f28 <> f28')
+        (f22 <> f22') (f23 <> f23') (f24 <> f24') (f25 <> f25') (f26 <> f26') (f27 <> f27')
 
 cliOptionsParser :: Int -> Parser (Maybe GHC.UnitId) -> Parser (OverwritableFlagResult DlintUsage) -> Parser CliOptions
 cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
@@ -488,7 +487,6 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
     cliOptIsGenerated <- optIsGenerated
     cliOptDflagCheck <- optNoDflagCheck
     cliOptCppPath <- optCppPath
-    cliOptIncrementalBuild <- optIncrementalBuild
     cliOptAccessTokenPath <- optAccessTokenPath
     cliOptUpgradedPackage <- optUpgradeDar
     cliOptTypecheckUpgrades <- optTypecheckUpgrades
@@ -658,9 +656,6 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
           )
           idm
 
-    optIncrementalBuild :: Parser (OverwritableFlagResult IncrementalBuild)
-    optIncrementalBuild = fmap IncrementalBuild <$> flagYesNoAutoFlagResult "incremental" False "Enable incremental builds" idm
-
     optGhcCustomOptions :: Parser [String]
     optGhcCustomOptions =
         fmap concat $ many $
@@ -727,7 +722,6 @@ cliOptionsToOptions enableScriptService CliOptions {..} =
     , optIsGenerated = getFlagResult cliOptIsGenerated
     , optDflagCheck = getFlagResult cliOptDflagCheck
     , optCppPath = getFlagResult cliOptCppPath
-    , optIncrementalBuild = getFlagResult cliOptIncrementalBuild
     , optAccessTokenPath = getFlagResult cliOptAccessTokenPath
     , optUpgradeInfo = UpgradeInfo
         { uiUpgradedPackage = getFlagResult cliOptUpgradedPackage

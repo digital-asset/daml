@@ -150,7 +150,7 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                         }
                  pkg <- case optShakeFiles opts of
                      Nothing -> mergePkgs pMeta lfVersion . map fst <$> usesE GeneratePackage files
-                     Just _ -> generateSerializedPackage pName pVersion pMeta files
+                     Just x -> error ("optShakeFiles " ++ show x)
 
                  MaybeT $ finalPackageCheck (toNormalizedFilePath' pSrc) pkg
 
@@ -159,14 +159,10 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                  validateExposedModules pExposedModules pkgModuleNames
 
                  let (dalf,pkgId) = encodeArchiveAndHash pkg
-                 -- For now, we don’t include ifaces and hie files in incremental mode.
-                 -- The main reason for this is that writeIfacesAndHie is not yet ported to incremental mode
-                 -- but it also makes creation of the archive slightly faster and those files are only required
-                 -- for packaging. This definitely needs to be fixed before we can make incremental mode the default.
                  ifaces <-
                      MaybeT $ case optShakeFiles opts of
                          Nothing -> writeIfacesAndHie ifDir files
-                         Just _ -> pure $ Just []
+                         Just x -> error ("optShakeFiles " ++ show x)
                  -- get all dalf dependencies.
                  dalfDependencies0 <- getDalfDependencies files
                  let mbNormalizedPackagePath = toNormalizedFilePath' . unwrapPackagePath <$> mbProjectPath

@@ -72,7 +72,7 @@ toCompileOpts Options{..} =
           }
       , optExtensions = ["daml"]
       , optThreads = optThreads
-      , optShakeFiles = if getIncrementalBuild optIncrementalBuild then Just ".daml/build/shake" else Nothing
+      , optShakeFiles = Nothing
       , optShakeProfiling = optShakeProfiling
       , optLanguageSyntax = "daml"
       , optNewColonConvention = True
