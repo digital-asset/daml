@@ -3456,6 +3456,9 @@ merge :: (Ord k) => (k -> a -> Optional c) -> (k -> b -> Optional c) -> (k -> a 
 module DA.Math
 
 -- | Take a power of a number Example: `2.0 ** 3.0 == 8.0`.
+--   
+--   `x ** 0.0` is `1.0` for any `x`.
+--   `0.0 ** y` is `0.0` for positive `y` and an error for negative `y`.
 @url https://docs.digitalasset.com/build/3.4/reference/daml/stdlib/DA-Math.html#function-da-math-starstar-89123
 (**) :: Decimal -> Decimal -> Decimal
 
