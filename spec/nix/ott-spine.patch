@@ -1,0 +1,1864 @@
+--- a/src/defns.ml
++++ b/src/defns.ml
+@@ -158,10 +158,476 @@
+   collapse_none l
+ 
+ 
++(* ---------------------------------------------------------------------- *)
++(* Detection of single-index dot-form rules that can be split into nil/cons *)
++(* clauses for proof-assistant inversion (Isabelle).  See Grammar_pp's      *)
++(* spine_mode for the rendering side.                                       *)
++
++(* collect the bounds of every Stli_listform occurring (at any depth) in a   *)
++(* symterm *)
++let collect_listform_bounds (st : symterm) : bound list =
++  let acc = ref [] in
++  let rec walk_st = function
++    | St_node (_, stnb) -> List.iter walk_ste stnb.st_es
++    | St_nonterm _ | St_nontermsub _ | St_uninterpreted _ -> ()
++  and walk_ste = function
++    | Ste_st (_, st) -> walk_st st
++    | Ste_metavar _ | Ste_var _ -> ()
++    | Ste_list (_, stlis) -> List.iter walk_stli stlis
++  and walk_stli = function
++    | Stli_single (_, stes) -> List.iter walk_ste stes
++    | Stli_listform stlb ->
++        acc := stlb.stl_bound :: !acc;
++        List.iter walk_ste stlb.stl_elements
++  in
++  walk_st st;
++  List.rev !acc
++
++(* collect the stl_elements of every dot-form Stli_listform in a symterm, so  *)
++(* the caller can derive one tail variable (and its list type) per list.       *)
++let collect_listform_elements (st : symterm) : symterm_element list list =
++  let acc = ref [] in
++  let rec walk_st = function
++    | St_node (_, stnb) -> List.iter walk_ste stnb.st_es
++    | St_nonterm _ | St_nontermsub _ | St_uninterpreted _ -> ()
++  and walk_ste = function
++    | Ste_st (_, st) -> walk_st st
++    | Ste_metavar _ | Ste_var _ -> ()
++    | Ste_list (_, stlis) -> List.iter walk_stli stlis
++  and walk_stli = function
++    | Stli_single (_, stes) -> List.iter walk_ste stes
++    | Stli_listform stlb ->
++        (* Same spelling-independence as the fold guard: a comprehension is a
++           repeated-element spine too, and this list feeds the per-clause tail
++           variable quantifiers.  Omitting Bound_comp here emits a cons clause
++           whose tail vars are never bound. *)
++        (match stlb.stl_bound with
++         | Bound_dotform _ | Bound_comp _ -> acc := stlb.stl_elements :: !acc
++         | _ -> ());
++        List.iter walk_ste stlb.stl_elements
++  in
++  walk_st st;
++  List.rev !acc
++
++(* Is a premise symterm the dot-form `formula1 .. formulam` (the recursive     *)
++(* spine), as opposed to a single side-condition premise (e.g. `distinct       *)
++(* { l1 = e1 , .. , lm = em }`) that merely mentions the shared dot list?       *)
++let drule_prem_is_dots (p : symterm) : bool =
++  match p with
++  | St_node (_, stnb) -> stnb.st_prod_name = "formula_dots"
++  | _ -> false
++
++(* A rule qualifies for nil/cons splitting iff it has at least one premise,   *)
++(* at least one premise is a formula_dots node (the recursive spine), the     *)
++(* conclusion contains at least one dot-form listform, and every listform     *)
++(* bound in the premises and conclusion is one and the same Bound_dotform (a  *)
++(* single shared dot index).  Premises that are NOT formula_dots (e.g. a       *)
++(* `distinct { l1 = e1 , .. , lm = em }` side condition over that same list)   *)
++(* are allowed: they ride the spine as nil / (head :: tail) like the           *)
++(* conclusion, rendered by pp_drule under Spine_nil / Spine_cons.              *)
++let drule_is_single_index_dotform (dr : drule) : bool =
++  let prem_sts = List.map snd dr.drule_premises in
++  let some_prem_dots =
++    prem_sts <> []
++    && List.exists
++         (function St_node (_, stnb) -> stnb.st_prod_name = "formula_dots"
++                 | _ -> false)
++         prem_sts in
++  if not some_prem_dots then false
++  else begin
++    let concl_bounds = collect_listform_bounds dr.drule_conclusion in
++    let all_bounds =
++      List.concat
++        (List.map collect_listform_bounds (dr.drule_conclusion :: prem_sts)) in
++    match all_bounds with
++    | [] -> false
++    | b0 :: rest ->
++        concl_bounds <> []
++        (* Bound_dotform only: rule-fold DECORRELATES multi-column
++           comprehensions (each listform sharing an index gets its own tail
++           var), so comprehension rules go through premise-fold instead.
++           See docs/dotform-premise-fold-design.md. *)
++        && (match b0 with Bound_dotform _ -> true | _ -> false)
++        && List.for_all (fun b -> b = b0) rest
++  end
++
++
++
++(* ------------------------------------------------------------------ *)
++(* DEBUG (OTT_DUMP_DEFNS=1): print the premise/conclusion symterm AST  *)
++(* of every definition rule, with each list form's BOUND constructor.   *)
++(* Ott has four bounds and they are NOT interchangeable: the literal    *)
++(* `a1 , .. , ai` spelling is Bound_dotform, the `</ ai // i />`        *)
++(* comprehension spelling is Bound_comp(_u/_lu).  The spine split's     *)
++(* guard tests Bound_dotform only, so which spelling a rule uses        *)
++(* decides whether it is folded at all.                                 *)
++(* ------------------------------------------------------------------ *)
++
++let pp_bound_kind (b : bound) : string =
++  match b with
++  | Bound_dotform bd ->
++      "Bound_dotform{lower=" ^ Grammar_pp.pp_plain_suffix_item bd.bd_lower
++      ^ ";upper=" ^ Grammar_pp.pp_plain_suffix_item bd.bd_upper
++      ^ ";len=" ^ string_of_int bd.bd_length ^ "}"
++  | Bound_comp bc -> "Bound_comp{var=" ^ bc.bc_variable ^ "}"
++  | Bound_comp_u bcu -> "Bound_comp_u{var=" ^ bcu.bcu_variable ^ "}"
++  | Bound_comp_lu bclu -> "Bound_comp_lu{var=" ^ bclu.bclu_variable ^ "}"
++
++let rec dump_st (ind:int) (st:symterm) : unit =
++  let pad = String.make (2*ind) ' ' in
++  match st with
++  | St_node (_, stnb) ->
++      Printf.eprintf "%sSt_node %s (ntr=%s)\n" pad stnb.st_prod_name stnb.st_rule_ntr_name;
++      List.iter (dump_ste (ind+1)) stnb.st_es
++  | St_nonterm (_, ntr, nt) ->
++      Printf.eprintf "%sSt_nonterm %s = %s\n" pad ntr (Grammar_pp.pp_plain_nonterm nt)
++  | St_nontermsub (_, ntrl, ntrt, nt) ->
++      Printf.eprintf "%sSt_nontermsub %s<%s = %s\n" pad ntrl ntrt (Grammar_pp.pp_plain_nonterm nt)
++  | St_uninterpreted (_, s) -> Printf.eprintf "%sSt_uninterpreted %s\n" pad s
++
++and dump_ste (ind:int) (ste:symterm_element) : unit =
++  let pad = String.make (2*ind) ' ' in
++  match ste with
++  | Ste_st (_, st) -> dump_st ind st
++  | Ste_metavar (_, mvr, mv) ->
++      Printf.eprintf "%sSte_metavar %s = %s\n" pad mvr (Grammar_pp.pp_plain_metavar mv)
++  | Ste_var (_, mvr, v) -> Printf.eprintf "%sSte_var %s = %s\n" pad mvr v
++  | Ste_list (_, stlis) ->
++      Printf.eprintf "%sSte_list\n" pad;
++      List.iter (dump_stli (ind+1)) stlis
++
++and dump_stli (ind:int) (stli:symterm_list_item) : unit =
++  let pad = String.make (2*ind) ' ' in
++  match stli with
++  | Stli_single (_, stes) ->
++      Printf.eprintf "%sStli_single\n" pad;
++      List.iter (dump_ste (ind+1)) stes
++  | Stli_listform stlb ->
++      Printf.eprintf "%sStli_listform %s\n" pad (pp_bound_kind stlb.stl_bound);
++      List.iter (dump_ste (ind+1)) stlb.stl_elements
++
++let dump_relations (sd:systemdefn) : unit =
++  Printf.eprintf "==== DEFNS AST DUMP ====\n";
++  List.iter (function
++    | FDC _ -> ()
++    | RDC dc ->
++        Printf.eprintf "DEFNCLASS %s (wrapper=%s)\n" dc.dc_name dc.dc_wrapper;
++        List.iter (fun d ->
++          Printf.eprintf " DEFN %s (wrapper=%s)\n  FORM:\n" d.d_name d.d_wrapper;
++          dump_st 2 d.d_form;
++          List.iter (function
++            | PSR_Defncom _ -> ()
++            | PSR_Rule dr ->
++                Printf.eprintf "  DRULE %s\n" dr.drule_name;
++                List.iter (fun (_,p) -> Printf.eprintf "   PREM:\n"; dump_st 4 p)
++                  dr.drule_premises;
++                Printf.eprintf "   CONCL:\n"; dump_st 4 dr.drule_conclusion)
++            d.d_rules) dc.dc_defns)
++    sd.relations;
++  flush stderr
++
++
++(* =========================================================================== *)
++(* PREMISE FOLD (Shape D): analysis                                            *)
++(*                                                                             *)
++(* A rule whose dot/comprehension premise correlates with a whole-structure     *)
++(* premise cannot be rule-folded: rule-fold distributes every premise across    *)
++(* the cons steps, and (worse) gives each listform sharing an index its own     *)
++(* tail variable, decorrelating columns that shared that index.  Premise fold   *)
++(* instead lifts JUST the folded premise into a sidecar relation, leaving the   *)
++(* main rule at full-row scope.                                                *)
++(*                                                                             *)
++(* This section computes the sidecar's shape.  For a dots premise bound at      *)
++(* index b:                                                                    *)
++(*   SPINES = every OTHER listform bound at b, anywhere in the rule (premises   *)
++(*            or conclusion).  Each is recursed nil/cons by the sidecar, and    *)
++(*            the sidecar's cons clause matches them with the SAME head vars,   *)
++(*            which is what re-expresses the correlation structurally.          *)
++(*   PARAMS = whatever else the folded body needs: the non-indexed context      *)
++(*            arguments (Delta, Gamma, E) and any listform bound at a           *)
++(*            DIFFERENT index, passed whole.  Passing these as parameters -- as *)
++(*            opposed to projecting them out of a zipped tuple -- is what kills *)
++(*            the Delta/Gamma capture bug.                                      *)
++(* =========================================================================== *)
++
++(* every listform in a symterm, as (bound, elements), outermost first *)
++let rec listforms_of_st (st : symterm) : (bound * symterm_element list) list =
++  match st with
++  | St_node (_, stnb) -> List.concat (List.map listforms_of_ste stnb.st_es)
++  | St_nonterm _ | St_nontermsub _ | St_uninterpreted _ -> []
++
++and listforms_of_ste (ste : symterm_element) : (bound * symterm_element list) list =
++  match ste with
++  | Ste_st (_, st) -> listforms_of_st st
++  | Ste_list (_, stlis) -> List.concat (List.map listforms_of_stli stlis)
++  | Ste_metavar _ | Ste_var _ -> []
++
++and listforms_of_stli (stli : symterm_list_item) : (bound * symterm_element list) list =
++  match stli with
++  | Stli_single (_, stes) -> List.concat (List.map listforms_of_ste stes)
++  | Stli_listform stlb ->
++      (stlb.stl_bound, stlb.stl_elements)
++      :: List.concat (List.map listforms_of_ste stlb.stl_elements)
++
++(* the outer listform bound of a `formula1 .. formulai` premise *)
++let dots_bound_of_prem (p : symterm) : bound option =
++  match p with
++  | St_node (_, stnb) when stnb.st_prod_name = "formula_dots" ->
++      (match stnb.st_es with
++       | [ Ste_list (_, [ Stli_listform stlb ]) ] -> Some stlb.stl_bound
++       | _ -> None)
++  | _ -> None
++
++let dots_body_of_prem (p : symterm) : symterm_element list =
++  match p with
++  | St_node (_, stnb) when stnb.st_prod_name = "formula_dots" ->
++      (match stnb.st_es with
++       | [ Ste_list (_, [ Stli_listform stlb ]) ] -> stlb.stl_elements
++       | _ -> [])
++  | _ -> []
++
++(* nt/mv occurrences in a symterm, NOT descending into nested listforms.  The
++   nt_or_mv is the one AS WRITTEN (D, not Delta), because the caller renders it
++   as a sidecar argument; its primary root gives the type. *)
++let rec plainvars_of_st (st : symterm) : nt_or_mv list =
++  match st with
++  | St_node (_, stnb) -> List.concat (List.map plainvars_of_ste stnb.st_es)
++  | St_nonterm (_, _, (ntr, suff)) -> [ (Ntr ntr, suff) ]
++  | St_nontermsub (_, _, _, (ntr, suff)) -> [ (Ntr ntr, suff) ]
++  | St_uninterpreted _ -> []
++
++and plainvars_of_ste (ste : symterm_element) : nt_or_mv list =
++  match ste with
++  | Ste_st (_, st) -> plainvars_of_st st
++  | Ste_metavar (_, _, (mvr, suff)) -> [ (Mvr mvr, suff) ]
++  | Ste_var (_, mvr, _) -> [ (Mvr mvr, []) ]
++  | Ste_list _ -> []   (* nested listform: handled as a whole-list parameter *)
++
++let suffix_is_indexed (suff : suffix) : bool =
++  List.exists (function Si_index _ -> true | _ -> false) suff
++
++(* the sidecar shape for one dots premise of a rule *)
++type fold_shape =
++    { fs_bound   : bound;
++      fs_spines  : (bound * symterm_element list) list;  (* recursed nil/cons *)
++      fs_ctx     : nt_or_mv list;                        (* non-indexed params *)
++      fs_lists   : bound list }                          (* whole-list params  *)
++
++let fold_shape_of_drule (dr : drule) (dots_prem : symterm) : fold_shape option =
++  match dots_bound_of_prem dots_prem with
++  | None -> None
++  | Some b ->
++      let body = dots_body_of_prem dots_prem in
++      (* all listforms in the rule, except the dots premise's own outer one *)
++      let all_lfs =
++        List.concat
++          (List.map listforms_of_st
++             (dr.drule_conclusion
++              :: List.filter (fun p -> p != dots_prem) (List.map snd dr.drule_premises)))
++        @ List.concat (List.map listforms_of_ste body) in
++      let spines =
++        Auxl.remove_duplicates
++          (List.filter (fun (b', _) -> Grammar_pp.same_index_bound b' b) all_lfs) in
++      (* A list at another index rides whole, as ONE parameter per index rather
++         than per listform: the dotenv has a single entry per bound (the zipped
++         columns), so every listform at that index renders as a projection of
++         that one compound variable, which is what we pass. *)
++      let other_lists =
++        Auxl.remove_duplicates
++          (List.map fst
++             (List.filter (fun (b', _) -> not (Grammar_pp.same_index_bound b' b)) all_lfs)) in
++      (* context args: non-indexed vars mentioned by the folded body OR by a
++         spine's elements (a node element such as `tpat_record T Vj xj tej`
++         carries the row-constant T, which the cons clause must receive) *)
++      let ctx =
++        Auxl.remove_duplicates
++          (List.filter (fun (_, suff) -> not (suffix_is_indexed suff))
++             (List.concat (List.map plainvars_of_ste body)
++              @ List.concat
++                  (List.map (fun (_, es) -> List.concat (List.map plainvars_of_ste es)) spines))) in
++      Some { fs_bound = b; fs_spines = spines; fs_ctx = ctx; fs_lists = other_lists }
++
++(* DEBUG (OTT_DUMP_FOLD=1): report the computed sidecar shape per rule. *)
++let pp_elements_brief (es : symterm_element list) : string =
++  String.concat ","
++    (List.map
++       (function
++         | Ste_metavar (_, mvr, mv) -> mvr ^ ":" ^ Grammar_pp.pp_plain_metavar mv
++         | Ste_st (_, St_nonterm (_, ntr, nt)) -> ntr ^ ":" ^ Grammar_pp.pp_plain_nonterm nt
++         | Ste_st (_, St_node (_, stnb)) -> "<" ^ stnb.st_prod_name ^ ">"
++         | Ste_var (_, mvr, v) -> mvr ^ ":" ^ v
++         | Ste_list _ -> "<nested-list>"
++         | Ste_st _ -> "<st>")
++       es)
++
++let dump_fold_shapes (sd : systemdefn) : unit =
++  Printf.eprintf "==== PREMISE-FOLD SHAPES ====\n";
++  List.iter (function
++    | FDC _ -> ()
++    | RDC dc ->
++        List.iter (fun d ->
++          List.iter (function
++            | PSR_Defncom _ -> ()
++            | PSR_Rule dr ->
++                let dots =
++                  List.filter (fun (_, p) -> dots_bound_of_prem p <> None) dr.drule_premises in
++                if dots <> [] then
++                  List.iter (fun (_, p) ->
++                    match fold_shape_of_drule dr p with
++                    | None -> ()
++                    | Some fs ->
++                        Printf.eprintf "RULE %s   fold at %s\n"
++                          dr.drule_name (pp_bound_kind fs.fs_bound);
++                        List.iter (fun (_, es) ->
++                          Printf.eprintf "   SPINE  (%s)\n" (pp_elements_brief es)) fs.fs_spines;
++                        List.iter (fun ntmv ->
++                          Printf.eprintf "   PARAM  %s\n"
++                            (Grammar_pp.pp_plain_nt_or_mv ntmv)) fs.fs_ctx;
++                        List.iter (fun b ->
++                          Printf.eprintf "   PARAM-LIST %s\n" (pp_bound_kind b)) fs.fs_lists)
++                    dots)
++            d.d_rules) dc.dc_defns)
++    sd.relations;
++  flush stderr
++
++(* =========================================================================== *)
++(* PREMISE FOLD (Shape D): emission                                            *)
++(*                                                                             *)
++(* The sidecar is emitted as TEXT rather than synthesised into the AST.  Every  *)
++(* backend that needs one already has a channel for a relation discovered       *)
++(* mid-render: Coq declares each arm inline inside the Inductive block, and Lem *)
++(* renders its clauses into a buffer before printing the indreln header, so it   *)
++(* can still gain an arm (this is how the inel_ membership relations arrive).    *)
++(* Building a symterm+prod for a judgement form that no grammar production      *)
++(* describes would additionally have to keep the sidecar's dotenv in step with  *)
++(* the parent's, which is the part most likely to go quietly wrong.             *)
++(*                                                                             *)
++(* Consequence: -tex and -luck do not see sidecars.  For -luck that is wanted    *)
++(* (luck_pp.ml folds dot premises itself, so a sidecar would be folded twice);   *)
++(* for -tex it means the typeset spec keeps the comprehension form.             *)
++(* =========================================================================== *)
++
++(* Sidecars synthesised while rendering one defnclass, as (name,(decl,clauses)). *)
++(* Reset and emitted by pp_defnclass; Lem needs [decl] separately because its    *)
++(* indreln declares every arm before any clause.                                 *)
++let fold_defns : (string * (string * string)) list ref = ref []
++
++(* The Coq universe of the enclosing defnclass (Prop unless a coq-universe hom   *)
++(* says otherwise).  A ref because pp_drule is reached through pp_defn without   *)
++(* it; same threading style as spine_mode.                                       *)
++let fold_universe : string ref = ref "Prop"
++
++let fold_name (dr : drule) (k : int) : string =
++  dr.drule_name ^ "_fold" ^ (if k = 0 then "" else string_of_int (k+1))
++
++(* The dots premises of a rule to lift into sidecars: all of them, unless the    *)
++(* legacy whole-rule fold has claimed the rule (it owns literal-dots rules, see  *)
++(* drule_is_single_index_dotform).                                               *)
++let premise_folds (dr : drule) : (symterm * fold_shape) list =
++  if drule_is_single_index_dotform dr then []
++  else
++    Auxl.option_map
++      (fun (_, p) ->
++        match fold_shape_of_drule dr p with
++        | Some fs -> Some (p, fs)
++        | None -> None)
++      (List.filter (fun (_, p) -> drule_prem_is_dots p) dr.drule_premises)
++
++(* Render [f] with spine rendering restricted to the bounds [bs]. *)
++let with_spine (bs : bound list) (mode : Grammar_pp.spine_mode_t) (f : unit -> 'a) : 'a =
++  Grammar_pp.spine_bounds := bs;
++  Grammar_pp.spine_mode := mode;
++  let r = f () in
++  Grammar_pp.spine_mode := Grammar_pp.Spine_off;
++  Grammar_pp.spine_bounds := [];
++  r
++
++(* One premise fold, rendered.  Every string is built from the PARENT rule's     *)
++(* dotenv, so head/tail/compound variable names agree between the parent rule,   *)
++(* the call that replaces its dots premise, and the sidecar's two clauses.       *)
++type fold_render =
++    { fr_name    : string;
++      fr_params  : (string * string) list;  (* ctx args then whole-list args    *)
++      fr_spines  : (string * string) list;  (* one tail var per spine           *)
++      fr_heads   : (string * string) list;  (* cons-clause element vars         *)
++      fr_types   : string list;             (* argument types, in arg order     *)
++      fr_call    : string;                  (* sidecar applied to the tail vars *)
++      fr_nil     : string;                  (* .. to Nil / []                   *)
++      fr_cons    : string;                  (* .. to the cons spines            *)
++      fr_body    : string }                 (* the folded premise, head form    *)
++
++let render_fold m xd (de : dotenv) (dr : drule) (k : int)
++      (dots_prem : symterm) (fs : fold_shape) : fold_render =
++  let (de1, _) = de in
++  let name = fold_name dr k in
++  let ty_of_ntmv ntmv =
++    Grammar_pp.pp_nt_or_mv_root_ty m xd
++      (Auxl.promote_ntmvr xd (Auxl.primary_nt_or_mv_of_nt_or_mv xd (fst ntmv))) in
++  let ctx_params =
++    List.map
++      (fun ntmv ->
++        (Grammar_pp.pp_nt_or_mv_with_de_with_sie m xd [] de ntmv, ty_of_ntmv ntmv))
++      fs.fs_ctx in
++  let roots_of_de1i de1i = List.map (fun (ntmv, _) -> fst ntmv) de1i.de1_ntmvsns in
++  let list_params =
++    List.map
++      (fun b ->
++        let de1i = Grammar_pp.de1_lookup de1 b in
++        (de1i.de1_compound_id,
++         Grammar_pp.spine_list_type_of_roots m xd (roots_of_de1i de1i)))
++      fs.fs_lists in
++  let params = ctx_params @ list_params in
++  let spines =
++    List.map
++      (fun (_, es) ->
++        (Grammar_pp.spine_tail_var_of_elements es,
++         Grammar_pp.spine_list_type_of_elements m xd es))
++      fs.fs_spines in
++  let heads =
++    let of_de1i de1i =
++      let vs = Str.split (Str.regexp "(\\|,\\|)") de1i.de1_pattern in
++      let ts = Str.split (Str.regexp "(\\|*\\|)") de1i.de1_coq_type_of_pattern in
++      (try List.combine vs ts
++       with Invalid_argument _ -> List.map (fun v -> (v, "")) vs) in
++    (* every dotenv entry at the fold's index -- the dots premise's own and any
++       same-index row spelled the other way (Grammar_pp.same_index_bound) --
++       so a conclusion-only column (e.g. the label of a struct row) is
++       quantified in the cons clause too; deduplicated by element variable *)
++    List.fold_left
++      (fun acc (_, de1i) ->
++        List.fold_left
++          (fun acc vt -> if List.mem_assoc (fst vt) acc then acc else acc @ [ vt ])
++          acc (of_de1i de1i))
++      []
++      (List.filter (fun (b, _) -> Grammar_pp.same_index_bound b fs.fs_bound) de1) in
++  (* the spine arguments, one per folded listform, in the given clause position *)
++  let spine_args mode =
++    List.map
++      (fun (b, es) ->
++        Grammar_pp.spine_arg_of_elements_fresh m xd [] de mode
++          (Grammar_pp.de1_lookup de1 b).de1_compound_id es)
++      fs.fs_spines in
++  let app args = String.concat " " (name :: args) in
++  let param_args = List.map fst params in
++  { fr_name = name;
++    fr_params = params;
++    fr_spines = spines;
++    fr_heads = heads;
++    fr_types = List.map snd (params @ spines);
++    fr_call = app (param_args @ spine_args Grammar_pp.Spine_tail);
++    fr_nil  = app (param_args @ spine_args Grammar_pp.Spine_nil);
++    fr_cons = app (param_args @ spine_args Grammar_pp.Spine_cons);
++    fr_body =
++      with_spine [ fs.fs_bound ] Grammar_pp.Spine_head
++        (fun () -> Grammar_pp.pp_symterm m xd [] de dots_prem) }
++
++let register_fold (name : string) (decl : string) (clauses : string) : unit =
++  if not (List.mem_assoc name !fold_defns) then
++    fold_defns := !fold_defns @ [ (name, (decl, clauses)) ]
++
+ let pp_drule fd (m:pp_mode) (xd:syntaxdefn) (dr:drule) : unit =
+-(*   print_endline ("&*"^dr.drule_name); *)
+-(*   print_endline (String.concat "\n" (List.map Grammar_pp.pp_plain_symterm dr.drule_premises));  *)
+-(*   print_endline (Grammar_pp.pp_plain_symterm dr.drule_conclusion);  *)
++
++  Grammar_pp.reset_nth_membership_memo ();
+ 
+   if !Global_option.output_source_locations >=1 then Printf.fprintf fd "\n%s" (Grammar_pp.pp_source_location m dr.drule_loc);
+ 
+@@ -336,15 +802,65 @@
+       
+       ( match m with
+       | Isa io ->
++          if drule_is_single_index_dotform dr then begin
++            (* Split a single-index dot-form rule into an invertible nil/cons  *)
++            (* pair, re-rendering premises and conclusion under spine modes.    *)
++            (* The shared dotenv [de] is reused, so head/tail/compound variable *)
++            (* names stay consistent across the two clauses.                    *)
++            Grammar_pp.spine_mode := Grammar_pp.Spine_nil;
++            let nil_concl = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++            let nil_side_prems =
++              List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++                (List.filter (fun (_,p) -> not (drule_prem_is_dots p)) dr.drule_premises) in
++            Grammar_pp.spine_mode := Grammar_pp.Spine_head;
++            let cons_head_prems =
++              List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++                (List.filter (fun (_,p) -> drule_prem_is_dots p) dr.drule_premises) in
++            Grammar_pp.spine_mode := Grammar_pp.Spine_tail;
++            let cons_rec_prem = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++            Grammar_pp.spine_mode := Grammar_pp.Spine_cons;
++            let cons_concl = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++            let cons_side_prems =
++              List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++                (List.filter (fun (_,p) -> not (drule_prem_is_dots p)) dr.drule_premises) in
++            Grammar_pp.spine_mode := Grammar_pp.Spine_off;
++            (* nil clause *)
++            Printf.fprintf fd "%s_nilI: \"" dr.drule_name;
++            if nil_side_prems <> [] then begin
++              output_string fd "\\<lbrakk>";
++              iter_asep fd " ;\n" (output_string fd) nil_side_prems;
++              output_string fd "\\<rbrakk> \\<Longrightarrow>\n"
++            end;
++            output_string fd nil_concl;
++            output_string fd "\"";
++            (* separator before the cons clause (the caller only emits one      *)
++            (* separator for the whole drule) *)
++            output_string fd "\n| ";
++            (* cons clause *)
++            Printf.fprintf fd "%s_consI: \"" dr.drule_name;
++            output_string fd "\\<lbrakk>";
++            iter_asep fd " ;\n" (output_string fd)
++              (cons_head_prems @ cons_side_prems @ [cons_rec_prem]);
++            output_string fd "\\<rbrakk> \\<Longrightarrow>\n";
++            output_string fd cons_concl;
++            output_string fd "\"\n"
++          end else begin
+           Printf.fprintf fd "%sI: \"" dr.drule_name;
+-          if (snd ppd_premises)<>[] || ppd_subntrs<>[] then begin
++          (* Membership premises emitted by the Isa projection rewrite in        *)
++          (* grammar_pp.ml (rendered as a side effect of ppd_premises /          *)
++          (* ppd_conclusion above): splice them into the rule's premise bracket  *)
++          (* so the predicate compiler sees an invertible field lookup.          *)
++          let isa_nlh = !Grammar_pp.isa_non_local_hyp in
++          Grammar_pp.isa_non_local_hyp := [];
++          if (snd ppd_premises)<>[] || ppd_subntrs<>[] || isa_nlh<>[] then begin
+             output_string fd "\\<lbrakk>";
+             iter_asep fd " ;\n" (output_string fd)          
+-	      (ppd_subntrs @ snd ppd_premises);
++	      (ppd_subntrs @ snd ppd_premises @ isa_nlh);
+             output_string fd "\\<rbrakk> \\<Longrightarrow>\n";
+           end;
+           output_string fd ppd_conclusion;
+           output_string fd "\"\n"
++          end
+ 
+       | Hol _ ->
+           Printf.fprintf fd "[%s:] (" dr.drule_name;
+@@ -368,6 +884,155 @@
+           output_string fd "))\n"
+ 
+       | Lem _ ->
++        if drule_is_single_index_dotform dr then begin
++          (* Single-index dot-form rule -> an invertible nil/cons clause pair  *)
++          (* over Lem's native [] / (head :: tail) lists, so Lem's mode        *)
++          (* analysis can derive an executable inferer (it inverts :: but not  *)
++          (* List.map).  Mirrors the Coq/Isabelle spine split; Lem needs       *)
++          (* explicit (untyped) per-clause foralls, computed like the Coq      *)
++          (* block: nonlist vars; head element vars from the de1 patterns; one *)
++          (* tail var per conclusion list.                                     *)
++          Grammar_pp.lem_non_local_hyp := [];
++          Grammar_pp.lem_non_local_quant := [];
++          let nonlist_vars =
++            List.map (fun (x,_,_) -> x)
++              (Grammar_pp.extract_quantified_proof_assistant_vars m xd [] de2 de3) in
++          let head_vars =
++            List.concat
++              (List.map
++                 (fun (_,de1i) ->
++                   Str.split (Str.regexp "(\\|,\\|)") de1i.de1_pattern)
++                 de1) in
++          let tail_vars =
++            Auxl.remove_duplicates
++              (List.map Grammar_pp.spine_tail_var_of_elements
++                 (collect_listform_elements dr.drule_conclusion)) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_nil;
++          let nil_concl = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++          let nil_side_prems =
++            List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++              (List.filter (fun (_,p) -> not (drule_prem_is_dots p)) dr.drule_premises) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_head;
++          let cons_head_prems =
++            List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++              (List.filter (fun (_,p) -> drule_prem_is_dots p) dr.drule_premises) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_tail;
++          let cons_rec_prem =
++            Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_cons;
++          let cons_concl = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++          let cons_side_prems =
++            List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++              (List.filter (fun (_,p) -> not (drule_prem_is_dots p)) dr.drule_premises) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_off;
++          Grammar_pp.lem_non_local_hyp := [];
++          Grammar_pp.lem_non_local_quant := [];
++          let pp_clause name fa_vars prems concl =
++            Printf.fprintf fd "%s: forall" name;
++            List.iter (fun v -> output_string fd " "; output_string fd v)
++              (Auxl.remove_duplicates fa_vars);
++            output_string fd " .\n";
++            ( if prems = [] then output_string fd "true\n"
++              else begin
++                iter_asep fd " &&\n"
++                  (fun s -> output_string fd "("; output_string fd s; output_string fd ")")
++                  prems;
++                output_string fd "\n"
++              end );
++            output_string fd " ==> \n";
++            output_string fd concl;
++            output_string fd "\n\n" in
++          pp_clause (dr.drule_name ^ "_nil") nonlist_vars nil_side_prems nil_concl;
++          output_string fd "and\n";
++          pp_clause (dr.drule_name ^ "_cons")
++            (nonlist_vars @ head_vars @ tail_vars)
++            (cons_head_prems @ cons_side_prems @ [cons_rec_prem]) cons_concl
++        end else if premise_folds dr <> [] then begin
++          (* PREMISE FOLD (Shape D), Lem: the rule keeps its once-only premises  *)
++          (* at full-row scope with each folded row a plain variable, and each    *)
++          (* dots premise becomes a call to a sidecar indreln arm (registered in  *)
++          (* fold_defns, emitted into THIS SAME indreln block by pp_defnclass --  *)
++          (* Lem cannot resolve a witness for a relation in another block).       *)
++          Grammar_pp.lem_non_local_hyp := [];
++          Grammar_pp.lem_non_local_quant := [];
++          Grammar_pp.reset_nth_membership_memo ();
++          let folds =
++            List.mapi (fun k (p, fs) -> (p, fs, render_fold m xd de dr k p fs))
++              (premise_folds dr) in
++          let nlh_body = !Grammar_pp.lem_non_local_hyp in
++          let nlq_body = !Grammar_pp.lem_non_local_quant in
++          Grammar_pp.lem_non_local_hyp := [];
++          Grammar_pp.lem_non_local_quant := [];
++          Grammar_pp.reset_nth_membership_memo ();
++          let fold_bounds = List.map (fun (_, fs, _) -> fs.fs_bound) folds in
++          let prems =
++            List.map
++              (fun (_, p) ->
++                match Auxl.option_map
++                        (fun (p', _, fr) -> if p' == p then Some fr.fr_call else None) folds with
++                | call :: _ -> call
++                | [] ->
++                    with_spine fold_bounds Grammar_pp.Spine_tail
++                      (fun () -> Grammar_pp.pp_symterm m xd [] de p))
++              dr.drule_premises in
++          let concl =
++            with_spine fold_bounds Grammar_pp.Spine_tail
++              (fun () -> Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion) in
++          let nlh_parent = !Grammar_pp.lem_non_local_hyp in
++          let nlq_parent = !Grammar_pp.lem_non_local_quant in
++          Grammar_pp.lem_non_local_hyp := [];
++          Grammar_pp.lem_non_local_quant := [];
++          let de1_unfolded =
++            List.filter
++              (fun (b, _) -> not (List.exists (Grammar_pp.same_index_bound b) fold_bounds)) de1 in
++          let parent_vars =
++            List.map (fun (x,_,_) ->x)
++              (Grammar_pp.extract_quantified_proof_assistant_vars m xd de1_unfolded de2 de3)
++            @ List.concat (List.map (fun (_,_,fr) -> List.map fst fr.fr_spines) folds)
++            @ nlq_parent in
++          let pp_clause name fa_vars prems concl =
++            Printf.fprintf fd "%s: forall" name;
++            List.iter (fun v -> output_string fd " "; output_string fd v)
++              (Auxl.remove_duplicates fa_vars);
++            output_string fd " .\n";
++            ( if prems = [] then output_string fd "true\n"
++              else begin
++                iter_asep fd " &&\n"
++                  (fun s -> output_string fd "("; output_string fd s; output_string fd ")")
++                  prems;
++                output_string fd "\n"
++              end );
++            output_string fd " ==> \n";
++            output_string fd concl;
++            output_string fd "\n\n" in
++          pp_clause dr.drule_name parent_vars
++            (ppd_subntrs @ prems @ nlh_parent) concl;
++          (* the sidecars: one nil/cons pair each, as further arms of the block *)
++          List.iter
++            (fun (_, _, fr) ->
++              let param_vars = List.map fst fr.fr_params in
++              let decl =
++                fr.fr_name ^ " : "
++                ^ String.concat "" (List.map (fun t -> t ^ " -> ") fr.fr_types)
++                ^ "bool" in
++              let clause name fa_vars prems concl =
++                name ^ ": forall"
++                ^ String.concat "" (List.map (fun v -> " " ^ v) (Auxl.remove_duplicates fa_vars))
++                ^ " .\n"
++                ^ ( if prems = [] then "true\n"
++                    else String.concat " &&\n" (List.map (fun s -> "(" ^ s ^ ")") prems) ^ "\n" )
++                ^ " ==> \n" ^ concl ^ "\n" in
++              let clauses =
++                "(* defn " ^ fr.fr_name ^ " *)\n\n"
++                ^ clause (fr.fr_name ^ "_nil") param_vars [] fr.fr_nil
++                ^ "\nand\n"
++                ^ clause (fr.fr_name ^ "_cons")
++                    (param_vars @ List.map fst fr.fr_heads
++                     @ List.map fst fr.fr_spines @ nlq_body)
++                    ([ fr.fr_body ] @ nlh_body @ [ fr.fr_call ]) fr.fr_cons in
++              register_fold fr.fr_name decl clauses)
++            folds
++        end else begin
+           Printf.fprintf fd "%s%s%s: " 
+             (lemTODO "2" "") 
+             "" (*("(*"^Location.pp_loc dr.drule_loc^"*)")*)
+@@ -379,21 +1044,32 @@
+            | [] -> ()
+            | _ ->
+ *)
++          (* Membership premises emitted by the Lem projection rewrite in        *)
++          (* grammar_pp.ml (rendered as a side effect of ppd_premises /          *)
++          (* ppd_conclusion above): splice the inel_<types> premises into the    *)
++          (* rule's conjunction and their fresh component vars into the forall   *)
++          (* (Lem does NOT auto-generalise like Isabelle), so Lem's mode         *)
++          (* analysis sees an invertible field lookup and can derive stepf.      *)
++          let lem_nlh = !Grammar_pp.lem_non_local_hyp in
++          let lem_nlq = !Grammar_pp.lem_non_local_quant in
++          Grammar_pp.lem_non_local_hyp := [];
++          Grammar_pp.lem_non_local_quant := [];
+               output_string fd "forall";
+               List.iter (fun (var,ty,_) -> Printf.fprintf fd " %s" (lemTODO "A" var))
+ 	        quantified_proof_assistant_vars;
++              List.iter (fun v -> Printf.fprintf fd " %s" v) lem_nlq;
+ (*              List.iter (fun (var,ty,_) -> Printf.fprintf fd " (%s:%s)" var ty)
+ 	        quantified_proof_assistant_vars;*)
+               output_string fd " .\n";
+ (*
+ );
+ *)
+-          if (snd ppd_premises)<>[] || ppd_subntrs<>[] then
++          if (snd ppd_premises)<>[] || ppd_subntrs<>[] || lem_nlh<>[] then
+ 	    begin
+               (* output_string fd " &&\n(";*)
+ 	      iter_asep fd " &&\n"
+ 		(fun s -> output_string fd "("; output_string fd s; output_string fd ")") 
+-		(ppd_subntrs @ snd ppd_premises);
++		(ppd_subntrs @ snd ppd_premises @ lem_nlh);
+ 	      output_string fd "\n"
+             end
+ 	  else
+@@ -401,8 +1077,161 @@
+           output_string fd " ==> \n";
+           output_string fd ppd_conclusion; 
+           output_string fd "\n\n"
++        end
+ 
+       | Coq co -> 
++        if drule_is_single_index_dotform dr then begin
++          (* Single-index dot-form rule -> an invertible nil/cons clause pair   *)
++          (* over the bespoke Coq list constructors.  Unlike Isabelle (which    *)
++          (* auto-generalises), Coq needs explicit per-clause quantifiers: the  *)
++          (* nil clause binds the non-list vars only; the cons clause also      *)
++          (* binds the head element vars and one tail var per conclusion list.  *)
++          co.coq_non_local_hyp_defn := "";
++          co.coq_non_local_hyp_defn_vars := [];
++          let nonlist_vars =
++            List.map (fun (x,_,(t,_)) -> (x,t))
++              (Grammar_pp.extract_quantified_proof_assistant_vars m xd [] de2 de3) in
++          let head_vars =
++            List.concat
++              (List.map
++                 (fun (_,de1i) ->
++                   let vs = Str.split (Str.regexp "(\\|,\\|)") de1i.de1_pattern in
++                   let ts = Str.split (Str.regexp "(\\|*\\|)") de1i.de1_coq_type_of_pattern in
++                   try List.combine vs ts with Invalid_argument _ -> [])
++                 de1) in
++          let tail_vars =
++            Auxl.remove_duplicates
++              (List.map
++                 (fun es ->
++                   (Grammar_pp.spine_tail_var_of_elements es,
++                    Grammar_pp.spine_coq_list_type_of_elements m xd es))
++                 (collect_listform_elements dr.drule_conclusion)) in
++          let pp_quant vts =
++            if vts = [] then ""
++            else "forall"
++                 ^ String.concat ""
++                     (List.map (fun (v,t) -> " (" ^ v ^ ":" ^ t ^ ")") vts)
++                 ^ "," in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_nil;
++          let nil_concl = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++          let nil_side_prems =
++            List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++              (List.filter (fun (_,p) -> not (drule_prem_is_dots p)) dr.drule_premises) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_head;
++          let cons_head_prems =
++            List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++              (List.filter (fun (_,p) -> drule_prem_is_dots p) dr.drule_premises) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_tail;
++          let cons_rec_prem =
++            Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_cons;
++          let cons_concl = Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion in
++          let cons_side_prems =
++            List.map (fun (_,p) -> Grammar_pp.pp_symterm m xd [] de p)
++              (List.filter (fun (_,p) -> not (drule_prem_is_dots p)) dr.drule_premises) in
++          Grammar_pp.spine_mode := Grammar_pp.Spine_off;
++          Printf.fprintf fd "\n | %s_nil : " dr.drule_name;
++          output_string fd (pp_quant nonlist_vars);
++          output_string fd "\n     ";
++          List.iter
++            (fun x -> output_string fd x; output_string fd " ->\n     ")
++            nil_side_prems;
++          output_string fd nil_concl;
++          Printf.fprintf fd "\n | %s_cons : " dr.drule_name;
++          output_string fd (pp_quant (nonlist_vars @ head_vars @ tail_vars));
++          output_string fd "\n     ";
++          List.iter
++            (fun x -> output_string fd x; output_string fd " ->\n     ")
++            (cons_head_prems @ cons_side_prems @ [cons_rec_prem]);
++          output_string fd cons_concl
++        end else if premise_folds dr <> [] then begin
++          (* PREMISE FOLD (Shape D), Coq.  The rule keeps its once-only premises  *)
++          (* (tdef, distinct) at FULL-ROW scope with each folded row a plain       *)
++          (* variable rather than a map projection -- no map to invert is the whole *)
++          (* point -- and each dots premise becomes a call to a sidecar relation,  *)
++          (* emitted as a further arm of this Inductive by pp_defnclass.  The      *)
++          (* context arguments ride as sidecar PARAMETERS, which is what kills the *)
++          (* Delta/Gamma capture the map-projection form suffers.                  *)
++          let pp_quant vts =
++            if vts = [] then ""
++            else "forall"
++                 ^ String.concat ""
++                     (List.map (fun (v,t) -> " (" ^ v ^ ":" ^ t ^ ")") vts)
++                 ^ "," in
++          co.coq_non_local_hyp_defn := "";
++          co.coq_non_local_hyp_defn_vars := [];
++          Grammar_pp.reset_nth_membership_memo ();
++          let folds =
++            List.mapi (fun k (p, fs) -> (p, fs, render_fold m xd de dr k p fs))
++              (premise_folds dr) in
++          (* Projection premises inside a folded body belong to the sidecar's cons *)
++          (* clause, those in the parent to the parent; each is registered while    *)
++          (* its own text is rendered, so capture and reset between the two (and    *)
++          (* clear the memo, or the second render silently reuses the first's       *)
++          (* premise instead of emitting its own).                                  *)
++          let nlh_body = !(co.coq_non_local_hyp_defn) in
++          let nlhv_body = !(co.coq_non_local_hyp_defn_vars) in
++          co.coq_non_local_hyp_defn := "";
++          co.coq_non_local_hyp_defn_vars := [];
++          Grammar_pp.reset_nth_membership_memo ();
++          let fold_bounds = List.map (fun (_, fs, _) -> fs.fs_bound) folds in
++          let prems =
++            List.map
++              (fun (_, p) ->
++                match Auxl.option_map
++                        (fun (p', _, fr) -> if p' == p then Some fr.fr_call else None) folds with
++                | call :: _ -> call
++                | [] ->
++                    with_spine fold_bounds Grammar_pp.Spine_tail
++                      (fun () -> Grammar_pp.pp_symterm m xd [] de p))
++              dr.drule_premises in
++          let concl =
++            with_spine fold_bounds Grammar_pp.Spine_tail
++              (fun () -> Grammar_pp.pp_symterm m xd [] de dr.drule_conclusion) in
++          let nlh_parent = !(co.coq_non_local_hyp_defn) in
++          let nlhv_parent = !(co.coq_non_local_hyp_defn_vars) in
++          co.coq_non_local_hyp_defn := "";
++          co.coq_non_local_hyp_defn_vars := [];
++          (* the folded indices' compound list variables are gone (each folded     *)
++          (* listform is now its own tail variable), so quantify the OTHER indices *)
++          (* plus one tail var per spine.                                          *)
++          let de1_unfolded =
++            List.filter
++              (fun (b, _) -> not (List.exists (Grammar_pp.same_index_bound b) fold_bounds)) de1 in
++          let parent_quant =
++            List.map (fun (x,_,(t,_)) -> (x,t))
++              (Grammar_pp.extract_quantified_proof_assistant_vars m xd de1_unfolded de2 de3)
++            @ List.concat (List.map (fun (_,_,fr) -> fr.fr_spines) folds)
++            @ Auxl.option_map (fun (v,t) -> match t with Some t -> Some (v,t) | None -> None)
++                nlhv_parent in
++          Printf.fprintf fd "\n | %s : " dr.drule_name;
++          output_string fd (pp_quant (Auxl.remove_duplicates parent_quant));
++          output_string fd "\n     ";
++          output_string fd nlh_parent;
++          List.iter (fun x -> output_string fd x; output_string fd " ->\n     ")
++            (ppd_subntrs @ prems);
++          output_string fd concl;
++          List.iter
++            (fun (_, _, fr) ->
++              let quant_cons =
++                fr.fr_params @ fr.fr_heads @ fr.fr_spines
++                @ Auxl.option_map (fun (v,t) -> match t with Some t -> Some (v,t) | None -> None)
++                    nlhv_body in
++              let text =
++                "\nwith " ^ fr.fr_name ^ " : "
++                ^ String.concat "" (List.map (fun t -> t ^ " -> ") fr.fr_types)
++                ^ !fold_universe ^ " :="
++                ^ "\n | " ^ fr.fr_name ^ "_nil : " ^ pp_quant fr.fr_params
++                ^ "\n     " ^ fr.fr_nil
++                ^ "\n | " ^ fr.fr_name ^ "_cons : "
++                ^ pp_quant (Auxl.remove_duplicates quant_cons)
++                ^ "\n     " ^ nlh_body
++                ^ fr.fr_body ^ " ->\n     "
++                ^ fr.fr_call ^ " ->\n     "
++                ^ fr.fr_cons in
++              register_fold fr.fr_name "" text)
++            folds
++        end else begin
+ 	  let rec remove_dupl l = match l with
+ 	    | [] -> []
+ 	    | (v,t)::tl -> 
+@@ -421,7 +1250,46 @@
+ 	    let (t1,t2) = List.partition (fun (v,t) -> match t with Some t1 -> String.compare t1 "vars" = 0 | None -> false) vtlr in
+ 	    collapse_quantifications (t1@t2)
+ 	  in
+-	  
++
++	  (* Drop quantified variables that are not used anywhere in the rendered
++	     premises, conclusion or any binder type.  The membership reformulation
++	     of single-index projection (see the [Coq] nth branch in grammar_pp.ml)
++	     removes the [nth ... (i-1) ...] use of the projection index, which would
++	     otherwise leave [i] as a dangling [forall (i:index)] binder.  Such an
++	     unconstrained existential makes QuickChick's [DecOpt] /
++	     [ArbitrarySizedSuchThat] derivation diverge (it enumerates an unbounded
++	     [nat] that constrains nothing), so we prune provably-unused binders.
++	     Coq permits unused binders, so this is semantics-preserving: we only
++	     ever drop names that appear in no rendered text. *)
++	  let qpavt_list =
++	    if not co.coq_expand_lists then qpavt_list
++	    else begin
++	      let is_id c =
++		(c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
++		|| (c >= '0' && c <= '9') || c = '_' || c = '\'' in
++	      let appears_as_word body name =
++		let nl = String.length name and bl = String.length body in
++		let rec go i =
++		  if nl = 0 || i + nl > bl then false
++		  else if String.sub body i nl = name
++		          && (i = 0 || not (is_id body.[i-1]))
++		          && (i + nl = bl || not (is_id body.[i+nl]))
++		  then true
++		  else go (i+1) in
++		go 0 in
++	      let binder_types = List.filter_map (fun (_,t) -> t) qpavt_list in
++	      let body_text =
++		String.concat " "
++		  (nlh :: ppd_conclusion
++		   :: (fst ppd_premises) @ (snd ppd_premises) @ ppd_subntrs
++		   @ binder_types) in
++	      List.filter_map
++		(fun (vs,t) ->
++		  let vs' = List.filter (fun v -> appears_as_word body_text v) vs in
++		  if vs' = [] then None else Some (vs',t))
++		qpavt_list
++	    end in
++
+  	  Printf.fprintf fd "\n | %s : " dr.drule_name;
+ 	  if qpavt_list <> [] || fst ppd_premises <> [] then begin
+             output_string fd "forall";
+@@ -442,6 +1310,7 @@
+ 	  List.iter (fun x -> output_string fd x; output_string fd " ->\n     ") 
+             (ppd_subntrs @ snd ppd_premises);
+ 	  output_string fd ppd_conclusion
++        end
+ 
+       | Twf wo ->
+           let pr_premise x = output_string fd " <- "; output_string fd x in
+@@ -535,6 +1404,11 @@
+             
+ let pp_defnclass fd (m:pp_mode) (xd:syntaxdefn) lookup (dc:defnclass) =
+   let universe = try Grammar_pp.pp_hom_spec m xd (List.assoc "coq-universe" dc.dc_homs) with Not_found -> "Prop" in
++  (* premise-fold sidecars are discovered while rendering the rules of this
++     block, and belong to it (a mutual arm); pp_drule reaches them through
++     these refs. *)
++  fold_defns := [];
++  fold_universe := universe;
+   let isa_type_of_defn (m: pp_mode) (xd: syntaxdefn) (d: defn) : string = 
+       (* seems simplest to find the type associated with the production that
+          we added to the language for this defn, rather than build a type
+@@ -598,9 +1472,6 @@
+       output_string fd "End\n"
+ 
+   | Lem lo -> 
+-      Printf.fprintf fd "%s(* defns %s *)\nindreln\n" 
+-        (lemTODO "3" "")
+-        dc.dc_name;
+       let lem_wcf_of_defn m xd d = 
+ 	try 
+ 	  let hs = List.assoc "lemwcf" d.d_homs in
+@@ -609,12 +1480,43 @@
+ 	  " "^pp_hom_spec hs
+ 	with
+ 	  Not_found -> "" in
++      (* The single-index projection rewrite in grammar_pp.ml replaces the non-  *)
++      (* invertible List_extra.nth form with a membership premise inel_<types>   *)
++      (* and registers (in lem_membership_defns) the inel_<types> relation it    *)
++      (* needs.  That relation MUST live in THIS SAME indreln block, because Lem *)
++      (* cannot resolve an executable witness for a relation defined in another  *)
++      (* block.  Since the relations are discovered only WHILE rendering the     *)
++      (* rules, render the rules into a temp buffer first; then emit the header  *)
++      (* (the regular relation declarations followed by the membership ones),    *)
++      (* the buffered rules, and finally the membership here/there rules.        *)
++      Grammar_pp.lem_membership_defns := [];
++      fold_defns := [];
++      let (tmpname, tfd) = Filename.open_temp_file "ottlemrules" ".tmp" in
++      iter_asep tfd "\nand\n" (fun d -> pp_defn tfd m xd lookup dc.dc_wrapper universe d) dc.dc_defns;
++      close_out tfd;
++      let rules_text =
++        let ic = open_in_bin tmpname in
++        let n = in_channel_length ic in
++        let s = really_input_string ic n in
++        close_in ic; (try Sys.remove tmpname with _ -> ()); s in
++      let membership = !Grammar_pp.lem_membership_defns in
++      Printf.fprintf fd "%s(* defns %s *)\nindreln\n" 
++        (lemTODO "3" "")
++        dc.dc_name;
+       iter_asep fd "\n and "
+         (fun d -> Printf.fprintf fd "[%s%s : %s%s]\n" dc.dc_wrapper d.d_name
+                     (lem_type_of_defn m xd d)
+                     (lem_wcf_of_defn m xd d))
+          dc.dc_defns; 
+-      iter_asep fd "\nand\n" (fun d -> pp_defn fd m xd lookup dc.dc_wrapper universe d) dc.dc_defns;
++      List.iter
++        (fun (_,(decl,_)) ->
++          output_string fd " and ["; output_string fd decl; output_string fd "]\n")
++        (membership @ !fold_defns);
++      output_string fd rules_text;
++      List.iter
++        (fun (_,(_,rules)) ->
++          output_string fd "\nand\n"; output_string fd rules)
++        (membership @ !fold_defns);
+       output_string fd "\n"
+ 
+   | Coq co -> 
+@@ -624,6 +1526,8 @@
+         (fun d -> pp_defn fd m xd lookup dc.dc_wrapper universe d)
+ 	dc.dc_defns;
+       List.iter (output_string fd) !(co.coq_list_aux_defns.newly_defined);
++      (* premise-fold sidecars, as further arms of this Inductive *)
++      List.iter (fun (_,(_,clauses)) -> output_string fd clauses) !fold_defns;
+       output_string fd ".\n"
+ 
+   | Twf wo -> 
+@@ -916,14 +1820,20 @@
+       List.iter (fun (_,de1i) ->
+         Buffer.clear b;
+         Buffer.add_string b "list";
++        (* Name the synthesised list type by its COQ TYPE names, which is what
++           extract_quantified_proof_assistant_vars uses when it types the compound
++           variable (list_t_nat, not list_t_typaram): a phantom metavar inlines to
++           its type, and naming the two differently leaves the quantifier pointing
++           at an inductive nobody emitted. *)
+         let ntmvrl =
+           List.map (fun ((ntmvr,_),_) ->
+-            let ntmvr = 
++            let ntmvr =
+               Auxl.promote_ntmvr xd
+                 (Auxl.primary_nt_or_mv_of_nt_or_mv xd ntmvr) in
++            let tyname = Grammar_pp.pp_nt_or_mv_root_ty m xd ntmvr in
+             Buffer.add_char b '_';
+-            Buffer.add_string b (Grammar_pp.pp_nt_or_mv_root m xd ntmvr);
+-            ntmvr) de1i.de1_ntmvsns in
++            Buffer.add_string b tyname;
++            Mvr tyname) de1i.de1_ntmvsns in
+         let s = Buffer.contents b in
+         if not (List.mem s !(co.coq_list_types)) then begin
+           Transform.pp_list_rule fd xd ntmvrl;
+--- a/src/defns.mli
++++ b/src/defns.mli
+@@ -48,4 +48,6 @@
+   Types.pp_mode ->
+   Types.syntaxdefn ->
+   Types.made_parser -> Types.raw_fun_or_reln_defnclass list -> Types.fun_or_reln_defnclass list
++val dump_relations : Types.systemdefn -> unit
++val dump_fold_shapes : Types.systemdefn -> unit
+ val pp_counts : Types.systemdefn -> bool * string
+--- a/src/grammar_pp.ml
++++ b/src/grammar_pp.ml
+@@ -37,6 +37,47 @@
+ 
+ let c = ref 100 (* FZ *)
+ 
++(* Memo for the membership-relation rewriting of single-index list projections
++   (Coq expanded lists AND Isabelle native lists).  Keyed by "compound_id@index",
++   it maps to the assoc list [(pattern component name, fresh var name)] so that
++   several projections of the *same* element (e.g. the label li and the type ti
++   of e.li, which share one index i over one list) emit ONE shared membership
++   premise (inel_<s> l c1 .. cn -> for Coq; (c1, .., cn) : set l for Isabelle)
++   with the SAME fresh component vars, rather than independent premises that
++   could bind the label from one element and the type from another.  Reset once
++   per rule from Defns.pp_drule. *)
++let nth_membership_memo : (string, (string * string) list) Hashtbl.t =
++  Hashtbl.create 17
++
++(* Isabelle counterpart of co.coq_non_local_hyp_defn: the extra membership
++   premises (one "(c1, .., cn) : set l" per projected list element) accumulated
++   while rendering a rule's conclusion/premises.  pp_isa_opts has no field to
++   thread these through, so a module-level ref mirrors the existing spine_mode /
++   nth_membership_memo style.  Read and spliced into the rule's premise bracket
++   by Defns.pp_drule, then reset.  Reset per rule below. *)
++let isa_non_local_hyp : string list ref = ref []
++
++(* Lem counterpart of isa_non_local_hyp: the extra membership premises (one
++   "inel_<types> <compound> c1 .. cn" per projected list element) accumulated
++   while rendering a rule, spliced into the rule's premise conjunction by
++   Defns.pp_drule and reset per rule below.  lem_non_local_quant holds the fresh
++   component vars (c1 .. cn) that must be added to the rule's forall, because Lem
++   (unlike Isabelle) does NOT auto-generalise free variables.  lem_membership_
++   defns collects, deduped by relation name, the inel_<types> relation (its type
++   declaration and its here/there rules) that Defns.pp_defnclass must emit INTO
++   THE SAME indreln block as the rule that uses it (a separate block fails Lem's
++   cross-block witness resolution).  These mirror the existing spine_mode /
++   nth_membership_memo module-level-ref style. *)
++let lem_non_local_hyp : string list ref = ref []
++let lem_non_local_quant : string list ref = ref []
++let lem_membership_defns : (string * (string * string)) list ref = ref []
++
++let reset_nth_membership_memo () =
++  Hashtbl.clear nth_membership_memo;
++  isa_non_local_hyp := [];
++  lem_non_local_hyp := [];
++  lem_non_local_quant := []
++
+ let debug s = () (* print_string s; flush stdout*)
+ 
+ (* 
+@@ -600,6 +641,157 @@
+ (*   (stnb,(!nts_mapping,!mvs_mapping)) *)
+ 
+ 
++(* ---------------------------------------------------------------------- *)
++(* Spine mode: split single-index dot-form inductive rules into nil/cons   *)
++(* clauses for proof assistants (Isabelle and Coq), so that the            *)
++(* predicate compiler / QuickChick can invert the relation.  The map/      *)
++(* list_all encoding is non-invertible; a cons-spine over genuine list     *)
++(* constructors is.  Isabelle renders the cons as a paired "(h # tl)" over  *)
++(* the native list type; Coq renders it as the bespoke flattened           *)
++(* "Cons_list_<roots> h.. tl" constructor synthesised by                   *)
++(* -coq_expand_list_types.  The flag is consulted by pp_symterm_node_body   *)
++(* (formula_dots) and pp_symterm_list_body (qualifying dot-form listforms). *)
++(* LaTeX/ASCII are never rendered in spine mode, so they keep the ellipsis  *)
++(* notation.                                                               *)
++type spine_mode_t =
++  | Spine_off    (* normal map/list_all rendering *)
++  | Spine_nil    (* qualifying listform -> []                              *)
++  | Spine_cons   (* qualifying listform -> (head # tail_var)              *)
++  | Spine_tail   (* qualifying listform -> tail_var                       *)
++  | Spine_head   (* qualifying listform -> head (projection body)         *)
++
++let spine_mode : spine_mode_t ref = ref Spine_off
++
++(* Which lists are being folded.  [] = every repeated-element listform          *)
++(* qualifies (the whole-rule fold: a rule with a single index).  A non-empty     *)
++(* list = only listforms bound at one of those indices qualify, which premise-   *)
++(* fold needs: a rule may carry lists at two indices, and only the folded ones   *)
++(* may become spines -- the others ride whole, as sidecar PARAMETERS, and must   *)
++(* keep their normal rendering (e.g. typ_rec folds the j-indexed field rows      *)
++(* while its i-indexed type-argument list stays a parameter).  A list rather     *)
++(* than one bound because a rule may carry several dot premises, each folded at  *)
++(* its own index, and the parent's conclusion must render ALL of them as plain   *)
++(* tail variables in one pass.                                                  *)
++let spine_bounds : bound list ref = ref []
++
++(* The index variable a bound ranges over.  `x1 .. xi` (Bound_dotform, upper  *)
++(* bound i) and `</ xi // i />` (Bound_comp i) are ONE index spelled two ways; *)
++(* Ott keeps a separate dotenv entry per bound, so every spine/fold decision   *)
++(* compares bounds by index variable, never by structure -- otherwise a rule   *)
++(* whose dots premise is literal-dots and whose conclusion row is a           *)
++(* comprehension folds with the row as a whole-list PARAMETER, and the sidecar *)
++(* degenerates to `fold L -> fold L` (every element premise vacuous).          *)
++let index_var_of_bound (b : bound) : string option =
++  match b with
++  | Bound_dotform bd ->
++      (match bd.bd_upper with Si_var (v, _) -> Some v | _ -> None)
++  | Bound_comp bc -> Some bc.bc_variable
++  | Bound_comp_u bcu -> Some bcu.bcu_variable
++  | Bound_comp_lu bclu -> Some bclu.bclu_variable
++
++let same_index_bound (b : bound) (b' : bound) : bool =
++  b = b'
++  || (match index_var_of_bound b, index_var_of_bound b' with
++      | Some v, Some v' -> v = v'
++      | _ -> false)
++
++let spine_bound_matches (b : bound) : bool =
++  match !spine_bounds with
++  | [] -> true
++  | bs -> List.exists (same_index_bound b) bs
++
++(* Deterministic fresh tail-variable name for a listform, derived from the *)
++(* roots of its repeated elements, e.g. elements (l,e) -> "l_e_list".  The *)
++(* same listform always yields the same name, so the cons conclusion and   *)
++(* the recursive premise agree.                                            *)
++(* Keep the DECORATION of each element's suffix -- primes and digits -- and drop
++   only the index items the fold abstracts over.  Two listforms at one index can
++   share their roots and differ only by decoration (a rule relating
++   </ lj : tj // j /> to </ lj : t'j // j />, e.g. a row and its substituted
++   image); without this they would get the SAME tail variable and the rendered
++   premise would silently equate them. *)
++let spine_decorated_root (root : string) (suff : suffix) : string =
++  root
++  ^ String.concat ""
++      (Auxl.option_map
++         (function
++           | Si_punct p -> Some p
++           | Si_num n -> Some n
++           | Si_var _ | Si_index _ -> None)
++         suff)
++
++(* An element that is a NODE (a production applied to variables -- the
++   injection `uval_value v` a struct row acquires when its field sort is a
++   supersort of the variable's) contributes the names of the variables INSIDE
++   it, as Ott's own dotenv naming does (`l_v_t_list`), so a row `</ li = vi //
++   i />` stored through an injection is still named `l_v_list`, distinct from
++   the bare label row `l_list`. *)
++let rec spine_names_of_elements (es : symterm_element list) : string list =
++  List.concat
++    (List.map
++       (function
++         | Ste_st (_, St_nonterm (_, _, (ntr, suff))) -> [ spine_decorated_root ntr suff ]
++         | Ste_st (_, St_nontermsub (_, _, _, (ntr, suff))) -> [ spine_decorated_root ntr suff ]
++         | Ste_metavar (_, _, (mvr, suff)) -> [ spine_decorated_root mvr suff ]
++         | Ste_st (_, St_node (_, stnb)) -> spine_names_of_elements stnb.st_es
++         | _ -> [])
++       es)
++
++let spine_tail_var_of_elements (es : symterm_element list) : string =
++  String.concat "_" (spine_names_of_elements es) ^ "_list"
++
++(* The nt_or_mv roots of a listform's repeated elements, in order, as          *)
++(* nt_or_mv_root values (so callers can map them to type names).  Parallels    *)
++(* spine_tail_var_of_elements, which yields the surface-name tail variable.    *)
++let spine_roots_of_elements (es : symterm_element list) : nt_or_mv_root list =
++  Auxl.option_map
++    (function
++      | Ste_st (_, St_nonterm (_, _, (ntr, _))) -> Some (Ntr ntr)
++      | Ste_st (_, St_nontermsub (_, _, _, (ntr, _))) -> Some (Ntr ntr)
++      | Ste_metavar (_, _, (mvr, _)) -> Some (Mvr mvr)
++      (* a node element has the type of the rule its production belongs to
++         (the injection's TARGET sort), which is what the list holds *)
++      | Ste_st (_, St_node (_, stnb)) -> Some (Ntr stnb.st_rule_ntr_name)
++      | _ -> None)
++    es
++
++
++(* Detect a literal singleton list [X] (brackets, no top-level comma) and
++   rewrite "[X] <sep> Y" into "X <cons_op> Y" so a predicate compiler can
++   invert the head-peel.  Semantics-preserving: [x] @ xs = x # xs (Isabelle),
++   [x] ++ xs = x :: xs (Lem).  The rewrite only fires when the LEFT operand is
++   the bracketed singleton, so an output-position append "Y ++ [x]" (Y not
++   bracketed) is left untouched. *)
++let singleton_cons (cons_op : string) (s1 : string) (sep : string) (s2 : string) : string =
++  let t = String.trim s1 in
++  let n = String.length t in
++  if n >= 2 && t.[0] = '[' && t.[n-1] = ']' then begin
++    let inner = String.sub t 1 (n - 2) in
++    let depth = ref 0 and top_comma = ref false in
++    String.iter
++      (fun c -> match c with
++        | '(' | '[' -> incr depth
++        | ')' | ']' -> decr depth
++        | ',' when !depth = 0 -> top_comma := true
++        | _ -> ())
++      inner;
++    let inner_t = String.trim inner in
++    if (not !top_comma) && String.length inner_t > 0
++    then inner_t ^ cons_op ^ s2
++    else s1 ^ sep ^ s2
++  end else s1 ^ sep ^ s2
++
++let isa_singleton_cons (s1 : string) (sep : string) (s2 : string) : string =
++  singleton_cons " # " s1 sep s2
++
++(* Lem analogue of isa_singleton_cons: rewrites "[X] ++ Y" into "X :: Y".  Lem's
++   mode analysis cannot invert ++ in input position (it becomes an unsolvable
++   equality pat = [h] ++ tl) but destructures :: natively, so this rewrite is
++   what lets stepf/lookupf be derived from struct-bearing indreln rules. *)
++let lem_singleton_cons (s1 : string) (sep : string) (s2 : string) : string =
++  singleton_cons " :: " s1 sep s2
++
++
+ (* the vanilla canonical symterms, without secondarification or freshening *)
+ 
+ let rec canonical_symterm_element_of_element e 
+@@ -1107,15 +1299,43 @@
+             | Bound_comp_lu bclu -> 
+                 if bclu.bclu_lower = Si_num "0" then None else Some bclu.bclu_lower in
+           match m with
+-          | Isa _ -> 
+-              "((%"^de1i.de1_pattern^" . "^pp_nt_or_mv_with_sie m xd ((Si_var ("_",0))::sie) (ntmvr,suff)^")"
+-              ^ " (List.nth " ^ de1i.de1_compound_id ^ " " 
+-              ^ "(" ^ pp_plain_suffix_item suffi 
+-              ^ 
+-                (match non_zero_lower_of_bound bound with 
+-                | None -> ""
+-                | Some suffi -> " - "^pp_plain_suffix_item suffi)
+-              ^ ")))"
++          | Isa _ ->
++              (* Membership-relation form, mirroring the Coq inel_<s> rewrite    *)
++              (* but over Isabelle's NATIVE list type: emit a shared             *)
++              (*   (c1, .., cn) : set <compound>  premise (accumulated in        *)
++              (* isa_non_local_hyp, spliced into the rule by Defns.pp_drule) and *)
++              (* return the projected component directly, so the predicate       *)
++              (* compiler can INVERT the field lookup.  The opaque List.nth form *)
++              (* it replaces is non-invertible (it cannot recover the index),    *)
++              (* which is why the Isabelle quickcheck could neither check nor     *)
++              (* generate a projection.  The memo makes the label li and type ti *)
++              (* of one e.li share the one premise and its fresh component vars. *)
++              let proj_arg = pp_nt_or_mv_with_sie m xd ((Si_var ("_",0))::sie) (ntmvr,suff) in
++              let idx_s =
++                pp_plain_suffix_item suffi
++                ^ (match non_zero_lower_of_bound bound with
++                   | None -> ""
++                   | Some suffi -> " - "^pp_plain_suffix_item suffi) in
++              let key = de1i.de1_compound_id ^ "@" ^ idx_s in
++              let comp_map =
++                try Hashtbl.find nth_membership_memo key
++                with Not_found ->
++                  let var_list = Str.split (Str.regexp "(\\|,\\|)") de1i.de1_pattern in
++                  c := !c + 1;
++                  let stamp = string_of_int !c in
++                  let fresh = List.map (fun v -> v ^ stamp) var_list in
++                  let cm =
++                    try List.combine var_list fresh
++                    with Invalid_argument _ -> [] in
++                  isa_non_local_hyp :=
++                    !isa_non_local_hyp
++                    @ [ "(" ^ String.concat ", " fresh ^ ") \\<in> set "
++                        ^ de1i.de1_compound_id ];
++                  Hashtbl.add nth_membership_memo key cm;
++                  cm in
++              if String.compare de1i.de1_pattern proj_arg = 0
++              then "(" ^ String.concat ", " (List.map snd comp_map) ^ ")"
++              else (try List.assoc proj_arg comp_map with Not_found -> proj_arg)
+           | Hol _ -> 
+               " ((\\ "^de1i.de1_pattern^" . "^pp_nt_or_mv_with_sie m xd ((Si_var ("_",0))::sie) (ntmvr,suff)^")"
+               ^ " (EL "  ^ " " 
+@@ -1125,51 +1345,146 @@
+                 | None -> ""
+                 | Some suffi -> " - "^pp_plain_suffix_item suffi)
+               ^ ") " ^ de1i.de1_compound_id^")) "
+-          | Lem _ -> 
+-              lemTODO "8" (
+-              " ((fun "^de1i.de1_pattern^" -> "^pp_nt_or_mv_with_sie m xd ((Si_var ("_",0))::sie) (ntmvr,suff)^")"
+-              ^ " (List.nth "  ^ " " 
+-              ^ de1i.de1_compound_id 
+-              ^ " "
+-              ^ "(" ^ pp_plain_suffix_item suffi 
+-              ^ 
+-                (match non_zero_lower_of_bound bound with 
+-                | None -> ""
+-                | Some suffi -> " - "^pp_plain_suffix_item suffi)
+-              ^ ") " ^")) "
+-             )
++          | Lem _ ->
++              (* Membership-relation form, mirroring the Coq inel_<s> / Isabelle *)
++              (* set rewrites but for Lem's indreln.  Emit a shared              *)
++              (*   inel_<types> <compound> c1 .. cn   premise (accumulated in    *)
++              (* lem_non_local_hyp, spliced into the rule by Defns.pp_drule), add *)
++              (* the fresh component vars to the rule's forall (lem_non_local_   *)
++              (* quant, because Lem does NOT auto-generalise) and register the    *)
++              (* inel_<types> relation (lem_membership_defns) so Defns.pp_defn-   *)
++              (* class emits it into the SAME indreln block.  Lem's mode analysis *)
++              (* can then INVERT the field lookup and derive the stepf witness    *)
++              (* function; the opaque List_extra.nth form it replaces is non-     *)
++              (* invertible (the index is existential), which is why Lem could    *)
++              (* not generate stepf for a projection rule.  The memo makes the    *)
++              (* label li and value vi of one e.li share the one premise.         *)
++              let proj_arg = pp_nt_or_mv_with_sie m xd ((Si_var ("_",0))::sie) (ntmvr,suff) in
++              let idx_s =
++                pp_plain_suffix_item suffi
++                ^ (match non_zero_lower_of_bound bound with
++                   | None -> ""
++                   | Some suffi -> " - "^pp_plain_suffix_item suffi) in
++              (* element types from de1_hol_type_of_compound_id ("(T1#..#Tn) list" *)
++              (* or "T1 list"): strip trailing " list", strip outer parens, split  *)
++              (* on "#" (Hol/Lem share the bounds.ml branch, with Lem type names). *)
++              let elem_types =
++                let strip_list str =
++                  let str = String.trim str in
++                  let sl = String.length str in
++                  if sl >= 4 && String.sub str (sl-4) 4 = "list"
++                  then String.trim (String.sub str 0 (sl-4)) else str in
++                let s = strip_list de1i.de1_hol_type_of_compound_id in
++                let n = String.length s in
++                let s = if n >= 2 && s.[0]='(' && s.[n-1]=')'
++                        then String.sub s 1 (n-2) else s in
++                List.map String.trim (Str.split (Str.regexp "#") s) in
++              let relname = "inel_" ^ String.concat "_" elem_types in
++              let key = de1i.de1_compound_id ^ "@" ^ idx_s in
++              let comp_map =
++                try Hashtbl.find nth_membership_memo key
++                with Not_found ->
++                  let var_list = Str.split (Str.regexp "(\\|,\\|)") de1i.de1_pattern in
++                  c := !c + 1;
++                  let stamp = string_of_int !c in
++                  let fresh = List.map (fun v -> v ^ stamp) var_list in
++                  let cm =
++                    try List.combine var_list fresh
++                    with Invalid_argument _ -> [] in
++                  lem_non_local_hyp :=
++                    !lem_non_local_hyp
++                    @ [ relname ^ " " ^ de1i.de1_compound_id
++                        ^ " " ^ String.concat " " fresh ];
++                  lem_non_local_quant := !lem_non_local_quant @ fresh;
++                  ( if not (List.mem_assoc relname !lem_membership_defns) then begin
++                      let comp_vars = List.mapi (fun i _ -> "c"^string_of_int i) elem_types in
++                      let comp_app = String.concat " " comp_vars in
++                      let tup_pat =
++                        if List.length comp_vars > 1
++                        then "(" ^ String.concat ", " comp_vars ^ ")"
++                        else String.concat "" comp_vars in
++                      let list_ty =
++                        if List.length elem_types > 1
++                        then "list (" ^ String.concat " * " elem_types ^ ")"
++                        else "list " ^ String.concat "" elem_types in
++                      let decl =
++                        relname ^ " : " ^ list_ty ^ " -> "
++                        ^ String.concat " -> " elem_types ^ " -> bool" in
++                      let rules =
++                        "(* defn " ^ relname ^ " *)\n\n"
++                        ^ relname ^ "_here: forall " ^ comp_app ^ " rest_ .\n"
++                        ^ "true\n ==> \n"
++                        ^ relname ^ " (" ^ tup_pat ^ " :: rest_) " ^ comp_app ^ "\n"
++                        ^ "and\n"
++                        ^ relname ^ "_there: forall hd_ rest_ " ^ comp_app ^ " .\n"
++                        ^ "(" ^ relname ^ " rest_ " ^ comp_app ^ ")\n ==> \n"
++                        ^ relname ^ " (hd_ :: rest_) " ^ comp_app in
++                      lem_membership_defns :=
++                        !lem_membership_defns @ [ (relname, (decl, rules)) ]
++                    end );
++                  Hashtbl.add nth_membership_memo key cm;
++                  cm in
++              if String.compare de1i.de1_pattern proj_arg = 0
++              then "(" ^ String.concat ", " (List.map snd comp_map) ^ ")"
++              else (try List.assoc proj_arg comp_map with Not_found -> proj_arg)
+           | Coq co ->  
+-    	      let hyp_var = c:=!c+1; "t"^(string_of_int !c); in (* FZ need a properly freshened name here *)
+-	      let ty_list = Str.split (Str.regexp "(\\|*\\|)") de1i.de1_coq_type_of_pattern in
++              let ty_list = Str.split (Str.regexp "(\\|*\\|)") de1i.de1_coq_type_of_pattern in
+               let proj_arg = pp_nt_or_mv_with_sie m xd ((Si_var ("_",0))::sie) (ntmvr,suff) in
+               let suffi_s = pp_plain_suffix_item suffi in
+-	      let nth_pred = 
+-		if co.coq_expand_lists 
+-		then 
+-		  "     nth_list_" ^String.concat "_" ty_list ^ " " 
+-		  ^ Auxl.paren (suffi_s
+-			   ^ (match non_zero_lower_of_bound bound with 
+-			   | None -> ""
+-			   | Some suffi -> " - "^pp_plain_suffix_item suffi))
+-		  ^ " " ^ de1i.de1_compound_id 
+-		else 
+-		  "     nth_error "
+-		  ^ de1i.de1_compound_id ^ " "
+-		  ^ Auxl.paren (suffi_s
+-			   ^ (match non_zero_lower_of_bound bound with 
+-			   | None -> ""
+-			   | Some suffi -> " - "^pp_plain_suffix_item suffi)) in
+-	       
+-	      co.coq_non_local_hyp_defn_vars := 
+-		!(co.coq_non_local_hyp_defn_vars) 
+-		@ [ (hyp_var,Some de1i.de1_coq_type_of_pattern) ]; (* ; (quant_suffi_s,None) now computed by extract_quantifiers *)
+-	      co.coq_non_local_hyp_defn := 
+-		!(co.coq_non_local_hyp_defn) 
+-		^ nth_pred 
+-		^ " = Some " ^ hyp_var ^ " ->\n";
+-	      ( if (String.compare de1i.de1_pattern proj_arg = 0)
+-	      then hyp_var 
+-	      else "(match " ^ hyp_var ^ " with " ^ de1i.de1_pattern ^ " => " ^ proj_arg ^" end)" )
++              let idx_s =
++                suffi_s
++                ^ (match non_zero_lower_of_bound bound with
++                   | None -> ""
++                   | Some suffi -> " - "^pp_plain_suffix_item suffi) in
++              if co.coq_expand_lists then begin
++                (* Membership-relation form (see inel_<s> in transform.ml): emit
++                   ONE shared  inel_<s> l c1 .. cn ->  premise per (list,index)
++                   and return the projected component directly, with no
++                   dependent match, so QuickChick can invert the relation.  The
++                   memo makes the label li and type ti of the same e.li share the
++                   one premise and its fresh component vars. *)
++                let key = de1i.de1_compound_id ^ "@" ^ idx_s in
++                let comp_map =
++                  try Hashtbl.find nth_membership_memo key
++                  with Not_found ->
++                    let var_list = Str.split (Str.regexp "(\\|,\\|)") de1i.de1_pattern in
++                    c := !c + 1;
++                    let stamp = string_of_int !c in
++                    let fresh = List.map (fun v -> v ^ stamp) var_list in
++                    let cm =
++                      try List.combine var_list fresh
++                      with Invalid_argument _ -> [] in
++                    co.coq_non_local_hyp_defn_vars :=
++                      !(co.coq_non_local_hyp_defn_vars)
++                      @ (try List.map2 (fun fv ty -> (fv, Some ty)) fresh ty_list
++                         with Invalid_argument _ -> []);
++                    co.coq_non_local_hyp_defn :=
++                      !(co.coq_non_local_hyp_defn)
++                      ^ "     inel_list_" ^ String.concat "_" ty_list ^ " "
++                      ^ de1i.de1_compound_id ^ " " ^ String.concat " " fresh ^ " ->\n";
++                    Hashtbl.add nth_membership_memo key cm;
++                    cm in
++                if String.compare de1i.de1_pattern proj_arg = 0
++                then "(" ^ String.concat "," (List.map snd comp_map) ^ ")"
++                else (try List.assoc proj_arg comp_map with Not_found -> proj_arg)
++              end else begin
++                (* native lists: keep the nth_error + dependent match form *)
++                let hyp_var = c:=!c+1; "t"^(string_of_int !c) in
++                let nth_pred =
++                  "     nth_error "
++                  ^ de1i.de1_compound_id ^ " "
++                  ^ Auxl.paren idx_s in
++                co.coq_non_local_hyp_defn_vars :=
++                  !(co.coq_non_local_hyp_defn_vars)
++                  @ [ (hyp_var,Some de1i.de1_coq_type_of_pattern) ];
++                co.coq_non_local_hyp_defn :=
++                  !(co.coq_non_local_hyp_defn)
++                  ^ nth_pred
++                  ^ " = Some " ^ hyp_var ^ " ->\n";
++                ( if (String.compare de1i.de1_pattern proj_arg = 0)
++                  then hyp_var
++                  else "(match " ^ hyp_var ^ " with " ^ de1i.de1_pattern ^ " => " ^ proj_arg ^" end)" )
++              end
+           | Ascii _ | Tex _ -> raise ThisCannotHappen
+           | Twf _ -> raise TwelfNotImplemented
+           | Caml _ | Lex _ | Menhir _ -> Auxl.errorm m "pp_symterm for proper symterms not supported"
+@@ -1227,7 +1542,126 @@
+   | Ntr ntr -> pp_nontermroot_ty m xd ntr
+   | Mvr mvr -> pp_metavarroot_ty m xd mvr
+ 
+-and coq_maybe_decide_equality m xd homs ntmvr loc = 
++(* Coq list-type suffix for a spine listform's elements, e.g. elements (l,e)   *)
++(* -> "label_e".  Used to build the bespoke Nil_list_/Cons_list_/list_          *)
++(* identifiers for the cons-spine, so it must name a list type EXACTLY as       *)
++(* Defns.pp_auxiliary_list_rules does when it synthesises one -- hence          *)
++(* pp_nt_or_mv_root, not pp_nt_or_mv_root_ty: the two disagree for a phantom     *)
++(* metavar (typaram vs its inlined nat), and naming a type the emitter never     *)
++(* defined is a dangling reference.                                             *)
++and spine_coq_type_suffix m xd (es : symterm_element list) : string =
++  String.concat "_" (spine_elem_types m xd (spine_roots_of_elements es))
++
++and spine_coq_list_type_of_elements m xd (es : symterm_element list) : string =
++  "list_" ^ spine_coq_type_suffix m xd es
++
++(* The element type names of a spine listform, in order, e.g. elements (l,a) ->
++   ["label";"a"].  spine_coq_type_suffix is these joined by '_'. *)
++and spine_elem_types m xd (roots : nt_or_mv_root list) : string list =
++  List.map
++    (fun r ->
++      pp_nt_or_mv_root_ty m xd
++        (Auxl.promote_ntmvr xd (Auxl.primary_nt_or_mv_of_nt_or_mv xd r)))
++    roots
++
++(* The type of the list a spine listform ranges over, in the target's own
++   syntax: Coq's bespoke flattened list_<roots> (from -coq_expand_list_types),
++   Lem's prefix `list (T1 * T2)`, Isabelle's postfix `(T1 * T2) list`.  Needed
++   to DECLARE a premise-fold sidecar, whose argument list is built positionally
++   and so has no grammar production to read a signature off. *)
++and spine_list_type_of_roots m xd (roots : nt_or_mv_root list) : string =
++  let tys = spine_elem_types m xd roots in
++  match m with
++  | Coq _ -> "list_" ^ String.concat "_" tys
++  | Lem _ ->
++      (match tys with
++       | [ ty ] -> "list " ^ ty
++       | _ -> "list (" ^ String.concat " * " tys ^ ")")
++  | _ ->
++      (match tys with
++       | [ ty ] -> ty ^ " list"
++       | _ -> "(" ^ String.concat " * " tys ^ ") list")
++
++(* Whether these elements have a flattened bespoke Coq list type.
++   -coq_expand_list_types synthesises one per list type the GRAMMAR or a dotenv
++   needs, registering it in co.coq_list_types (Transform for the grammar,
++   Defns.pp_auxiliary_list_rules for dotenv entries -- both run before any rule
++   is printed, so the registry is complete here).  A listform with no bespoke
++   type must render as a NATIVE list: the label-only row of a `distinct` side
++   condition is one, and a spine over it would otherwise name a list_label type
++   that nothing defines and constructors nobody emits. *)
++and spine_coq_bespoke m xd (es : symterm_element list) : bool =
++  match m with
++  | Coq co -> List.mem (spine_coq_list_type_of_elements m xd es) !(co.coq_list_types)
++  | _ -> false
++
++and spine_list_type_of_elements m xd (es : symterm_element list) : string =
++  let roots = spine_roots_of_elements es in
++  match m with
++  | Coq _ when not (spine_coq_bespoke m xd es) ->
++      (match spine_elem_types m xd roots with
++       | [ ty ] -> "list " ^ ty
++       | tys -> "list (" ^ String.concat " * " tys ^ ")")
++  | _ -> spine_list_type_of_roots m xd roots
++
++(* Render ONE listform as a spine argument in the given mode: the single
++   implementation shared by the whole-rule fold (pp_symterm_list_body, which
++   reaches it through !spine_mode) and premise fold (Defns, which assembles a
++   sidecar's argument list positionally and so cannot go through pp_symterm).
++   [compound_id] is only the Spine_off fallback. *)
++and spine_arg_of_elements m xd sie de include_terminals prod_es
++      (mode : spine_mode_t) (compound_id : string)
++      (es : symterm_element list) : string =
++  let pp_elements () =
++    pp_symterm_elements m xd ((Si_var ("_",0))::sie) de include_terminals prod_es es in
++  let pp_body () =
++    let tmp = String.concat "," (pp_elements ()) in
++    if List.length es > 1 then "("^tmp^")" else tmp in
++  let tail () = spine_tail_var_of_elements es in
++  match mode with
++  | Spine_off  -> compound_id
++  | Spine_head -> pp_body ()
++  | Spine_tail -> tail ()
++  | Spine_nil  ->
++      (match m with
++       | Coq _ when spine_coq_bespoke m xd es ->
++           "Nil_" ^ spine_coq_list_type_of_elements m xd es
++       | Coq _ -> "nil"
++       | _ -> "[]")
++  | Spine_cons ->
++      (match m with
++       | Coq _ when spine_coq_bespoke m xd es ->
++           "(Cons_" ^ spine_coq_list_type_of_elements m xd es ^ " "
++           ^ String.concat " " (pp_elements ()) ^ " " ^ tail () ^ ")"
++       | Coq _ | Lem _ -> "(" ^ pp_body () ^ " :: " ^ tail () ^ ")"
++       | _ -> "(" ^ pp_body () ^ " # " ^ tail () ^ ")")
++
++(* pp_symterm_elements' walks a production's elements and a term's elements in
++   LOCKSTEP and raises on a mismatch, so rendering a listform's elements outside
++   pp_symterm (which has the real production to hand) needs a stand-in.  Only the
++   constructor shape and count are consulted -- the payloads are ignored -- so
++   mirror the term, as the pp_mse dummy_prod_es cases do.  Terminals are absent,
++   which is harmless: proof-assistant modes render with include_terminals=false. *)
++and prod_es_of_symterm_elements (es : symterm_element list) : element list =
++  Auxl.option_map
++    (function
++      | Ste_st (_, St_nonterm (_, ntrp, nt)) -> Some (Lang_nonterm (ntrp, nt))
++      | Ste_st (_, St_nontermsub (_, ntrpl, _, nt)) -> Some (Lang_nonterm (ntrpl, nt))
++      | Ste_st (_, St_node (_, stnb)) ->
++          Some (Lang_nonterm (stnb.st_rule_ntr_name, (stnb.st_rule_ntr_name, [])))
++      | Ste_st (_, St_uninterpreted _) -> None   (* matched against any prod_es *)
++      | Ste_metavar (_, mvrp, mv) -> Some (Lang_metavar (mvrp, mv))
++      | Ste_var (_, mvrp, _) -> Some (Lang_metavar (mvrp, (mvrp, [])))
++      | Ste_list _ -> None)                      (* nested list: not a spine    *)
++    es
++
++(* spine_arg_of_elements for a caller with no production in hand (premise fold). *)
++and spine_arg_of_elements_fresh m xd sie de (mode : spine_mode_t)
++      (compound_id : string) (es : symterm_element list) : string =
++  spine_arg_of_elements m xd sie de false (prod_es_of_symterm_elements es)
++    mode compound_id es
++
++and coq_maybe_decide_equality m xd homs ntmvr loc =
+   match
+     try Some (List.assoc "coq-equality" homs) with Not_found -> None
+   with
+@@ -2151,7 +2585,7 @@
+       | Isa _ -> 
+ 	  let (s1,d1,f1) =  pp_mse m xd sie de isa_list_name_flag prod_name ntmvro mse in
+ 	  let (s2,d2,f2) =  pp_mse m xd sie de isa_list_name_flag prod_name ntmvro mse' in
+-	  (s1 ^ list_append m ^ s2,
++	  (isa_singleton_cons s1 (list_append m) s2,
+ 	   d1 @ d2,
+ 	   f1 @ f2)
+       | Caml _ -> ( pp_mse_string m xd sie de mse ^list_append m^ pp_mse_string m xd sie de mse' ), [], []
+@@ -3231,6 +3665,15 @@
+               | Ascii _ | Tex _ | Lex _ | Menhir _ -> Auxl.errorm m "formula_dots"
+               | Caml _ -> Auxl.error (Some stnb.st_loc) "internal: Caml pp_symterm for proper symterms not supported"
+               | Isa io ->
++                  if !spine_mode <> Spine_off then
++                    (* spine mode: drop the list_all (% b . b) wrapper.  The   *)
++                    (* enclosed listform renders directly to the head judgement *)
++                    (* (Spine_head), so the dots premise becomes a single       *)
++                    (* recursive-call hypothesis.                               *)
++                    ( match stnb.st_es with
++                    | [] -> stnb.st_prod_name
++                    | _  -> String.concat " " (pp_es()) )
++                  else
+                   (match isa_fancy_syntax_hom_for_prod m xd io p with
+                   | None -> 
+ 	              ( match stnb.st_es with
+@@ -3266,13 +3709,21 @@
+ 	          ( match stnb.st_es with
+ 	          | [] -> stnb.st_prod_name
+ 	          | _  -> 
+-                      lemTODO "11" (
++                      if !spine_mode <> Spine_off
++                      then String.concat " " (pp_es())
++                      else lemTODO "11" (
+                       "("
+                       ^ "List.all (fun b -> b)" ^ " "
+                       ^ String.concat " " (pp_es())
+                       ^ ")"
+                      )
+                    )
++              | Coq _ when !spine_mode <> Spine_off ->
++                  (* spine mode: drop the (forall .. In .. map ..) wrapper; the *)
++                  (* enclosed listform renders directly to the head judgement.  *)
++                  ( match stnb.st_es with
++                  | [] -> stnb.st_prod_name
++                  | _  -> String.concat " " (pp_es()) )
+               | Coq co -> 
+                   let dl = ("formula: "
+                             ^(String.concat " -- "
+@@ -3681,10 +4132,14 @@
+               (List.map (pp_symterm_list_item m xd sie de tmopt include_terminals prod_es) stlis) in
+           (List.map (function s -> (s,TTC_dummy)) (match m with
+           | Isa _ -> 
++              let segs = List.map (String.concat " ") pp_stlis in
+               [ "("
+-                ^ String.concat " " 
+-                    (Auxl.list_concat [ "@" ]
+-                       pp_stlis)
++                ^ ( match List.rev segs with
++                    | [] -> ""
++                    | last :: rest_rev ->
++                        List.fold_left
++                          (fun acc seg -> isa_singleton_cons seg " @ " acc)
++                          last rest_rev )
+                 ^ ")"]
+           | Hol _ -> 
+               [ "("
+@@ -3699,10 +4154,14 @@
+                        pp_stlis) 
+                 ^ ")"]
+           | Lem _ -> 
++              let segs = List.map (String.concat " ") pp_stlis in
+               [ lemTODO "13" ("("
+-                ^ String.concat " " 
+-                    (Auxl.list_concat [ "++" ]
+-                       pp_stlis) 
++                ^ ( match List.rev segs with
++                    | [] -> ""
++                    | last :: rest_rev ->
++                        List.fold_left
++                          (fun acc seg -> lem_singleton_cons seg " ++ " acc)
++                          last rest_rev )
+                 ^ ")")]
+           | Coq co ->  (* FZ use Auxl.list_app_coq *)
+ 	      let l = 
+@@ -3862,6 +4321,19 @@
+ 	let tmp = String.concat "," 
+             (pp_symterm_elements m xd ((Si_var ("_",0))::sie) de include_terminals prod_es es) in
+ 	if (List.length es) > 1 then "("^tmp^")" else tmp in
++      (* spine-mode rendering for dot-form rule splitting: a qualifying         *)
++      (* dot-form listform becomes nil, a fresh tail var, the head projection   *)
++      (* body, or a cons, depending on the clause/position.  Isabelle uses the  *)
++      (* native [] and (head # tail); Coq uses the bespoke Nil_list_/Cons_list_  *)
++      (* constructors with the head elements flattened as separate arguments.    *)
++      if (match m with Isa _ | Coq _ | Lem _ -> !spine_mode <> Spine_off | _ -> false)
++         && (match stlb.stl_bound with
++             | Bound_dotform _ | Bound_comp _ -> spine_bound_matches stlb.stl_bound
++             | _ -> false)
++      then
++        [ spine_arg_of_elements m xd sie de include_terminals prod_es
++            !spine_mode de1i.de1_compound_id es ]
++      else
+       (* hacky optimisation to remove identity maps *)
+       (*let debug_string = debug_string ^ "\n de1i.de1_pattern= \""^de1i.de1_pattern^"\"  and pp_body = \""^pp_body^"\"\n" in*)
+       if de1i.de1_pattern=pp_body then [ de1i.de1_compound_id ]
+--- a/src/system_pp.ml
++++ b/src/system_pp.ml
+@@ -226,13 +226,20 @@
+       output_string fd (Dependency.compute m xd (Substs_pp.pp_auxfns m xd axs)) (* why is this needed here? *)
+ 
+   | Struct_fun_or_defnclass s ->
+-      let frdc = 
+-	List.find 
+-	  (fun frdc -> match frdc with 
+-	  | FDC fdc -> if String.compare fdc.fdc_name s = 0 then true else false 
++      let frdc =
++	List.find
++	  (fun frdc -> match frdc with
++	  | FDC fdc -> if String.compare fdc.fdc_name s = 0 then true else false
+ 	  | RDC dc -> if String.compare dc.dc_name s = 0 then true else false )
+ 	  sd.relations in
+-      Defns.pp_fun_or_reln_defnclass_list fd m xd lookup [frdc]
++      (* A `{{ luck-only }}` defns block is compiled ONLY by the -luck backend
++         (which scans sd.relations on its own path); every backend reaching
++         pp_struct_entry is non-luck, so skip it here. *)
++      let luck_only = match frdc with
++        | RDC dc -> Auxl.hom_spec_for_hom_name "luck-only" dc.dc_homs <> None
++        | FDC _ -> false in
++      if not luck_only then
++        Defns.pp_fun_or_reln_defnclass_list fd m xd lookup [frdc]
+ 
+   | Struct_srs xs ->
+       (* find the relevant funcs_subrules *)
+@@ -412,6 +419,8 @@
+ (* multi-file stuff *)
+ 
+ let pp_systemdefn_core_io m sd lookup oi merge_fragments =
++  if (try Sys.getenv "OTT_DUMP_DEFNS" = "1" with Not_found -> false) then Defns.dump_relations sd;
++  if (try Sys.getenv "OTT_DUMP_FOLD" = "1" with Not_found -> false) then Defns.dump_fold_shapes sd;
+   (* if -merge true, ignore the new algorithm *)
+   if merge_fragments
+   then begin
+@@ -491,6 +500,7 @@
+                [ Embed_string (dummy_loc,
+                  "(* generated by Ott "^Version.n^" from: "^file_sources^" *)\n"
+                                ^ "open import Pervasives\n"
++                               ^ "import List_extra\n"
+                               )]
+             | _ -> 
+                Auxl.errorm m "std_preamble_embed"
+@@ -539,6 +549,20 @@
+ let is_wrap_post (l,hn,es) = if hn = "tex-wrap-post" then Some (l,"tex",es) else None
+ 
+ let pp_systemdefn_core_tex m sd lookup oi =
++  (* `{{ luck-only }}` defns blocks are -luck generator scaffolding, not part of
++     the documented semantics -- keep them out of the typeset spec.  A defns block
++     is baked into the grammar model as a pseudo-rule named after the block, so
++     suppress its grammar-summary rendering via the built-in ppt_suppressed_ntrs
++     (which keeps the rule IN xd, so nonterm lookups don't desync) and drop its
++     derivations from the relations passed to \ottdefnss below. *)
++  let luck_only_names = List.filter_map (function
++    | RDC dc when Auxl.hom_spec_for_hom_name "luck-only" dc.dc_homs <> None ->
++        Some dc.dc_name
++    | _ -> None) sd.relations in
++  let m = match m with
++    | Tex xo -> Tex { xo with ppt_suppressed_ntrs =
++                        luck_only_names @ xo.ppt_suppressed_ntrs }
++    | _ -> m in
+   let xo = match m with | Tex xo -> xo | _ -> Auxl.error None "internal: pp_systemdefn_core_tex on non-tex pp_mode\n" in
+   match oi with
+   | (o,is)::[] ->
+@@ -588,9 +612,14 @@
+       Printf.fprintf fd ("\\newcommand{%s}{\\\\}\n") (Grammar_pp.pp_tex_PROD_NEWLINE_NAME m );
+       Printf.fprintf fd ("\\newcommand{%s}{\\\\[5.0mm]}\n") (Grammar_pp.pp_tex_INTERRULE_NAME m );
+       Printf.fprintf fd ("\\newcommand{%s}{\\\\}\n") (Grammar_pp.pp_tex_AFTERLASTRULE_NAME m );
++      (* luck-only derivations dropped from \ottdefnss (grammar summary is
++         suppressed via ppt_suppressed_ntrs, set at the top of this function). *)
++      let tex_relations = List.filter (function
++        | RDC dc -> Auxl.hom_spec_for_hom_name "luck-only" dc.dc_homs = None
++        | FDC _ -> true) sd.relations in
+       Embed_pp.pp_embeds fd m sd.syntax lookup sd.syntax.xd_embed_preamble;
+       output_string fd (Grammar_pp.pp_syntaxdefn m sd.syntax);
+-      Defns.pp_fun_or_reln_defnclass_list fd m sd.syntax lookup sd.relations;
++      Defns.pp_fun_or_reln_defnclass_list fd m sd.syntax lookup tex_relations;
+       Printf.fprintf fd ("\\newcommand{%s}{%s\\\\[0pt]\n%s\\\\[5.0mm]\n")
+         (Grammar_pp.pp_tex_ALL_NAME m)
+         (Grammar_pp.pp_tex_METAVARS_NAME m)
+--- a/src/transform.ml
++++ b/src/transform.ml
+@@ -95,7 +95,28 @@
+   Printf.bprintf b "  match %s with\n" l;
+   Printf.bprintf b "  | Nil_%s => m\n" s;
+   Printf.bprintf b "  | Cons_%s %s tl_ => Cons_%s %s (app_%s tl_ m)\n" s h s h s;
+-  Printf.bprintf b "  end.\n\n"
++  Printf.bprintf b "  end.\n\n";
++  (* membership: inel_<s> relates a list to one of its elements, by value, with
++     the element's components bound as separate output arguments.  This is the
++     invertible counterpart of a single-index projection out of the list: a
++     premise  inel_<s> l c1 .. cn  replaces the non-invertible
++       nth_<s> (i-1) l = Some hyp  +  (match hyp with (c1,..,cn) => ck end)
++     pair the index machinery would otherwise emit, so that QuickChick can
++     derive ArbitrarySizedSuchThat for relations that project record fields. *)
++  let gl =
++    if List.length t = 1 then [ "g" ]
++    else
++      let cc = ref (-1) in
++      List.map (fun _ -> cc:=!cc+1; "g"^(string_of_int !cc)) t in
++  let g = String.concat " " gl in
++  let h_typed = String.concat " " (List.map2 (fun v ty -> "("^v^":"^ty^")") hl t) in
++  let g_typed = String.concat " " (List.map2 (fun v ty -> "("^v^":"^ty^")") gl t) in
++  Printf.bprintf b "Inductive inel_%s : %s -> %s -> Prop :=\n" s s (String.concat " -> " t);
++  Printf.bprintf b "  | inel_here_%s : forall %s (tl_:%s),\n" s h_typed s;
++  Printf.bprintf b "      inel_%s (Cons_%s %s tl_) %s\n" s s h h;
++  Printf.bprintf b "  | inel_there_%s : forall %s (tl_:%s) %s,\n" s h_typed s g_typed;
++  Printf.bprintf b "      inel_%s tl_ %s ->\n" s g;
++  Printf.bprintf b "      inel_%s (Cons_%s %s tl_) %s.\n\n" s s h g
+ 
+ let pp_list_rule (fd : out_channel) xd (ss:nt_or_mv_root list) : unit  =
+   let to_string ntmvr =

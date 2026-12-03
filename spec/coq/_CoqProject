@@ -1,0 +1,12 @@
+# For coqtop / VsCoq only; Bazel stages every .v into one flat dir and compiles
+# with `-Q . CEK`.  cek_generated.v is generated into bazel-bin/: after
+# `bazel build //:ott_coq`, copy it next to this file for the IDE to find it.
+-Q core CEK
+-arg -w -arg -deprecated-missing-stdlib
+
+core/cek_step.v
+core/cek_equiv.v
+core/cek_statements.v
+core/cek_poly.v
+core/cek_pure_safety.v
+core/cek_theorems.v

@@ -1,0 +1,284 @@
+% ========================================================================
+% TYPED SYNTAX -- the source language, before erasure.
+%
+% The typed sorts are PREFIXED (ta / tlexp / tpat / te / tC) and the untyped
+% ones keep the short names, because the machine over untyped terms is the
+% product here and the typed language feeds it.  The prefix is ASCII only: each
+% sort carries a \mathsf tex hom, so the typeset spec distinguishes them by
+% font rather than by a letter.  Coq constructor prefixes are prefixed to match,
+% leaving atom_/lexp_/pat_/exp_/clos_ to the untyped grammar so the generated
+% machine names do not move.
+% ========================================================================
+
+grammar
+  ta {{ tex \mathsf{a} }} :: 'tatom_' ::= {{ com typed atoms }}
+  | const                                        ::   ::  const
+  | x                                            ::   ::  var    {{ com variable }}
+  | cid                                          ::   ::  cid    {{ com contract ID }}
+  % The closure binds the xi in te, but no (+ bind +) is declared: we generate
+  % only tsubst (type-for-typevar), never a term substitution, so term binders
+  % carry no Coq content.
+  | < \ [ </ xi : ti // , // i /> ] . te , tC >  ::   ::  clos   {{ com closure }}
+  % nullary builtins
+  | None @ t                                     ::   ::  none
+  | Nil @ t                                      ::   ::  nil
+
+  tlexp {{ tex \mathsf{le} }} :: 'tlexp_' ::= {{ com typed let-bound expression }}
+  % base expressions
+  | ta                                                      ::   ::  atom            {{ com an atom is a let-bound expression }}
+  | \\ al : k . tlexp                                       ::   ::  tlam            (+ bind al in tlexp +) {{ com type abstraction }}
+  | ta [ </ tai // , // i /> ]                              ::   ::  app             {{ com multiple application (>= 1 by kind system) }}
+  | ta @ t                                                  ::   ::  tapp
+  % reducing builtins
+  | W                                                       ::   ::  val             {{ com reference to top-level expression }}
+  | < </ li = tai // , // i /> >                            ::   ::  struct_mk       {{ com struct construction }}
+  | ta . l                                                  ::   ::  struct_proj     {{ com struct projection }}
+  | < ta with l = ta' >                                     ::   ::  struct_update   {{ com struct field update }}
+  | mk T </ @ ti // , // i /> { </ lj = taj // , // j /> }  ::   ::  rec_mk          {{ com record construction }}
+  | ta . l @ ( T </ @ ti // , // i /> )                     ::   ::  rec_proj        {{ com record projection }}
+  % REDUNDANCY: record field update doesn't need type arguments since the type is already determined by the to-be-updated record
+  | mk T </ @ ti // , // i /> { ta with l = ta' }           ::   ::  rec_update      {{ com record field update }}
+  | mk T : V </ @ ti // , // i /> ta                        ::   ::  variant         {{ com variant construction }}
+  | mk T : En                                               ::   ::  enum
+  | ta1 == ta2                                              ::   ::  equality        {{ com equality test }}
+  % WEIRDNESS: why do some stuff have typing annotations, but not case statement scrutinees?
+  | case ta of { </ tpati // , // i /> }                    ::   ::  case            {{ com pattern match }}
+  % simple builtins
+  | Some @ t ta                                             ::   ::  some
+  | Cons @ t ta1 ta2                                        ::   ::  cons
+  % complex builtins
+  | [ </ textliti |-> tai // , // i /> ]                    ::   ::  textmap
+  | [| </ tai |-> ta'i // , // i /> |]                      ::   ::  genmap
+  | throw T ta as t                                         ::   ::  throw
+  % DISCREPANCY: old spec has this as @T but its @t see https://github.com/digital-asset/daml/pull/21596
+  | typerep @ T                                             ::   ::  typerep
+  % DISCREPANCY: old spec has this as @T but its @t see https://github.com/digital-asset/daml/pull/21596
+  | to_any @ T ta                                           ::   ::  to_any
+  % DISCREPANCY: old spec has this as @T but its @t see https://github.com/digital-asset/daml/pull/21596
+  | from_any @ T ta                                         ::   ::  from_any
+  | to_any_exception @ T ta                                 ::   ::  to_any_exception
+  | from_any_exception @ T ta                               ::   ::  from_any_exception
+  % updates
+  | tuexpr                                                  ::   ::  update_expr
+  % interfaces
+  | tiexpr                                                  ::   ::  interface_expr
+  % built-in functions (typed in defns BuiltinTyping)
+  | builtinfunction                                         ::   ::  builtin
+  % sugar
+  | ( tlexp )                                               :: S ::  paren     {{ ichlo [[tlexp]] }}
+
+  % typed tpat and untyped pat are identical except for the rhs body's sort (te vs e)
+  tpat {{ tex \mathsf{p} }} :: 'tpat_' ::= {{ com typed pattern match alternative }}
+  % WEIRDNESS: why do we need a unit case?
+  | unit     => te  ::   ::  unit
+  | true     => te  ::   ::  true
+  | false    => te  ::   ::  false
+  | T : V x  => te  ::   ::  record {{ com record pattern }}
+  | None     => te  ::   ::  none
+  | Some x   => te  ::   ::  some
+  | Nil      => te  ::   ::  nil     {{ com empty list pattern }}
+  | Cons x y => te  ::   ::  cons {{ com $[[x]]$ binds the head, $[[y]]$ binds the tail }}
+
+  tiexpr {{ tex \mathsf{iexpr} }} :: 'tiexpr_' ::= {{ com typed interface-related expressions }}
+  | to_interface @ Iface @ T ta                           ::   ::  to_interface                   {{ com cast $[[ta]]$ of type $[[T]]$ to interface $[[Iface]]$ }}
+  | to_required_interface @ Iface1 @ Iface2 ta                ::   ::  to_required_interface          {{ com cast $[[ta]]$ of interface $[[Iface2]]$ to required interface $[[Iface1]]$ }}
+  | from_interface @ Iface @ T ta                         ::   ::  from_interface                 {{ com TRY (non-total) to cast $[[ta]]$ from interface $[[Iface]]$ to type $[[T]]$ }}
+  | unsafe_from_interface @ Iface @ T ta1 ta2             ::   ::  unsafe_from_interface          {{ com unsafely (fatally crashing) cast $[[ta2]]$ from interface $[[Iface]]$ to type $[[T]]$ }}
+  | from_required_interface @ Iface1 @ Iface2 ta              ::   ::  from_required_interface        {{ com TRY (non-total) to cast $[[ta]]$ from required interface $[[Iface1]]$ to interface $[[Iface2]]$ }}
+  | unsafe_from_required_interface @ Iface1 @ Iface2 ta1 ta2  ::   ::  unsafe_from_required_interface {{ com unsafely (fatally crashing) cast $[[ta2]]$ from interface $[[Iface1]]$ to type $[[Iface2]]$ }}
+  | view_interface @ Iface ta                             ::   ::  view_interface                 {{ com evals to  view of interface $[[Iface]]$ implemented by $[[ta]]$ }}
+  | call_interface @ Iface l ta                           ::   ::  call_interface                 {{ com call method $[[l]]$ of interface $[[Iface]]$ on $[[ta]]$ }}
+  | interface_signatory @ Iface ta                        ::   ::  interface_signatory             
+  | interface_observer @ Iface ta                         ::   ::  interface_observer
+  | interface_typerep @ Iface ta                          ::   ::  interface_typerep
+
+  tuexpr {{ tex \mathsf{uexpr} }}, tu {{ tex \mathsf{u} }} :: 'tupdate_' ::= {{ com typed operations of the Update monad, the one that models ledger interaction }}
+  | pure @ t ta                            ::   ::  pure
+  | bind x : t <- ta in te                 ::   ::  bind
+  | create @ T ta                          ::   ::  create
+  | create_interface @ Iface ta                ::   ::  create_interface
+  | fetch @ T ta                           ::   ::  fetch
+  | fetch_interface @ Iface ta                 ::   ::  fetch_interface
+  | exercise @ T Ch ta1 ta2                ::   ::  exercise
+  | exercise_interface @ Iface Ch ta1 ta2 ta3  ::   ::  exercise_interface
+  | exercise_by_key @ T Ch ta1 ta2         ::   ::  exercise_by_key
+  % DISCREPANCY: old spec has fetch_by_key take a t?
+  | fetch_by_key @ T ta                    ::   ::  fetch_by_key
+  | lookup_n_by_key @ T n ta               ::   ::  lookup_n_by_key
+  | embed_expr @ t te                      ::   ::  embed_expr
+  | get_time                               ::   ::  get_time
+  | try @ t te1 catch x . te2              ::   ::  try_catch
+  
+  te {{ tex \mathsf{e} }} :: 'texp_' ::=
+  | tlexp                    ::   ::  comp   {{ com a let-bound expression is an expression }}
+  | let x : t = tlexp in te  ::   ::  let
+  | ( te )                   :: S ::  paren  {{ ichlo [[te]] }}
+
+  t {{ tex \tau }}, s {{ tex \sigma }} :: 't_' ::=
+  | al                              ::   ::  tvar        {{ com type variable }}
+  % rigid type constant: machine typing only, never in a source program.  See
+  % the skolem metavar in common.ott for what it is and why it is a separate sort.
+  | sk                              ::   ::  skolem      {{ com rigid type constant (machine typing only) }}
+  | n                               ::   ::  n           {{ com type-level nat, scale of a numeric literal }}
+  | t t'                            ::   ::  tapp
+  % const types
+  | Unit                            ::   ::  unit
+  | Bool                            ::   ::  bool         {{ tex \mathbb{B} }}
+  | Int64                           ::   ::  int64        {{ com 64-bit signed integer type }}
+  | Numeric                         ::   ::  numeric      {{ com fixed-scale decimal type }}
+  | BigNumeric                      ::   ::  bignumeric   {{ com arbitrary-precision decimal type }}
+  | Date                            ::   ::  date         {{ com date type }}
+  | Timestamp                       ::   ::  timestamp    {{ com UTC timestamp type }}
+  | Text                            ::   ::  text         {{ com UTF-8 text type }}
+  | Party                           ::   ::  party        {{ com party type }}
+  | RoundingMode                    ::   ::  roundingmode {{ com rounding-mode type }}
+  % atom types
+  | ContractId                      ::   ::  contractid   {{ com contract ID type, parameterized by a record type T (which must be declared a template) }}
+  | [ </ ti // , // i /> ] -> t'    ::   ::  arr_multi    {{ com function type with multiple arguments (>= 1 by kind system) }}
+  | List                            ::   ::  listty       {{ com list type former (named listty, not list, to avoid a generated-name clash in substitution) }}
+  | Option                          ::   ::  option       {{ com option type (aka Maybe) }}
+  | TextMap                         ::   ::  textmap
+  | GenMap                          ::   ::  genmap
+  | Update                          ::   ::  update       {{ com update (ledger-interaction) monad type }}
+  % lexp types
+  | forall al : k . t               ::   ::  forall       (+ bind al in t +) {{ com abstracting over a type variable al of kind k (universal quantification)}}
+  | forall </ ( ali : ki ) // i /> . t :: S ::  forall_multi
+    {{ com abstracting over several type variables at once (nested foralls) }}
+    {{ coq (fold_right (fun p ty => t_forall (fst p) (snd p) ty) [[t]] (unmake_list_nat_k [[ </ ali ki // i /> ]])) }}
+  | < </ li : ti // , // i /> >     ::   ::  struct       {{ com struct type }}
+  | T [ </ ti // , // i /> ]        ::   ::  name         {{ com record type with type arguments }}
+  | T                               :: S ::  name_null    {{ coq (t_name [[T]] Nil_list_t) }} {{ tex [[T]] }} {{ com named type with zero arguments }}
+  | Iface                               ::   ::  interface    {{ com interface type }}
+  | TypeRep                         ::   ::  typerep      {{ com type representation }}
+  | Any                             ::   ::  any          {{ com type of any serializable value }}
+  | AnyException                    ::   ::  anyexception {{ com type of all exceptions }}
+  % contract-specific types
+  % sugar
+  | ( t )                           :: S ::  paren   {{ ichlo [[t]] }}
+  % Type substitution as a type former: [ </ ti / ali // i /> ] t is t with each
+  % ti substituted (simultaneously, capture-avoiding) for the DECLARED parameter
+  % ali -- see the tsub grammar / mk_sub below.  Sugar: expands to tsubst_t.
+  | [ </ tsubi // , // i /> ] t     :: S ::  subst   {{ com $[[t]]$ under the substitution }}
+    {{ coq (tsubst_t (mk_sub [[ </ tsubi // i /> ]]) [[t]]) }}
+  % [ rG ] t: t under the instantiations recorded in the realized context rG
+  % (innermost first).  Machine typing only -- see rG below.
+  | [ rG ] t                        :: M ::  rsubst  {{ com $[[t]]$ under the instantiations of $[[rG]]$ }}
+    {{ coq (tsubst_t (rctx_sub [[rG]]) [[t]]) }}
+
+  % One type-for-parameter substitution, [[t]] / [[al]] ("substitute t for al").
+  % A nonterminal (not an inline t/al pair) so a dotform over it is a clean list;
+  % mk_sub turns a list of these into the (typaram, t) pairs the generated
+  % multiple tsubst_* consume.  The nats are atoms, not de Bruijn indices.
+  tsub :: 'tsub_' ::= {{ com type-for-parameter substitution }}
+  | t / al  ::   ::  mk  {{ com substitute $[[t]]$ for parameter $[[al]]$ }}
+
+grammar
+  k {{ tex \kappa }} :: 'k_' ::=
+  | nat  :: :: nat
+  | kerr :: :: ker
+
+  kerr :: 'kerr_' ::= {{ com erasable kind }}
+  | *                         ::   :: star
+  | k -> kerr                 ::   :: arr
+  | ( </ ki -> // i /> ) kerr :: S :: arr_multi
+    {{ coq (fold_right (fun ki ke => kerr_arr ki ke) [[kerr]] (unmake_list_k [[ </ ki // i /> ]])) }}
+  | ( kerr )                  :: S :: paren {{ ichlo [[kerr]] }}
+
+grammar
+  Gamma {{ tex \Gamma }}, G {{ tex \Gamma }} :: 'ctx_' ::=
+  | empty                            ::   ::  empty
+  | Gamma , x : t                    ::   ::  cons_t        {{ com term variable binding }}
+  | Gamma ++ </ xi : ti // i />      :: S ::  cons_t_multi  {{ com multiple term variable binding }} {{ coq (fold_left (fun g p => ctx_cons_t g (fst p) (snd p)) (unmake_list_nat_t [[ </ xi ti // i /> ]]) [[Gamma]]) }}
+  | Gamma , al : k                   ::   ::  cons_k        {{ com type variable binding }}
+  | src ( rG )                       :: M ::  src           {{ com the source context of the realized context $[[rG]]$ }} {{ coq (rctx_ctx [[rG]]) }}
+  | ( Gamma )                        :: S ::  paren         {{ ichlo [[Gamma]] }}
+
+  % REALIZED CONTEXT -- machine typing only.  The machine runs erased code, so
+  % a source typing derivation (at a context Gamma) is paired with runtime data
+  % whose types are INSTANCES of Gamma's.  A realized context is the source
+  % context interleaved with INSTANTIATION entries `al := t`: from that point
+  % inward, al stands for t -- the type it was instantiated at, or a rigid
+  % constant sk while it is abstract.  src(rG) drops the instantiations (the
+  % derivation's context); [rG] t applies them, innermost first (a runtime
+  % type).  Keeping them positional, rather than in a separate substitution,
+  % makes shadowing resolve exactly as lookup does, and lets a closure's
+  % realized context be the outer instantiations followed by its captured
+  % bindings.  Instantiations have no free type variables (ftv = empty), which
+  % is derivable -- an instantiation type is kinded, so its variables are
+  % bound, hence already instantiated -- and is what makes every substitution
+  % equation in the safety proof hold syntactically (no capture possible).
+  rG {{ tex \hat{\Gamma} }} :: 'rctx_' ::= {{ com realized context (machine typing only) }}
+  | empty                            ::   ::  empty
+  | rG , x : t                       ::   ::  cons_t        {{ com term variable binding (source type) }}
+  | rG , al : k                      ::   ::  cons_k        {{ com type variable binding }}
+  | rG , al := t                     ::   ::  inst          {{ com from here inward, $[[al]]$ stands for $[[t]]$ }}
+
+grammar
+  % Template choice kind.  A consuming choice archives the contract when
+  % exercised; a non-consuming one does not.
+  ChKind {{ tex \mathsf{ck} }} :: 'chkind_' ::= {{ com template choice kind }}
+  | consuming      ::   ::  consuming     {{ com archives the contract on exercise }}
+  | nonconsuming   ::   ::  nonconsuming  {{ com leaves the contract active }}
+
+grammar
+  tKeyDef {{ tex \mathsf{kd} }}, kd :: 'tkeydef_' ::= {{ com template contract-key definition }}
+  | no_key                    ::   ::  none
+  | key t te1 maintainers te2 ::   ::  some  {{ com key of type $[[t]]$, key expression $[[te1]]$, maintainer expression $[[te2]]$ }}
+
+grammar
+  tvalDef :: 'tvaldef_' ::=
+  | val te : t :: :: val
+
+% The ali in recDef / varDef are the type PARAMETERS of the named type; the field
+% / constructor types tj scope over them.  They deliberately carry NO (+ bind +):
+% only t_forall (and tlam) are traversed by the substitution we use (tsubst_t over
+% types), so those are where capture-avoidance must live.  A recDef/varDef is data
+% whose params are instantiated by the EXPLICIT [ </ ti / ali // i/> ] substitution
+% at each use site, never by tsubst descending into the table -- tsubst_tDelta is
+% generated but never applied.  (A real binder here would need Ott bindspec
+% machinery over the dotform, which the simple `bind .. in ..` syntax rejects.)
+grammar
+  recDef :: 'recdef_' ::=
+  | record </ ( ali : ki ) // i /> { </ lj : tj // , // j /> } :: :: record
+
+grammar
+  varDef :: 'vardef_' ::=
+  | variant </ ( ali : ki ) // i /> [ </ Vj : tj // | // j /> ] :: :: variant
+
+grammar
+  enDef :: 'endef_' ::=
+  | enum </ Eni // , // i /> :: :: enum
+
+grammar
+  chDef :: 'chdef_' ::=
+  | choice x ChKind y ( z : t1 ) : t2 |-> te :: :: choice
+
+grammar
+  intDef :: 'intdef_' ::=
+  | interface { requires </ Ifacei // , // i /> ; viewtype t ; methods </ lj : tj // , // j /> ; choices </ ( Chp : chDefp ) // , // p /> } :: :: interface
+
+grammar
+  tiImpl :: 'tiimpl_' ::=
+  | interface ( x : T ) { view |-> te ; methods </ li : tei // , // i /> ; choices </ ( Chj : chDefj ) // , // j /> } :: :: interface
+
+grammar
+  ttplDef :: 'ttpldef_' ::=
+  | template { signatories te1 ; observers te2 ; choices </ ( Chi : chDefi ) // , // i /> ; key = tKeyDef ; implements </ ( Ifacej : tiImplj ) // , // j /> } :: :: template
+
+grammar
+  tDelta {{ tex D }}, tD {{ tex D }} :: 'tdelta_' ::=
+  | empty                  ::   :: empty
+  | tD , ( W , tvalDef   ) ::   :: Val
+  | tD , ( T , recDef    ) ::   :: Record
+  | tD , ( T , varDef    ) ::   :: Variant
+  | tD , ( T , enDef     ) ::   :: Enum
+  | tD , ( T , exception ) ::   :: Exception
+  | tD , ( Iface , intDef    ) ::   :: Interface  
+  | tD , ( T , ttplDef   ) ::   :: Template
+  | ( tD )                 :: S :: paren      {{ ichlo [[tD]] }}
+
+grammar
+  tC {{ tex \mathsf{C} }} :: 'tclos_' ::= {{ com closure-environments (to be evaluated into E's) }}
+  | empty            ::   ::  empty
+  | tC , x : t = ta  ::   ::  cons
+  | tC , al : k      ::   ::  kind

@@ -1,0 +1,572 @@
+% ========================================================================
+% MACHINE-STATE TYPING.
+%
+% Spans both grammars: it assigns SOURCE types to RUNTIME values.  The machine
+% runs on erased terms, which the source type system cannot type at all, so
+% wherever a rule needs "this runtime term is well typed" it names a typed term
+% te and requires te ~~> e.  Reading the constructor as a proof obligation, that
+% is exactly "e is the erasure of SOME well-typed te".
+%
+% POLYMORPHISM.  Erasure also drops type abstraction and application, so the
+% runtime data paired with a source derivation is typed at INSTANCES of the
+% derivation's types.  Every rule that pairs the two (clo, env_ok, klet, kbind,
+% eval) therefore carries a REALIZED context rG (typed.ott): the source
+% derivation is at src(rG), the runtime types are [rG] t.  Entering \\al:k.-
+% records al : k, al := sk for a fresh rigid constant sk; a value at [sk/al] t
+% is then a value at forall al. t (val_ok_gen); instantiation (sk := t1) is a
+% lemma, and so is closure entry (the captured bindings on top of the outer
+% instantiations realize the body's context).
+% ========================================================================
+
+defns MachineTyping :: '' ::=
+
+defn tDelta ||- v : t :: :: val_ok :: 'val_ok_' {{ com value $[[v]]$ has type $[[t]]$ under record table $[[tDelta]]$ }} by
+
+    ------------------ :: unit
+    tD ||- unit : Unit
+    
+    ------------------ :: true
+    tD ||- true : Bool
+
+    ------------------- :: false
+    tD ||- false : Bool
+
+    % remaining constant literals, mirroring their typed rules (typing.ott consts)
+    ------------------------- :: int64
+    tD ||- int64lit : Int64
+
+    ----------------------- :: date
+    tD ||- datelit : Date
+
+    --------------------------------- :: timestamp
+    tD ||- timestamplit : Timestamp
+
+    ---------------------------------- :: numeric
+    tD ||- [int64lit, n] : Numeric n
+
+    ----------------------------------- :: bignumeric
+    tD ||- bignumericlit : BigNumeric
+
+    ----------------------- :: text
+    tD ||- textlit : Text
+
+    ------------------------- :: party
+    tD ||- partylit : Party
+
+    ----------------------------- :: roundingmode
+    tD ||- rm : RoundingMode
+
+    % a contract id carries no template info of its own; its type comes from the
+    % surrounding op, exactly as source typ_contractid assigns ContractId T for
+    % any declared template T.  Needed so fetch/exercise can type their cid.
+    tD[T] template
+    --------------------------- :: cid
+    tD ||- cid : ContractId T
+
+    % a cid is an opaque handle; it also serves at an interface contract-id type
+    % (created by create_interface, consumed by fetch_interface/exercise_interface),
+    % exactly as source create_interface assigns ContractId Iface.
+    tD[Iface] interface
+    ------------------------------- :: cid_interface
+    tD ||- cid : ContractId Iface
+
+    % Generalization, the value-level shadow of typ_tlam: the body of \\al:k.-
+    % ran with al standing for a rigid constant sk (nothing is known about it),
+    % so a value at [sk/al] t is a value at forall al. t -- PROVIDED sk is not
+    % already in t, or the generalization would also capture an unrelated
+    % constant (polymorphic recursion re-enters the same abstraction while the
+    % outer one is still open).  Instantiation is a lemma (sksubst), not a rule,
+    % so canonical forms stay syntax-directed.
+    tD ||- v : [ sk / al ] t
+    sk notin fsk ( t )
+    ---------------------------- :: gen
+    tD ||- v : forall al : k . t
+
+    % the body is typed at the SOURCE context src(rG) ++ xs:ts; the closure's
+    % type is the instance rG realizes.  The source type is constant-free (as
+    % in klet/kbind): applying the closure binds the xi at the ti (env_ok_cons).
+    tD ||- E ~> rG
+    te ~~> e
+    fsk ( [</ti // i/>] -> t' ) = empty
+    tD; src ( rG ) ++ </xi : ti // i/> |- te : t'
+    ------------------------------------------------------------ :: clo
+    tD ||- <\[</xi // i/>]. e, E> : [ rG ] ( [</ti // i/>] -> t' )
+
+    % data constructors hold update values (store-wide / inspect-narrow: a field
+    % may be a suspended computation), so their entries are typed by uv_ok
+    distinct {</li // i/>}
+    tD ||- uval uv1 : t1 .. tD ||- uval uvi : ti
+    ------------------------------------------------ :: struct_mk
+    tD ||- <</li = uvi // i/>> : <</li : ti // i/>>
+
+    tD[T] = record </(ali : ki) // i/> {</lj : tj // j/>}
+    tD ||- uval uv1 : [</ti / ali // i/>] t1 .. tD ||- uval uvj : [</ti / ali // i/>] tj
+    ------------------------------------------------------------------------ :: rec_mk
+    tD ||- mk T {</lj = uvj // j/>} : T [</ti // i/>]
+
+    tD[T:V] = variant </(ali : ki) // i/> t
+    tD ||- uval uv : [</ti / ali // i/>] t
+    --------------------------------------- :: variant
+    tD ||- mk T : V uv : T [</ti // i/>]
+
+    ---------------------- :: none
+    tD ||- None : Option t
+
+    tD ||- uval uv : t
+    ------------------------- :: some
+    tD ||- Some uv : Option t
+
+    ------------------- :: nil
+    tD ||- Nil : List t
+
+    tD ||- uval uv1 : t
+    tD ||- uval uv2 : List t
+    ---------------------------- :: cons
+    tD ||- Cons uv1 uv2 : List t
+
+    % value-level mirrors of the typed rules (typing.ott) for the remaining value
+    % forms the machine produces -- needed so a well-typed state stepping to one of
+    % these values stays typed.  Kinding premises are dropped, matching the other
+    % val_ok rules (e.g. none/nil carry no kinding of their element type).
+    tD[T:En] enum
+    ------------------ :: enum
+    tD ||- mk T:En : T
+
+    ---------------------------- :: typerep
+    tD ||- typerep @T : TypeRep
+
+    tD ||- v : T
+    ------------------------ :: to_any
+    tD ||- to_any @T v : Any
+
+    tD[T] exception
+    tD ||- v : T
+    ---------------------------------------------- :: to_any_exception
+    tD ||- to_any_exception @T v : AnyException
+
+    tD[T] implements Iface
+    tD ||- v : T
+    ---------------------------------------- :: to_interface
+    tD ||- to_interface @Iface @T v : Iface
+
+    % maps: one dot-form over the mapentry sort (single column -> one fold, as in
+    % the equality rules), each entry typed by mapentry_ok.  A textmap's keys are
+    % Text; a genmap's key/value types are the two GenMap arguments.
+    tD ||- me1 : Text |-> t .. tD ||- mei : Text |-> t
+    -------------------------------------------------- :: textmap
+    tD ||- [</ mei // i/>] : TextMap t
+
+    tD ||- me1 : t1 |-> t2 .. tD ||- mei : t1 |-> t2
+    ------------------------------------------------- :: genmap
+    tD ||- [|</ mei // i/>|] : (GenMap t1) t2
+
+defn tDelta ||- me : t1 |-> t2 :: :: mapentry_ok :: 'me_ok_'
+      {{ com map entry $[[me]]$ has key type $[[t1]]$ and value type $[[t2]]$ }} by
+
+    tD ||- uval uv : t1
+    tD ||- uval uv' : t2
+    ------------------------------- :: mk
+    tD ||- uv |-> uv' : t1 |-> t2
+
+defn tDelta ||- E ~> rG :: :: env_ok :: 'env_ok_' {{ com environment $[[E]]$ realizes the context $[[rG]]$ under $[[tDelta]]$ }} by
+
+    --------------------- :: empty
+    tD ||- empty ~> empty
+
+    % the variable's SOURCE type is t (so it mentions no rigid constant -- those
+    % exist only in realized types); its value is at the instance rG realizes
+    tD ||- E ~> rG
+    fsk ( t ) = empty
+    tD ||- uval uv : [ rG ] t
+    ---------------------------- :: cons
+    tD ||- E, x = uv ~> rG, x : t
+
+    % a type-variable binding has no runtime counterpart (erasure drops the
+    % abstraction that introduced it), and it is realized AT ONCE by a closed
+    % type (a fresh rigid constant, in the tlam case).  So every kind binding of
+    % a realized context is instantiated and every realized type of a kinded
+    % source type is closed -- which instantiation (val_ok_inst) needs, since
+    % the rigid-constant substitution is not capture-avoiding.
+    tD ||- E ~> rG
+    ftv ( t ) = empty
+    al notin ftv ( src ( rG ) )
+    -------------------------------- :: cons_k
+    tD ||- E ~> rG, al : k, al := t
+
+    % a RE-DECLARATION of a type variable already realized: a closure's captured
+    % context re-lists the kind bindings in force where it was built (closenv_ok
+    % kind), so the instantiation repeats the one in force and every type already
+    % bound keeps its realized type
+    tD ||- E ~> rG
+    [ rG ] al = t
+    ftv ( t ) = empty
+    -------------------------------- :: cons_k_again
+    tD ||- E ~> rG, al : k, al := t
+
+    % an instantiation records what al stands for from here inward: a type with
+    % no free type variable (closed, or built from rigid constants).  al must
+    % not occur in the types already bound, so those keep the realized type
+    % they were given at their binding (typ_tlam's freshness premise).
+    tD ||- E ~> rG
+    ftv ( t ) = empty
+    al notin ftv ( src ( rG ) )
+    ------------------------ :: inst
+    tD ||- E ~> rG, al := t
+
+% Generalization: s is t under zero or more foralls, each abstracting a rigid
+% constant (val_ok_gen, iterated).  The frames that BIND or RETURN a value of
+% arbitrary type (halt/klet/kbind) accept a value at t where the source expected
+% a generalization of t -- that is where the erased type abstraction stood.
+% kapp/keq consume an arrow / Bool, which no forall matches, so no such slack.
+defn t <: s :: :: gen :: 'gen_' {{ com $[[s]]$ generalizes $[[t]]$: every value at $[[t]]$ is one at $[[s]]$ }} by
+
+    -------- :: refl
+    t <: t
+
+    t <: [ sk / al ] s
+    sk notin fsk ( s )
+    ----------------------- :: forall
+    t <: forall al : k . s
+
+defn tDelta ||- K : t => t' :: :: kont_ok :: 'kont_ok_' {{ com continuation $[[K]]$ consumes a value of type $[[t]]$ and yields final answer type $[[t']]$ }} by
+
+    t <: t'
+    --------------------- :: halt
+    tD ||- halt : t => t'
+
+    tD ||- E ~> rG
+    te ~~> e
+    fsk ( s ) = empty
+    t <: [ rG ] s
+    tD; src ( rG ) , x : s |- te : t2
+    tD ||- K : [ rG ] t2 => t'
+    ------------------------------------------ :: klet
+    tD ||- <let x = hole in e, E>, K : t => t'
+
+    % the returned value is a function; apply it to the remaining args (update
+    % values: an argument may be a suspended computation), then K
+    tD ||- uval uv1 : t1 .. tD ||- uval uvi : ti
+    tD ||- K : t'' => t'
+    --------------------------------------------------------- :: kapp
+    tD ||- hole [</uvi // i/>], K : [</ti // i/>] -> t'' => t'
+
+    % comparing the next operand pair; K consumes the resulting Bool.  The
+    % struct/record field fold pushed by eq_struct/eq_rec (</vi == wi//i/> ++ K,
+    % i.e. build_keq_list) is NOT given its own rule: build_keq_list nil = the
+    % identity on K, so a keq_list rule would type every frame reflexively and
+    % break kont_ok inversion.  Preservation instead proves kont_ok closed under
+    % build_keq_list as a lemma (induction via this keq rule).
+    tD ||- uval uv1 : t
+    tD ||- uval uv2 : t
+    tD ||- K : Bool => t'
+    --------------------------------------- :: keq
+    tD ||- keq ( uv1 == uv2 ), K : Bool => t'
+
+    % bind's frame: it consumes the plain value the ask resolved to (type t),
+    % binds x : t, and runs the rest e : Update t'; the outer K consumes the
+    % still-wrapped Update t' (the pure machine sequences; the loop never sees it)
+    tD ||- E ~> rG
+    te ~~> e
+    fsk ( s ) = empty
+    t <: [ rG ] s
+    tD; src ( rG ) , x : s |- te : Update t'
+    tD ||- K : Update ( [ rG ] t' ) => t''
+    --------------------------------------------- :: kbind
+    tD ||- <bind x <- hole in e, E>, K : t => t''
+
+    % run-and-bind's frame: same as kbind, but it consumes the still-wrapped
+    % Update t the embedded body produced (krunbind RUNS it), then binds x : t.
+    tD ||- E ~> rG
+    te ~~> e
+    fsk ( s ) = empty
+    t <: [ rG ] s
+    tD; src ( rG ) , x : s |- te : Update t'
+    tD ||- K : Update ( [ rG ] t' ) => t''
+    --------------------------------------------- :: krunbind
+    tD ||- <run x <- hole in e, E>, K : Update t => t''
+
+    % try/catch.  The pure machine runs the body e1 under a catch frame and, on
+    % an exception, the handler e2 under a catching frame; the ledger side
+    % (begin / rollback) is asked for at two points that resolve to unit.  The
+    % frames carry the source rule's two premises (body : Update t, handler :
+    % Option (Update t) under x : AnyException) at the realized context.
+    tD ||- E ~> rG
+    te1 ~~> e1
+    te2 ~~> e2
+    tD; src ( rG ) |- te1 : Update t
+    tD; src ( rG ) , x : AnyException |- te2 : Option ( Update t )
+    tD ||- K : [ rG ] ( Update t ) => t'
+    ------------------------------------------------- :: ktrycatch
+    tD ||- <try e1 catch x . e2, E>, K : Unit => t'
+
+    tD ||- E ~> rG
+    te2 ~~> e2
+    tD; src ( rG ) , x : AnyException |- te2 : Option ( Update t )
+    tD ||- K : [ rG ] ( Update t ) => t'
+    ------------------------------------------------------ :: kcatch1
+    tD ||- <catch x . e2, E>, K : [ rG ] ( Update t ) => t'
+
+    tD ||- to_any_exception @T v : AnyException
+    tD ||- E ~> rG
+    te2 ~~> e2
+    tD; src ( rG ) , x : AnyException |- te2 : Option ( Update t )
+    tD ||- K : [ rG ] ( Update t ) => t'
+    ------------------------------------------------------------- :: kcatch2
+    tD ||- <to_any_exception @T v, catch x . e2, E>, K : Unit => t'
+
+    % the handler answered: None rethrows the caught exception, Some uv
+    % continues with uv
+    tD ||- to_any_exception @T v : AnyException
+    tD ||- K : s => t'
+    --------------------------------------------------------- :: kcatching
+    tD ||- catching to_any_exception @T v, K : Option s => t'
+
+% Typing the UPDATE layer of the value stratification: an updatevalue uv is
+% either a plain value (types at its own t) or a suspended Update computation
+% (pure/an update question), which types at `Update t`.  The ledger LOGIC stays
+% hidden; this only assigns the result type.  `uval` marks the judgment apart
+% from val_ok (v is a subrule of uv).
+defn tDelta ||- uval uv : t :: :: uv_ok :: 'uv_ok_' {{ com update value $[[uv]]$ has type $[[t]]$ (an Update t for a suspended computation) }} by
+
+    tD ||- v : t
+    ----------------- :: value
+    tD ||- uval v : t
+
+    tD ||- uval uv : t
+    ------------------------------ :: pure
+    tD ||- uval pure uv : Update t
+
+    % embed_expr is the nullary case of val_ok_clo: a suspended computation whose
+    % body e (erased from te : Update t) is closed over its capture environment E.
+    % Post closure-conversion this is just a closure at the body's Update type; the
+    % conclusion type is the instance rG realizes (as in the clo rule).
+    tD ||- E ~> rG
+    te ~~> e
+    fsk ( Update t ) = empty
+    tD; src ( rG ) |- te : Update t
+    ------------------------------------ :: embed_expr
+    tD ||- uval embed_expr e E : [ rG ] ( Update t )
+
+    % the uv-level shadow of val_ok_gen: `let x = \\al. pure a in ..` binds a
+    % suspended computation at forall al. Update t
+    tD ||- uval uv : [ sk / al ] t
+    sk notin fsk ( t )
+    ---------------------------------- :: gen
+    tD ||- uval uv : forall al : k . t
+
+    -------------------------------------- :: get_time
+    tD ||- uval get_time : Update Timestamp
+
+    % Update questions, each typed by reading off its source rule (typing.ott)
+    % with the argument atoms replaced by machine values (val_ok / cid).  Result
+    % types are exactly the source `Update t`.
+    tD[T] template
+    tD ||- uval uv : T
+    ------------------------------------------------ :: create
+    tD ||- uval create @T uv : Update (ContractId T)
+
+    tD[Iface] interface
+    tD ||- uval uv : Iface
+    -------------------------------------------------------------------- :: create_interface
+    tD ||- uval create_interface @Iface uv : Update (ContractId Iface)
+
+    tD[T] template
+    tD ||- cid : ContractId T
+    --------------------------------------- :: fetch
+    tD ||- uval fetch @T cid : Update T
+
+    tD[Iface] interface
+    tD ||- cid : ContractId Iface
+    ------------------------------------------------------- :: fetch_interface
+    tD ||- uval fetch_interface @Iface cid : Update Iface
+
+    tD[T.Ch] = choice x ChKind y (z : t) : t' |-> te
+    tD ||- cid : ContractId T
+    tD ||- uval uv : t
+    ------------------------------------------------- :: exercise
+    tD ||- uval exercise @T Ch cid uv : Update t'
+
+    tD[Iface.Ch] = choice x ChKind y (z : t) : t' |-> te
+    tD ||- cid : ContractId Iface
+    tD ||- uval uv1 : t
+    tD ||- uval uv2 : Option ([t] -> Bool)
+    -------------------------------------------------------------------- :: exercise_interface
+    tD ||- uval exercise_interface @Iface Ch cid uv1 uv2 : Update t'
+
+    % v1 is the KEY, so it carries the template's declared keytype t.
+    tD[T] keytype t
+    tD[T.Ch] = choice x ChKind y (z : t2) : t3 |-> te
+    tD ||- uval uv1 : t
+    tD ||- uval uv2 : t2
+    ---------------------------------------------------- :: exercise_by_key
+    tD ||- uval exercise_by_key @T Ch uv1 uv2 : Update t3
+
+    tD[T] keytype t
+    tD ||- uval uv : t
+    ---------------------------------------------------------------------------- :: fetch_by_key
+    tD ||- uval fetch_by_key @T uv : Update (T [(ContractId T), T])
+
+    tD[T] keytype t
+    tD ||- uval uv : t
+    ------------------------------------------------------------------------ :: lookup_n_by_key
+    tD ||- uval lookup_n_by_key @T n uv : Update (List (ContractId T))
+
+defn tDelta ||- err ok :: :: err_ok :: 'err_ok_' {{ com the thrown error $[[err]]$ is well-typed under $[[tDelta]]$ }} by
+
+    % a thrown exception is a well-typed AnyException (a catch binds it as such);
+    % a failure status is uncatchable and carries no typed payload
+    tD ||- to_any_exception @T v : AnyException
+    ------------------------------------- :: exception
+    tD ||- to_any_exception @T v ok
+
+    ------------ :: failurestatus
+    tD ||- fs ok
+
+defn tDelta ||- st :: :: state_ok :: 'state_ok_' {{ com machine state $[[st]]$ is well-typed under $[[tDelta]]$ }} by
+
+    te ~~> e
+    tD; src ( rG ) |- te : t
+    tD ||- E ~> rG
+    tD ||- K : [ rG ] t => t'
+    --------------------- :: eval
+    tD ||- eval <e; E; K>
+
+    tD ||- uval uv1 : t
+    tD ||- uval uv2 : t
+    tD ||- K : Bool => t'
+    ----------------------- :: eq
+    tD ||- cmp <uv1 == uv2; K>
+
+    % A returning payload flows into its waiting frame -- split by payload.  Only
+    % halt, klet and kbind accept a SUSPENDED payload at the machine level
+    % (step_klet/step_kbind bind an arbitrary uv, and halt = final); the
+    % value-consuming frames (kapp/keq) have step rules whose payload is a plain
+    % value v, and consume an arrow / Bool, at which no payload is suspended.  So
+    % a suspended computation returning into apply/eq is unreachable, and typing
+    % must exclude it or progress has a stuck well-typed state.
+
+    % plain value: any well-typed frame consumes it
+    tD ||- v : t
+    tD ||- K : t => t'
+    ------------------ :: ret_val
+    tD ||- ret <v; K>
+
+    % suspended Update computation as the final answer (returned to the caller)
+    tD ||- uval uv : t
+    --------------------- :: ret_susp_halt
+    tD ||- ret <uv; halt>
+
+    % suspended Update computation let-bound into the continuation's environment
+    tD ||- uval uv : t
+    tD ||- <let x = hole in e, E>, K : t => t'
+    ------------------------------------------ :: ret_susp_klet
+    tD ||- ret <uv; <let x = hole in e, E>, K>
+
+    % likewise bind-bound (the frame the driver loop feeds; unreachable in the
+    % pure machine with a suspended payload, but typable, so it must step)
+    tD ||- uval uv : t
+    tD ||- <bind x <- hole in e, E>, K : t => t'
+    -------------------------------------------- :: ret_susp_kbind
+    tD ||- ret <uv; <bind x <- hole in e, E>, K>
+
+    % the embedded body returned its (suspended) update value into the run-and-bind
+    % frame, which will RUN it -- the frame consumes an Update type (krunbind), so it
+    % accepts a suspended payload
+    tD ||- uval uv : t
+    tD ||- <run x <- hole in e, E>, K : t => t'
+    -------------------------------------------- :: ret_susp_krunbind
+    tD ||- ret <uv; <run x <- hole in e, E>, K>
+
+    % the try body finished with a suspended computation: the catch frame is
+    % dropped and the payload continues into K (which consumes an Update type,
+    % so it accepts a suspended payload)
+    tD ||- uval uv : t
+    tD ||- <catch x . e, E>, K : t => t'
+    ------------------------------------- :: ret_susp_kcatch1
+    tD ||- ret <uv; <catch x . e, E>, K>
+
+    % throw propagates through every frame (throw pops K until halt or a catch),
+    % so a well-typed throw needs a well-formed continuation and, for a catch to
+    % bind it, a well-typed error
+    tD ||- err ok
+    tD ||- K : t => t'
+    --------------------- :: throw
+    tD ||- throw <err; K>
+
+    % An `ask` is the machine's IMPURE normal form: the pure step relation is
+    % done and the ledger loop (outside this spec) resolves it.  We type it
+    % (rather than excluding impure terms) so preservation stays total; the
+    % result type is read off the operation.
+    % Toplevel W resolves to its definition's value (type t); K consumes t.
+    tD[W] = val te : t
+    tD ||- K : t => t'
+    -------------------- :: ask_toplevel
+    tD ||- ask <W; K>
+
+    % A builtin is resolved by the driver loop to a value of the builtin's type t
+    % (biftyp); K consumes t.
+    builtinfunction : t
+    tD ||- K : t => t'
+    -------------------- :: ask_builtin
+    tD ||- ask <builtinfunction; K>
+
+    % Interface asks: the driver loop resolves them against the implementing
+    % template's definition; K consumes the type the source rule assigns (from
+    % the interface's declaration, a closed type).  The ask carries the value
+    % the machine unwrapped, re-typed at the interface.
+    tD[Iface] viewtype t
+    tD ||- to_interface @Iface @T v : Iface
+    tD ||- K : t => t'
+    ------------------------------------------- :: ask_view_interface
+    tD ||- ask <view_interface @Iface @T v; K>
+
+    tD[Iface] has l : t
+    tD ||- to_interface @Iface @T v : Iface
+    tD ||- K : t => t'
+    -------------------------------------------- :: ask_call_interface
+    tD ||- ask <call_interface @Iface l @T v; K>
+
+    tD ||- to_interface @Iface @T v : Iface
+    tD ||- K : List Party => t'
+    ----------------------------------------------- :: ask_interface_signatory
+    tD ||- ask <interface_signatory @Iface @T v; K>
+
+    tD ||- to_interface @Iface @T v : Iface
+    tD ||- K : List Party => t'
+    ---------------------------------------------- :: ask_interface_observer
+    tD ||- ask <interface_observer @Iface @T v; K>
+
+    % Required-interface casts: the driver loop decides whether T implements
+    % Iface2 and answers at the source type (Option Iface2 / Iface2), so K
+    % consumes that type; the ask carries the Iface1 value (and the cid whose
+    % failure the unsafe variant reports).
+    tD[Iface2] requires Iface1
+    tD ||- to_interface @Iface1 @T v : Iface1
+    tD ||- K : Option Iface2 => t'
+    ------------------------------------------------------ :: ask_from_required_interface
+    tD ||- ask <from_required_interface @Iface1 @Iface2 @T v; K>
+
+    tD[Iface2] requires Iface1
+    tD ||- cid : ContractId Iface1
+    tD ||- to_interface @Iface1 @T v : Iface1
+    tD ||- K : Iface2 => t'
+    ------------------------------------------------------------------ :: ask_unsafe_from_required_interface
+    tD ||- ask <unsafe_from_required_interface @Iface1 @Iface2 @T cid v; K>
+
+    % An update-question ask IS the unwrap boundary: the outer loop resolves the
+    % API call (uq : Update t) to a plain value of type t, which K then consumes.
+    % So the ask carries an Update t and K consumes t (see the uv_ok / kbind
+    % split -- one rule covers every update question via uv_ok).
+    tD ||- uval uq : Update t
+    tD ||- K : t => t'
+    -------------------- :: ask_update
+    tD ||- ask <uq; K>
+
+    % the try/catch asks (begin a try scope / roll back to it) resolve to unit
+    tD ||- K : Unit => t'
+    --------------------- :: ask_try
+    tD ||- ask <try; K>
+
+    tD ||- K : Unit => t'
+    ----------------------- :: ask_catch
+    tD ||- ask <catch; K>
