@@ -21,6 +21,7 @@ import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
 import DA.Daml.Compiler.DarFormat (OptionReason (..), refusedReason)
 import DA.Daml.Compiler.UnpackDar
 import DA.Daml.Project.Types (versionToString)
+import DA.Pretty (renderPretty)
 import qualified "zip-archive" Codec.Archive.Zip as Zip
 import ComponentVersion.Class (ComponentVersioned, getComponentVersion)
 import qualified Data.ByteString.Lazy as BSL
@@ -83,7 +84,7 @@ renderVerifyResult = \case
         "mismatch: the DAR holds package id " <> T.unpack (LF.unPackageId claimed)
             <> ", the rebuild produced " <> T.unpack (LF.unPackageId rebuilt)
     BuildFailed _ -> "build failed: the unpacked DAR did not compile"
-    NotVerifiable reason -> "not verifiable: " <> renderUnpackError reason
+    NotVerifiable reason -> "not verifiable: " <> renderPretty reason
     WrongCompiler recorded ours ->
         "wrong compiler: the DAR was built with damlc " <> T.unpack recorded
             <> ", this is damlc " <> T.unpack ours
