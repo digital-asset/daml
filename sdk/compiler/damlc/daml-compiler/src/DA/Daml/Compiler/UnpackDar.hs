@@ -214,16 +214,15 @@ unpackDar darPath outputDir = runExceptT $ do
 
     let metadata = LF.packageMetadata mainPackage
         embeddedVersion = fromMaybe (LF.PackageVersion "0.0.0") (pVersion fields)
-        embeddedUnitId =
-            T.pack $ Ghc.unitIdString $ pkgNameVersion (pName fields) (pVersion fields)
+        embeddedUnitId = identityOf (pName fields) (pVersion fields)
 
     let notReproducible =
             [DependencyOutsideArchive reason | Left reason <- [dependenciesInsidePackage fields]]
                 <> [UpgradesNamesPath path | Just path <- [upgradedPackagePath =<< pUpgradeDar fields]]
                 <> [InterpolationEnabled | not disabled]
                 <> [ MainDalfDisagreesWithEmbedded
-                        (identityOf (LF.packageName metadata) (LF.packageVersion metadata))
-                        (identityOf (pName fields) embeddedVersion)
+                        (identityOf (LF.packageName metadata) (Just (LF.packageVersion metadata)))
+                        (identityOf (pName fields) (Just embeddedVersion))
                    | LF.packageName metadata /= pName fields
                         || LF.packageVersion metadata /= embeddedVersion
                    ]
@@ -261,8 +260,8 @@ unpackDar darPath outputDir = runExceptT $ do
         , unpackedMissingModules = missing
         }
 
-identityOf :: LF.PackageName -> LF.PackageVersion -> T.Text
-identityOf name version = LF.unPackageName name <> "-" <> LF.unPackageVersion version
+identityOf :: LF.PackageName -> Maybe LF.PackageVersion -> T.Text
+identityOf name version = T.pack (Ghc.unitIdString (pkgNameVersion name version))
 
 componentFilePath :: [FilePath] -> Maybe FilePath
 componentFilePath paths =
