@@ -30,7 +30,6 @@ import DA.Daml.Compiler.DarFormat
     , interpolationDisabled
     , outputsOutsidePackage
     , refusedOptions
-    , renderComponentsRefused
     , renderDependencyRefused
     , renderOptionRefused
     )
@@ -39,6 +38,7 @@ import DA.Daml.Options.Types (pkgNameVersion)
 import DA.Daml.Package.Config (PackageConfigFields (..), parsePackageConfig, upgradedPackagePath)
 import DA.Daml.Project.Config (readPackageConfigPure)
 import DA.Daml.Project.Types (ConfigError)
+import DA.Pretty (renderPretty)
 import qualified Data.ByteString.Lazy as BSL
 import Data.Char (toLower)
 import Data.List (isSuffixOf, sortOn, stripPrefix)
@@ -130,7 +130,7 @@ renderUnpackError = \case
     SourceEscapesPackageRoot source ->
         "source " <> show source <> " in the " <> embeddedDamlYamlEntryPath
             <> " the DAR carries resolves outside the package root"
-    ComponentsNotFromDamlc reason -> renderComponentsRefused reason
+    ComponentsNotFromDamlc reason -> renderPretty reason
     ComponentFileInArchive path ->
         "the DAR has the archive entry " <> show path
             <> ", and a DAR that damlc builds has no component.yaml"
