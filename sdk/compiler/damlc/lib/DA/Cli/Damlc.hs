@@ -102,7 +102,7 @@ import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
 import DA.Daml.Compiler.DarFormat (BuildOption (..), renderOptionRefused)
-import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), renderUnpackError, unpackDar)
+import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), unpackDar)
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
     , rebuiltDarName
@@ -1517,7 +1517,7 @@ execUnpackDar inFile outputDir =
   where
     effect = unpackDar inFile outputDir >>= \case
       Left reason -> do
-        hPutStrLn stderr $ "damlc unpack-dar: " <> inFile <> ": " <> renderUnpackError reason
+        hPutStrLn stderr $ "damlc unpack-dar: " <> inFile <> ": " <> DA.Pretty.renderPretty reason
         exitWith (ExitFailure 1)
       Right UnpackedDar {..} -> do
         putStrLn $ "Unpacked " <> inFile <> " into " <> unpackedRoot <> "."
@@ -1532,7 +1532,7 @@ execUnpackDar inFile outputDir =
         unless (null unpackedNotReproducible) $
           hPutStrLn stderr $ intercalate "\n" $
             [ "damlc build in that directory does not reproduce the package id the DAR holds:" ]
-            <> [ "  " <> renderUnpackError finding <> "."
+            <> [ "  " <> DA.Pretty.renderPretty finding <> "."
                | finding <- unpackedNotReproducible
                ]
         -- Both reports predict a build failure rather than impose a policy.

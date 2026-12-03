@@ -6,7 +6,6 @@ module DA.Daml.Compiler.UnpackDar
     ( UnpackedDar(..)
     , UnpackError(..)
     , unpackDar
-    , renderUnpackError
     , relocationRoot
     , entryDestination
     ) where
@@ -37,7 +36,7 @@ import DA.Daml.Options.Types (pkgNameVersion)
 import DA.Daml.Package.Config (PackageConfigFields (..), parsePackageConfig, upgradedPackagePath)
 import DA.Daml.Project.Config (readPackageConfigPure)
 import DA.Daml.Project.Types (ConfigError)
-import DA.Pretty (renderPretty)
+import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified Data.ByteString.Lazy as BSL
 import Data.Char (toLower)
 import Data.List (isSuffixOf, sortOn, stripPrefix)
@@ -118,49 +117,49 @@ data UnpackError
       -- ^ The manifest's @Name@ against the embedded @name@ and @version@.
     | ArchiveUnreadable String
 
-renderUnpackError :: UnpackError -> String
-renderUnpackError = \case
-    NoEmbeddedDamlYaml ->
-        "the DAR carries no " <> embeddedDamlYamlEntryPath
-            <> ", so it cannot be rebuilt from its own contents"
-    EmbeddedDamlYamlUnparseable err ->
-        "the " <> embeddedDamlYamlEntryPath <> " the DAR carries does not parse: "
-            <> displayException err
-    SourceEscapesPackageRoot source ->
-        "source " <> show source <> " in the " <> embeddedDamlYamlEntryPath
-            <> " the DAR carries resolves outside the package root"
-    ComponentsNotFromDamlc reason -> renderPretty reason
-    ComponentFileInArchive path ->
-        "the DAR has the archive entry " <> show path
-            <> ", and a DAR that damlc builds has no component.yaml"
-    DependencyOutsideArchive reason -> renderPretty reason
-    InterpolationEnabled ->
-        "the " <> embeddedDamlYamlEntryPath
-            <> " the DAR carries does not set environment-variable-interpolation to false"
-    ModulesWithoutSource modules ->
-        "the DAR carries no source for "
-            <> intercalate ", " (map Ghc.moduleNameString modules)
-    UpgradesNamesPath path ->
-        "upgrades: names the predecessor DAR " <> show path
-            <> ", but damlc records the predecessor package id"
-    BuildOptionNotReplayed refused -> renderOptionRefused refused
-    ArchiveEntryEscapes path ->
-        "the DAR holds the entry " <> show path
-            <> ", which resolves outside the output directory"
-    ArchiveEntriesCollide path ->
-        "the DAR holds more than one entry that is written to " <> show path
-            <> ", so the file a build reads is not the file that was checked"
-    OutputDirectoryNotEmpty path ->
-        "the output directory " <> show path <> " is neither empty nor absent"
-    MainDalfDisagreesWithEmbedded fromPackage fromEmbedded ->
-        "the main DALF names the package " <> show (T.unpack fromPackage)
-            <> " and the " <> embeddedDamlYamlEntryPath <> " names "
-            <> show (T.unpack fromEmbedded)
-    ManifestDisagreesWithEmbedded fromManifest fromEmbedded ->
-        "the manifest names the package " <> show (T.unpack fromManifest)
-            <> " and the " <> embeddedDamlYamlEntryPath <> " names "
-            <> show (T.unpack fromEmbedded)
-    ArchiveUnreadable message -> message
+instance Pretty UnpackError where
+    pPrint = string . \case
+        NoEmbeddedDamlYaml ->
+            "the DAR carries no " <> embeddedDamlYamlEntryPath
+                <> ", so it cannot be rebuilt from its own contents"
+        EmbeddedDamlYamlUnparseable err ->
+            "the " <> embeddedDamlYamlEntryPath <> " the DAR carries does not parse: "
+                <> displayException err
+        SourceEscapesPackageRoot source ->
+            "source " <> show source <> " in the " <> embeddedDamlYamlEntryPath
+                <> " the DAR carries resolves outside the package root"
+        ComponentsNotFromDamlc reason -> renderPretty reason
+        ComponentFileInArchive path ->
+            "the DAR has the archive entry " <> show path
+                <> ", and a DAR that damlc builds has no component.yaml"
+        DependencyOutsideArchive reason -> renderPretty reason
+        InterpolationEnabled ->
+            "the " <> embeddedDamlYamlEntryPath
+                <> " the DAR carries does not set environment-variable-interpolation to false"
+        ModulesWithoutSource modules ->
+            "the DAR carries no source for "
+                <> intercalate ", " (map Ghc.moduleNameString modules)
+        UpgradesNamesPath path ->
+            "upgrades: names the predecessor DAR " <> show path
+                <> ", but damlc records the predecessor package id"
+        BuildOptionNotReplayed refused -> renderOptionRefused refused
+        ArchiveEntryEscapes path ->
+            "the DAR holds the entry " <> show path
+                <> ", which resolves outside the output directory"
+        ArchiveEntriesCollide path ->
+            "the DAR holds more than one entry that is written to " <> show path
+                <> ", so the file a build reads is not the file that was checked"
+        OutputDirectoryNotEmpty path ->
+            "the output directory " <> show path <> " is neither empty nor absent"
+        MainDalfDisagreesWithEmbedded fromPackage fromEmbedded ->
+            "the main DALF names the package " <> show (T.unpack fromPackage)
+                <> " and the " <> embeddedDamlYamlEntryPath <> " names "
+                <> show (T.unpack fromEmbedded)
+        ManifestDisagreesWithEmbedded fromManifest fromEmbedded ->
+            "the manifest names the package " <> show (T.unpack fromManifest)
+                <> " and the " <> embeddedDamlYamlEntryPath <> " names "
+                <> show (T.unpack fromEmbedded)
+        ArchiveUnreadable message -> message
 
 -- | Unpack @darPath@ into @outputDir@, which must be empty or absent, or a rebuild there could use source the DAR never carried.
 unpackDar :: FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
