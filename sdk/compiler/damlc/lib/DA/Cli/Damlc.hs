@@ -73,7 +73,12 @@ import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
 import DA.Cli.Damlc.Packaging (setupPackageDb, setupPackageDbFromPackageConfig, mbErr)
-import DA.Cli.Damlc.SafeBuild (SafeBuild (..), checkSafeBuildOptions, safeBuildOpt)
+import DA.Cli.Damlc.SafeBuild (SafeBuild (..),
+                              VerificationWarning (..),
+                              checkSafeBuildOptions,
+                              safeBuildOpt,
+                              verificationWarningOpt,
+                              warnUnsafeBuildOptions)
 import DA.Cli.Damlc.Test (CoveragePaths(..),
                           LoadCoverageOnly(..),
                           RunAllOption(..),
@@ -576,7 +581,8 @@ cmdBuild numProcessors buildOptions =
     cmd = do
       buildArgs <- parseCmdBuildArguments "daml build" numProcessors
       safeBuild <- safeBuildOpt
-      pure $ execBuild safeBuild buildOptions buildArgs
+      warning <- verificationWarningOpt
+      pure $ execBuild safeBuild warning buildOptions buildArgs
 
 cmdClean :: Mod CommandFields Command
 cmdClean =
@@ -930,17 +936,25 @@ getMultiPackagePath multiPackageLocation searchPath =
 execBuild
   :: ComponentVersion.Class.ComponentVersioned
   => SafeBuild
+  -> VerificationWarning
   -> OrParserFailure CmdBuildArguments
   -> CmdBuildArguments
   -> Command
-execBuild safeBuild parsedBuildOptions buildArgs =
+execBuild safeBuild warning parsedBuildOptions buildArgs =
   Command Build (Just packageOpts) $ do
     buildOptions <- handleBuildOptionsParserFailure parsedBuildOptions
     -- buildOptions are the build-options of the daml.yaml, so the check runs
     -- before the merge with buildArgs. damlc verify passes --jobs, --output
     -- and --enable-multi-package of its own on the command line, and those
     -- stay allowed.
-    when (getSafeBuild safeBuild) $ checkSafeBuildOptions (cbCliOptions buildOptions)
+    if getSafeBuild safeBuild
+      then checkSafeBuildOptions (cbCliOptions buildOptions)
+      -- A build that is not a verification reports the same options and runs,
+      -- so that an author of the package learns before anyone verifies a DAR
+      -- of it. --no-verification-warning is for a build system that cannot
+      -- take the new output.
+      else when (getVerificationWarning warning) $
+        warnUnsafeBuildOptions (cbCliOptions buildOptions)
     let CmdBuildArguments {..} = buildOptions <> buildArgs
     execBuildIO
       packageOpts

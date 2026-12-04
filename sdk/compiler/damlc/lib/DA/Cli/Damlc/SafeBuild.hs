@@ -14,11 +14,15 @@
 module DA.Cli.Damlc.SafeBuild
   ( SafeBuild (..)
   , safeBuildOpt
+  , VerificationWarning (..)
+  , verificationWarningOpt
+  , warnUnsafeBuildOptions
   , UnsafeOption (..)
   , UnsafeReason (..)
   , unsafeOptions
   , renderUnsafeOption
   , checkSafeBuildOptions
+  , unsafeOptionsHeading
   ) where
 
 import DA.Cli.Options (CliOptions (..))
@@ -37,6 +41,17 @@ safeBuildOpt :: Parser SafeBuild
 safeBuildOpt = SafeBuild <$> switch
     (  long "safe"
     <> help "Reject the build-options of the daml.yaml that a DAR verification does not permit, and build nothing"
+    )
+
+-- | Whether a build reports the build-options of its daml.yaml that a DAR
+-- verification does not permit.
+newtype VerificationWarning = VerificationWarning { getVerificationWarning :: Bool }
+
+verificationWarningOpt :: Parser VerificationWarning
+verificationWarningOpt = VerificationWarning . not <$> switch
+    (  long "no-verification-warning"
+    <> help ("Do not report the build-options of the daml.yaml that a DAR"
+               <> " verification does not permit. A build that reports them still runs")
     )
 
 -- | A build option of the @daml.yaml@ that @--safe@ refuses.
@@ -115,9 +130,24 @@ checkSafeBuildOptions :: CliOptions -> IO ()
 checkSafeBuildOptions options = case unsafeOptions options of
     [] -> pure ()
     unsafe -> do
-        hPutStrLn stderr "This package uses flags that are not permitted for dar verification:"
-        mapM_ (hPutStrLn stderr . ("  " <>) . renderUnsafeOption) unsafe
+        reportUnsafeOptions unsafe
         exitFailure
+
+-- | Report every option of the @daml.yaml@ that @--safe@ would refuse, and
+-- build all the same. An author who does not run verify learns from this that
+-- the DARs of the package cannot be verified.
+warnUnsafeBuildOptions :: CliOptions -> IO ()
+warnUnsafeBuildOptions options = case unsafeOptions options of
+    [] -> pure ()
+    unsafe -> reportUnsafeOptions unsafe
+
+reportUnsafeOptions :: [UnsafeOption] -> IO ()
+reportUnsafeOptions unsafe = do
+    hPutStrLn stderr unsafeOptionsHeading
+    mapM_ (hPutStrLn stderr . ("  " <>) . renderUnsafeOption) unsafe
+
+unsafeOptionsHeading :: String
+unsafeOptionsHeading = "This package uses flags that are not permitted for dar verification:"
 
 -- | The flags of GHC that name a file or a directory.
 ghcPathFlags :: [String]
