@@ -9,10 +9,6 @@ module DA.Daml.Compiler.DarFormat
     , dependenciesInsidePackage
     , BuildOption (..)
     , buildOptionsOf
-    , OptionRefused (..)
-    , OptionReason (..)
-    , renderOptionRefused
-    , refusedOptions
     , outputsOutsidePackage
     , interpolationDisabled
     ) where
@@ -20,7 +16,7 @@ module DA.Daml.Compiler.DarFormat
 import qualified Data.Aeson as A
 import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KeyMap
-import Data.Maybe (fromMaybe, isNothing, mapMaybe)
+import Data.Maybe (fromMaybe)
 import qualified Data.Text as T
 import DA.Daml.Package.Config
     ( DependencySpec (..)
@@ -158,83 +154,6 @@ buildOptionsOf elements = case elements of
                 withValue name (Just value) afterValue
         _ -> withValue name Nothing rest
 
--- | An option of a @build-options:@ list that a reader of a DAR does not
--- replay.
-data OptionRefused = OptionRefused
-    { refusedOption :: T.Text
-    , refusedValue :: Maybe T.Text
-    , refusedReason :: OptionReason
-    }
-    deriving (Eq, Show)
-
-data OptionReason
-    = OptionNamesProgram
-    | OptionOutsidePackage
-    | OptionMoreThanOneJob
-    | OptionValueMissing
-    | OptionNotReplayed
-    deriving (Eq, Show)
-
-renderOptionRefused :: OptionRefused -> String
-renderOptionRefused refused =
-    "the build options of the DAR have " <> T.unpack rendered <> ", which " <> reason
-  where
-    rendered = refusedOption refused <> maybe "" (" " <>) (refusedValue refused)
-    reason = case refusedReason refused of
-        OptionNamesProgram -> "names a program that the build runs instead of the compiler"
-        OptionOutsidePackage -> "makes the build read a file outside of the package"
-        OptionMoreThanOneJob ->
-            "records a build at more than one job, whose package id a rebuild at one job does not reproduce"
-        OptionValueMissing ->
-            "damlc needs a value for, so a rebuild stops in its option parsing before it compiles"
-        OptionNotReplayed -> "a build from a DAR does not replay, because its effect on the package id is not known"
-
--- | The options in @build-options:@ that a reader of a DAR does not
--- replay. For example, if they run arbitrary programs or read outside
--- the root.
-refusedOptions :: [T.Text] -> [OptionRefused]
-refusedOptions = mapMaybe check . buildOptionsOf
-  where
-    check option
-        | namesAProgram option = Just (refuse option OptionNamesProgram)
-        | readsOutsideThePackage option = Just (refuse option OptionOutsidePackage)
-        | moreThanOneJob option = Just (refuse option OptionMoreThanOneJob)
-        | valueMissing option = Just (refuse option OptionValueMissing)
-        | optionName option `elem` (replayedOptions <> ignoredOptions) = Nothing
-        | otherwise = Just (refuse option OptionNotReplayed)
-
-    refuse option reason =
-        OptionRefused
-            { refusedOption = optionName option
-            , refusedValue = optionValue option
-            , refusedReason = reason
-            }
-
-    namesAProgram option =
-        optionName option == "--cpp"
-            || any (\ghcOption -> any (`T.isPrefixOf` ghcOption) ghcProgramFlags) (ghcOptionsOf option)
-
-    readsOutsideThePackage option =
-        or [outside path | ghcOption <- ghcOptionsOf option, path <- pathsOf ghcOption]
-
-    -- A replayed option that damlc parses with a value is not replayable
-    valueMissing option =
-        optionName option `elem` replayedOptions && isNothing (optionValue option)
-
-    -- damlc reads -j as every processor and takes no value for it, so --jobs 1 is the one spelling a rebuild at one job reproduces.
-    moreThanOneJob option =
-        optionName option == "-j"
-            || (optionName option == "--jobs" && optionValue option /= Just "1")
-
-    pathsOf ghcOption = mapMaybe (`T.stripPrefix` ghcOption) ghcPathFlags
-
-    outside path = isAbsolute (T.unpack path) || ".." `elem` splitDirectories (T.unpack path)
-
-    ghcOptionsOf option =
-        concatMap T.words $
-            [fromMaybe "" (optionValue option)]
-                <> [optionName option <> fromMaybe "" (optionValue option)]
-
 -- | The options of a @build-options:@ list that write a file outside the
 -- package.
 outputsOutsidePackage :: [T.Text] -> [BuildOption]
@@ -253,41 +172,3 @@ interpolationDisabled :: PackageConfig -> Either ConfigError Bool
 interpolationDisabled config = do
     disabled <- queryPackageConfig ["environment-variable-interpolation"] config
     pure (disabled == Just False)
-
--- | The flags of GHC that name a file or a directory.
-ghcPathFlags :: [T.Text]
-ghcPathFlags =
-    ["-i", "-I", "-L", "-hidir", "-odir", "-outputdir", "-stubdir", "-tmpdir"]
-
--- | The flags of GHC that name a program or pass a value to one. A @-opt@
--- flag carries flags of its own, so a path behind it is out of reach of
--- 'ghcPathFlags'.
-ghcProgramFlags :: [T.Text]
-ghcProgramFlags = ["-pgm", "-opt"]
-
--- | The options that a DAR rebuild replays.
-replayedOptions :: [T.Text]
-replayedOptions =
-    [ "--target"
-    , "--package"
-    , "--explicit-serializable"
-    , "--force-utility-package"
-    , "--package-name"
-    , "--enable-interfaces"
-    , "--typecheck-upgrades"
-    , "--ghc-option"
-    , "-W"
-    ]
-
--- | The options that a DAR rebuild ignores. @--jobs@ is here for the value 1,
--- which is what a rebuild runs at; 'refusedOptions' refuses every other job count.
-ignoredOptions :: [T.Text]
-ignoredOptions =
-    [ "--jobs"
-    , "--incremental"
--- @damlc verify@ and @damlc unpack-dar@ work on one DAR at a time.
--- To check a multi-package project, run verify on each of its DARs.
-    , "--enable-multi-package"
-    , "--output"
-    , "-o"
-    ]

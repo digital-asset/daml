@@ -24,13 +24,10 @@ import DA.Daml.Compiler.DarFormat
     ( BuildOption
     , ComponentsRefused
     , DependencyRefused
-    , OptionRefused
     , damlcVersionOf
     , dependenciesInsidePackage
     , interpolationDisabled
     , outputsOutsidePackage
-    , refusedOptions
-    , renderOptionRefused
     )
 import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
 import DA.Daml.Options.Types (pkgNameVersion)
@@ -82,8 +79,6 @@ data UnpackedDar = UnpackedDar
       -- leaving the tree worth writing.
     , unpackedOutputsOutsidePackage :: [BuildOption]
       -- ^ The @build-options:@ that write a DAR outside the package.
-    , unpackedRefusedOptions :: [OptionRefused]
-      -- ^ The @build-options:@ a reader refuses.
     , unpackedMainPackageId :: LF.PackageId
       -- ^ The id of the package the DAR claims to hold.
     , unpackedMissingModules :: [Ghc.ModuleName]
@@ -107,8 +102,6 @@ data UnpackError
     | ModulesWithoutSource [Ghc.ModuleName]
     | UpgradesNamesPath FilePath
       -- ^ An @upgrades:@ that names a DAR, while damlc records the predecessor's package id, which needs no file.
-    | BuildOptionNotReplayed OptionRefused
-      -- ^ A @build-options:@ entry a rebuild leaves out, so the rebuild is not the build the DAR describes.
     | ArchiveEntryEscapes FilePath
     | ArchiveEntriesCollide FilePath
       -- ^ The path two entries are written to, where the file a build reads is not the file that was checked.
@@ -146,7 +139,6 @@ instance Pretty UnpackError where
         UpgradesNamesPath path ->
             "upgrades: names the predecessor DAR " <> show path
                 <> ", but damlc records the predecessor package id"
-        BuildOptionNotReplayed refused -> renderOptionRefused refused
         ArchiveEntryEscapes path ->
             "the DAR holds the entry " <> show path
                 <> ", which resolves outside the output directory"
@@ -254,7 +246,6 @@ unpackDar darPath outputDir = runExceptT $ do
         , unpackedDamlcVersion = damlcVersion
         , unpackedNotReproducible = notReproducible
         , unpackedOutputsOutsidePackage = outputsOutsidePackage (map T.pack (pBuildOptions fields))
-        , unpackedRefusedOptions = refusedOptions (map T.pack (pBuildOptions fields))
         , unpackedMainPackageId = mainPackageId
         , unpackedMissingModules = missing
         }

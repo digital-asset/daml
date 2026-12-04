@@ -463,56 +463,6 @@ tests damlc =
             expectNotVerifiable damlc climbing dir (ExitFailure 3)
                 "a rebuild would read a file that the DAR does not carry"
 
-      , testCase "a build option naming the preprocessor is not verifiable" $ withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let preprocessed = dir </> "preprocessed.dar"
-            withEmbeddedDamlYaml dar preprocessed $ embeddedDamlYamlFor "plain"
-                [damlcComponentEntry]
-                ["build-options:", "- --cpp", "- ./pp.sh"]
-            expectNotVerifiable damlc preprocessed dir (ExitFailure 3)
-                "names a program that the build runs instead of the compiler"
-
-      , testCase "a ghc-option naming the preprocessor is not verifiable" $ withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let preprocessed = dir </> "preprocessed.dar"
-            withEmbeddedDamlYaml dar preprocessed $ embeddedDamlYamlFor "plain"
-                [damlcComponentEntry]
-                ["build-options:", "- --ghc-option", "- -pgmP./pp.sh"]
-            expectNotVerifiable damlc preprocessed dir (ExitFailure 3)
-                "names a program that the build runs instead of the compiler"
-
-      , testCase "a ghc-option naming the preprocessor in one element is not verifiable" $
-          withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let preprocessed = dir </> "preprocessed.dar"
-            withEmbeddedDamlYaml dar preprocessed $ embeddedDamlYamlFor "plain"
-                [damlcComponentEntry]
-                ["build-options: ['--ghc-option=-pgmP./pp.sh']"]
-            expectNotVerifiable damlc preprocessed dir (ExitFailure 3)
-                "names a program that the build runs instead of the compiler"
-
-      , testCase "a ghc-option reading outside the package is not verifiable" $
-          withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let climbing = dir </> "climbing.dar"
-            withEmbeddedDamlYaml dar climbing $ embeddedDamlYamlFor "plain"
-                [damlcComponentEntry]
-                ["build-options: ['--ghc-option=-i../shared']"]
-            expectNotVerifiable damlc climbing dir (ExitFailure 3)
-                "makes the build read a file outside of the package"
-
-      , testCase "an option whose effect this damlc does not know is not verifiable" $
-          withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let unknown = dir </> "unknown-option.dar"
-            withEmbeddedDamlYaml dar unknown $ embeddedDamlYamlFor "plain"
-                [damlcComponentEntry]
-                ["build-options: ['--no-such-option=1']"]
-            -- A later damlc may replay this option, so the refusal is this
-            -- damlc's own limit rather than the DAR's problem.
-            expectNotVerifiable damlc unknown dir (ExitFailure 6)
-                "its effect on the package id is not known"
-
       , testCase "verify keeps a Daml package that the work directory holds" $
           withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
@@ -540,30 +490,16 @@ tests damlc =
             staleLeft <- doesFileExist stale
             assertBool "verify kept a file of its own earlier run" (not staleLeft)
 
-      , testCase "the refusal of the DAR decides over the one of this damlc" $
-          withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let both = dir </> "both-refusals.dar"
-            withEmbeddedDamlYaml dar both $ embeddedDamlYamlFor "plain"
-                [damlcComponentEntry]
-                ["build-options: ['--include=daml', '--jobs=4']"]
-            -- --include comes first and is only unknown to this damlc, so
-            -- without the sort the exit code would be 6 and would depend on
-            -- the order of the list.
-            expectNotVerifiable damlc both dir (ExitFailure 3)
-                "records a build at more than one job"
-
-      , testCase "a recorded build at more than one job is not verifiable" $
+      , testCase "a recorded build at more than one job fails the rebuild" $
           withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             let parallel = dir </> "parallel.dar"
             withEmbeddedDamlYaml dar parallel $ embeddedDamlYamlFor "plain"
                 [damlcComponentEntry]
                 ["build-options: ['--jobs=4']"]
-            -- No later damlc reproduces the package id of a parallel build,
-            -- so this is the DAR's own problem rather than this damlc's.
-            expectNotVerifiable damlc parallel dir (ExitFailure 3)
-                "records a build at more than one job"
+            -- A build at four jobs compiles, and only --safe stops it, so
+            -- this case claims that the rebuild of verify passes --safe.
+            expectBuildRefusedBySafe damlc parallel dir "--jobs 4"
 
       , testCase "verify keeps the work directory it is given" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
@@ -715,6 +651,25 @@ expectNotVerifiable damlc dar dir expected reason = do
     let unpacked = dir </> "unpacked"
     unpackOut <- unpackDarOrFail damlc dar unpacked
     assertInfixOf reason unpackOut
+    assertFileExists (unpacked </> "daml.yaml")
+    assertFileExists (unpacked </> "daml" </> "Main.daml")
+
+-- | The claim every case makes whose DAR carries a build option that @--safe@
+-- refuses: unpack-dar writes the tree, and the rebuild of verify stops in the
+-- check of @--safe@ before it compiles, which verify reports as a build that
+-- failed.
+expectBuildRefusedBySafe :: FilePath -> FilePath -> FilePath -> String -> IO ()
+expectBuildRefusedBySafe damlc dar dir option = do
+    let work = dir </> "work"
+    out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 2)
+    assertInfixOf "build failed" out
+    assertInfixOf "not permitted for dar verification" out
+    assertInfixOf option out
+    rebuilt <- doesFileExist (work </> "rebuilt.dar")
+    assertBool "verify wrote a DAR for the build that --safe refused" (not rebuilt)
+    let unpacked = dir </> "unpacked"
+    unpackOut <- unpackDarOrFail damlc dar unpacked
+    assertInfixOf unpacked unpackOut
     assertFileExists (unpacked </> "daml.yaml")
     assertFileExists (unpacked </> "daml" </> "Main.daml")
 

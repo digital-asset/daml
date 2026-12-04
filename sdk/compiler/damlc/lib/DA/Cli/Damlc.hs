@@ -103,7 +103,7 @@ import DA.Daml.Desugar (desugar)
 import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
-import DA.Daml.Compiler.DarFormat (BuildOption (..), renderOptionRefused)
+import DA.Daml.Compiler.DarFormat (BuildOption (..))
 import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), unpackDar)
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
@@ -1563,15 +1563,6 @@ execUnpackDar inFile outputDir =
             <> [ "  " <> T.unpack (optionName option) <> maybe "" ((" " <>) . T.unpack) (optionValue option) <> "."
                | option <- unpackedOutputsOutsidePackage
                ]
-        -- The options stay in the written daml.yaml, because taking one out changes the build that file describes.
-        unless (null unpackedRefusedOptions) $
-          hPutStrLn stderr $ intercalate "\n" $
-            [ "damlc build in that directory does not build the package the DAR holds"
-                <> " while these build options stay in its daml.yaml:"
-            ]
-            <> [ "  " <> renderOptionRefused refused <> "."
-               | refused <- unpackedRefusedOptions
-               ]
 
 execVerify
   :: ComponentVersion.Class.ComponentVersioned
@@ -1608,8 +1599,21 @@ rebuildUnpackedDar (InstallRecordedDamlc install) unpackedDir outputDar = do
     -- Multi-package support is on by default and searches upward from the
     -- package for a multi-package.yaml, so one above the work directory would
     -- add packages that the DAR does not carry to the rebuild.
+    --
+    -- --safe refuses a build option of the embedded daml.yaml that names a
+    -- program for the build to run, reads a file the DAR does not carry, or
+    -- makes the package id depend on how the build ran. Without it such a
+    -- build runs and the package ids it compares say nothing about the DAR.
     buildArgs =
-      ["build", "--jobs", "1", "--enable-multi-package", "no", "--output", outputDar]
+      [ "build"
+      , "--safe"
+      , "--jobs"
+      , "1"
+      , "--enable-multi-package"
+      , "no"
+      , "--output"
+      , outputDar
+      ]
 
 -- | Whether `damlc verify` installs the damlc the DAR records.
 newtype InstallRecordedDamlc = InstallRecordedDamlc Bool
