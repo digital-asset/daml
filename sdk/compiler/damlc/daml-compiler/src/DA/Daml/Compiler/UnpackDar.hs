@@ -21,7 +21,8 @@ import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (DalfManifest (..), readDalfManifest)
 import DA.Daml.Compiler.DarFormat
-    ( BuildOption
+    ( AllowSnapshotDamlc
+    , BuildOption
     , ComponentsRefused
     , DependencyRefused
     , damlcVersionOf
@@ -158,8 +159,9 @@ instance Pretty UnpackError where
         ArchiveUnreadable message -> message
 
 -- | Unpack @darPath@ into @outputDir@, which must be empty or absent, or a rebuild there could use source the DAR never carried.
-unpackDar :: FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
-unpackDar darPath outputDir = runExceptT $ do
+unpackDar
+    :: AllowSnapshotDamlc -> FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
+unpackDar allowSnapshot darPath outputDir = runExceptT $ do
     -- An empty or absent directory, or a rebuild could use source the DAR never carried.
     usable <- liftIO $ outputDirectoryUsable outputDir
     unless usable $ throwE (OutputDirectoryNotEmpty outputDir)
@@ -186,7 +188,7 @@ unpackDar darPath outputDir = runExceptT $ do
     fields <- liftEither EmbeddedDamlYamlUnparseable (parsePackageConfig config)
     damlcVersion <-
         liftEither ComponentsNotFromDamlc
-            =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf config)
+            =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf allowSnapshot config)
     whenJust (componentFilePath (map Zip.eRelativePath (Zip.zEntries archive))) $
         throwE . ComponentFileInArchive
     disabled <- liftEither EmbeddedDamlYamlUnparseable (interpolationDisabled config)

@@ -3,7 +3,9 @@
 
 -- | The rules that a @daml.yaml@ reader checks
 module DA.Daml.Compiler.DarFormat
-    ( ComponentsRefused (..)
+    ( AllowSnapshotDamlc (..)
+    , allowSnapshotDamlcFlag
+    , ComponentsRefused (..)
     , damlcVersionOf
     , DependencyRefused (..)
     , dependenciesInsidePackage
@@ -13,10 +15,12 @@ module DA.Daml.Compiler.DarFormat
     , interpolationDisabled
     ) where
 
+import qualified Control.Lens as L
 import qualified Data.Aeson as A
 import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KeyMap
 import Data.Maybe (fromMaybe)
+import qualified Data.SemVer as V
 import qualified Data.Text as T
 import DA.Daml.Package.Config
     ( DependencySpec (..)
@@ -26,8 +30,19 @@ import DA.Daml.Package.Config
     )
 import DA.Pretty (Pretty (..), braces, fcommasep, shown, string)
 import DA.Daml.Project.Config (PackageConfig, queryPackageConfig)
-import DA.Daml.Project.Types (ConfigError, parseComponentVersion)
+import DA.Daml.Project.Types (ConfigError, parseComponentVersion, unwrapComponentVersion)
 import System.FilePath (isAbsolute, splitDirectories)
+
+-- | Whether a reader of a DAR accepts a damlc version that is not a release
+-- version. A DAR that a snapshot of damlc builds records that snapshot
+-- version, and a verification of the snapshot before its release reads such
+-- a DAR.
+newtype AllowSnapshotDamlc = AllowSnapshotDamlc Bool
+
+-- | The command line flag that sets 'AllowSnapshotDamlc'. The refusal names
+-- it, so the parser and the message read it from here.
+allowSnapshotDamlcFlag :: String
+allowSnapshotDamlcFlag = "allow-snapshot-damlc"
 
 data ComponentsRefused
     = InvalidComponentsShape [A.Value]
@@ -37,6 +52,9 @@ data ComponentsRefused
       -- ^ The entry: an @oci:\/\/@ reference or a mapping with a @path@.
     | ComponentVersionMalformed T.Text
       -- ^ The version of the damlc entry, which is not a version number.
+    | ComponentVersionNotRelease T.Text
+      -- ^ The version of the damlc entry, which carries a prerelease or a
+      -- metadata part and so is not a release version.
     deriving (Eq, Show)
 
 instance Pretty ComponentsRefused where
@@ -53,6 +71,12 @@ instance Pretty ComponentsRefused where
                 -- control characters into the message.
                 <> shown (T.unpack version)
                 <> ", which is not a version number"
+        ComponentVersionNotRelease version ->
+            "the components of the daml.yaml of the DAR name the damlc version "
+                <> shown (T.unpack version)
+                <> ", which is not a release version, and --"
+                <> string allowSnapshotDamlcFlag
+                <> " accepts one"
       where
         prettyEntries [] = "empty"
         prettyEntries entries = fcommasep (map prettyEntry entries)
@@ -68,21 +92,32 @@ instance Pretty ComponentsRefused where
 
 -- | The damlc version recorded by @components:@ of a @daml.yaml@
 
-damlcVersionOf :: PackageConfig -> Either ConfigError (Either ComponentsRefused T.Text)
-damlcVersionOf config = do
+damlcVersionOf
+    :: AllowSnapshotDamlc -> PackageConfig -> Either ConfigError (Either ComponentsRefused T.Text)
+damlcVersionOf allowSnapshot config = do
     components <- queryPackageConfig ["components"] config
-    pure (damlcVersionOfEntries (fromMaybe [] components))
+    pure (damlcVersionOfEntries allowSnapshot (fromMaybe [] components))
 
-damlcVersionOfEntries :: [A.Value] -> Either ComponentsRefused T.Text
-damlcVersionOfEntries entries
+damlcVersionOfEntries :: AllowSnapshotDamlc -> [A.Value] -> Either ComponentsRefused T.Text
+damlcVersionOfEntries (AllowSnapshotDamlc allowSnapshot) entries
     | entry : _ <- filter namesNonDaComponent entries =
         Left (ComponentNamesProgram entry)
     | [A.String entry] <- entries
     , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
         case parseComponentVersion version of
-            Right _ -> Right version
             Left _ -> Left (ComponentVersionMalformed version)
+            Right parsed
+                | allowSnapshot || isReleaseVersion (unwrapComponentVersion parsed) ->
+                    Right version
+                | otherwise -> Left (ComponentVersionNotRelease version)
     | otherwise = Left (InvalidComponentsShape entries)
+
+-- | Whether a version holds the major, minor and patch numbers alone.
+-- A snapshot version carries release identifiers, as in
+-- @3.6.0-snapshot.20260707.14742.0.v139b01b2@, and names a damlc that was
+-- never released.
+isReleaseVersion :: V.Version -> Bool
+isReleaseVersion version = version == L.set V.release [] (L.set V.metadata [] version)
 
 -- | The only component the embedded daml.yaml can have.
 damlcComponentName :: T.Text

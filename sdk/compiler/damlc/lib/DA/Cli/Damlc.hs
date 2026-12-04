@@ -108,7 +108,7 @@ import DA.Daml.Desugar (desugar)
 import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
-import DA.Daml.Compiler.DarFormat (BuildOption (..))
+import DA.Daml.Compiler.DarFormat (AllowSnapshotDamlc (..), BuildOption (..), allowSnapshotDamlcFlag)
 import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), embeddedDamlYamlBytes, unpackDar)
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
@@ -636,7 +636,7 @@ cmdUnpackDar =
        progDesc "Unpack a DAR into a directory that damlc build rebuilds it from"
     <> fullDesc
   where
-    cmd = execUnpackDar <$> inputDarOpt <*> outputDirArgument
+    cmd = execUnpackDar <$> inputDarOpt <*> outputDirArgument <*> allowSnapshotDamlcOpt
     outputDirArgument = strArgument $
            metavar "OUTPUT-DIR"
         <> help "Directory to unpack into. It must be empty or not exist"
@@ -655,7 +655,11 @@ cmdVerify =
          ])
     <> fullDesc
   where
-    cmd = execVerify <$> inputDarOpt <*> workDirectoryOpt <*> installRecordedDamlcOpt
+    cmd = execVerify
+        <$> inputDarOpt
+        <*> workDirectoryOpt
+        <*> installRecordedDamlcOpt
+        <*> allowSnapshotDamlcOpt
     installRecordedDamlcOpt =
         fmap InstallRecordedDamlc $
         switch $
@@ -670,6 +674,19 @@ cmdVerify =
                    <> unpackedSubdirectory <> " and the rebuilt DAR at " <> rebuiltDarName
                    <> ", both of which a run replaces."
                    <> " Without it a temporary directory is used and removed")
+
+-- | The flag of @unpack-dar@ and @verify@ that accepts a DAR whose recorded
+-- damlc version is not a release version. A DAR that a snapshot of damlc
+-- builds records that snapshot version, and this verifies such a DAR before
+-- the release.
+allowSnapshotDamlcOpt :: Parser AllowSnapshotDamlc
+allowSnapshotDamlcOpt =
+    fmap AllowSnapshotDamlc $
+    switch $
+       long allowSnapshotDamlcFlag
+    <> help ("Accept a DAR whose components: record a damlc version that is not a"
+               <> " release version, such as a snapshot. Without this such a DAR is"
+               <> " refused, because the version does not name a released damlc")
 
 cmdDocTest :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CliOptions -> Mod CommandFields Command
 cmdDocTest numProcessors cliOptions =
@@ -1538,11 +1555,11 @@ execValidateDar inFile =
       n <- validateDar inFile -- errors if validation fails
       putStrLn $ "DAR is valid; contains " <> show n <> " packages."
 
-execUnpackDar :: FilePath -> FilePath -> Command
-execUnpackDar inFile outputDir =
+execUnpackDar :: FilePath -> FilePath -> AllowSnapshotDamlc -> Command
+execUnpackDar inFile outputDir allowSnapshot =
   Command UnpackDar Nothing effect
   where
-    effect = unpackDar inFile outputDir >>= \case
+    effect = unpackDar allowSnapshot inFile outputDir >>= \case
       Left reason -> do
         hPutStrLn stderr $ "damlc unpack-dar: " <> inFile <> ": " <> DA.Pretty.renderPretty reason
         exitWith (ExitFailure 1)
@@ -1579,11 +1596,11 @@ execUnpackDar inFile outputDir =
 
 execVerify
   :: ComponentVersion.Class.ComponentVersioned
-  => FilePath -> Maybe FilePath -> InstallRecordedDamlc -> Command
-execVerify inFile workDirectory install =
+  => FilePath -> Maybe FilePath -> InstallRecordedDamlc -> AllowSnapshotDamlc -> Command
+execVerify inFile workDirectory install allowSnapshot =
   Command Verify Nothing effect
   where
-    unpack = unpackThroughDpm install
+    unpack = unpackThroughDpm install allowSnapshot
     effect = tryAny (verifyDar unpack rebuildUnpackedDar workDirectory inFile) >>= \case
       -- Reading the DAR, writing the work directory and reading the rebuilt
       -- DAR all throw, and an exception that reaches main exits 1, which is
@@ -1602,8 +1619,9 @@ execVerify inFile workDirectory install =
 -- project of the directory it runs in, and no tree exists yet, so the
 -- daml.yaml the DAR carries is written into a directory of its own and dpm
 -- runs there.
-unpackThroughDpm :: InstallRecordedDamlc -> FilePath -> FilePath -> IO (Either String ())
-unpackThroughDpm (InstallRecordedDamlc install) darPath outputDir = do
+unpackThroughDpm
+  :: InstallRecordedDamlc -> AllowSnapshotDamlc -> FilePath -> FilePath -> IO (Either String ())
+unpackThroughDpm (InstallRecordedDamlc install) (AllowSnapshotDamlc allowSnapshot) darPath outputDir = do
   embedded <- embeddedDamlYamlBytes darPath
   case embedded of
     Left reason -> pure (Left (DA.Pretty.renderPretty reason))
@@ -1620,7 +1638,11 @@ unpackThroughDpm (InstallRecordedDamlc install) darPath outputDir = do
         Left err ->
           throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
         Right () -> do
-          unpacked <- runDpm compilerDir ["unpack-dar", darPath, outputDir]
+          -- The child damlc reads the DAR, so the flag that relaxes what it
+          -- accepts has to reach it.
+          unpacked <- runDpm compilerDir $
+            ["unpack-dar", darPath, outputDir]
+              <> ["--" <> allowSnapshotDamlcFlag | allowSnapshot]
           case unpacked of
             Left err -> pure (Left err)
             -- unpack-dar reports what a build in the tree does, which it does

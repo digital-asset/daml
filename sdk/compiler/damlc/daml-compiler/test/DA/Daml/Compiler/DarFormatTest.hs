@@ -46,9 +46,23 @@ damlcVersionTests = testGroup "damlcVersionOf"
             >>= (@?= Left (InvalidComponentsShape [A.String "damlc:3.5.2", A.String "damlc:3.5.3"]))
     , testCase "a snapshot version" $
         damlcVersionIn ["components:", "- damlc:3.6.0-snapshot.20260707.14742.0.v139b01b2"]
+            >>= (@?= Left (ComponentVersionNotRelease "3.6.0-snapshot.20260707.14742.0.v139b01b2"))
+    , testCase "a snapshot version with snapshots allowed" $
+        damlcVersionAllowingSnapshotIn
+            ["components:", "- damlc:3.6.0-snapshot.20260707.14742.0.v139b01b2"]
             >>= (@?= Right "3.6.0-snapshot.20260707.14742.0.v139b01b2")
     , testCase "a prerelease version, whose suffix holds a dash" $
-        damlcVersionIn ["components:", "- damlc:3.7.0-rc-1"] >>= (@?= Right "3.7.0-rc-1")
+        damlcVersionIn ["components:", "- damlc:3.7.0-rc-1"]
+            >>= (@?= Left (ComponentVersionNotRelease "3.7.0-rc-1"))
+    , testCase "a prerelease version with snapshots allowed" $
+        damlcVersionAllowingSnapshotIn ["components:", "- damlc:3.7.0-rc-1"]
+            >>= (@?= Right "3.7.0-rc-1")
+    , testCase "a version with build metadata" $
+        damlcVersionIn ["components:", "- damlc:3.7.3+v139b01b2"]
+            >>= (@?= Left (ComponentVersionNotRelease "3.7.3+v139b01b2"))
+    , testCase "a version with build metadata with snapshots allowed" $
+        damlcVersionAllowingSnapshotIn ["components:", "- damlc:3.7.3+v139b01b2"]
+            >>= (@?= Right "3.7.3+v139b01b2")
     , testCase "a version of four numbers, which is an assembly version" $
         damlcVersionIn ["components:", "- damlc:3.7.0.20260909.14806.0"]
             >>= (@?= Left (ComponentVersionMalformed "3.7.0.20260909.14806.0"))
@@ -72,7 +86,14 @@ damlcVersionTests = testGroup "damlcVersionOf"
 -- | 'damlcVersionOf' over the lines of a @daml.yaml@, which both the config
 -- reader and the check have to accept.
 damlcVersionIn :: [String] -> IO (Either ComponentsRefused T.Text)
-damlcVersionIn damlYamlLines = do
+damlcVersionIn = damlcVersionWith (AllowSnapshotDamlc False)
+
+-- | 'damlcVersionIn' with --allow-snapshot-damlc set.
+damlcVersionAllowingSnapshotIn :: [String] -> IO (Either ComponentsRefused T.Text)
+damlcVersionAllowingSnapshotIn = damlcVersionWith (AllowSnapshotDamlc True)
+
+damlcVersionWith :: AllowSnapshotDamlc -> [String] -> IO (Either ComponentsRefused T.Text)
+damlcVersionWith allowSnapshot damlYamlLines = do
     config <- either (assertFailure . displayException) pure $
         readPackageConfigPure (T.pack (unlines damlYamlLines))
-    either (assertFailure . displayException) pure (damlcVersionOf config)
+    either (assertFailure . displayException) pure (damlcVersionOf allowSnapshot config)

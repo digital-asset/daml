@@ -379,7 +379,9 @@ tests damlc =
       , testCase "a DAR that records a damlc dpm cannot resolve fails the rebuild" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             embedded <- embeddedDamlYamlOf dar
-            let otherCompiler = componentVersionString <> "-not-this-compiler"
+            -- A release version, which the unpack accepts, so that the
+            -- rebuild is the step that fails. No damlc 99.99.99 was released.
+            let otherCompiler = "99.99.99"
                 rewritten =
                     [ if "- damlc:" `isPrefixOf` line
                         then "- damlc:" <> otherCompiler
@@ -431,6 +433,23 @@ tests damlc =
                 embeddedDamlYamlFor "plain" ["- notdamlc:1.0.0"] []
             expectRefusedBeforeUnpacking damlc renamed dir
                 "damlc writes a single damlc entry"
+
+      , testCase "a components entry naming a snapshot version is refused" $
+          withTempDir $ \dir -> do
+            dar <- buildPlainDar damlc dir "plain"
+            let snapshotVersion = "3.6.0-snapshot.20260707.14742.0.v139b01b2"
+                recorded = dir </> "snapshot.dar"
+            withEmbeddedDamlYaml dar recorded $
+                embeddedDamlYamlFor "plain" ["- damlc:" <> snapshotVersion] []
+            -- A snapshot version does not name a released damlc, so the DAR
+            -- is refused without --allow-snapshot-damlc.
+            expectRefusedBeforeUnpacking damlc recorded dir snapshotVersion
+            -- With the flag the version is accepted, and the unpack writes
+            -- the tree it writes for any other DAR.
+            let unpacked = dir </> "allowed"
+            void $ unpackDarOrFailWith damlc ["--allow-snapshot-damlc"] recorded unpacked
+            assertFileExists (unpacked </> "daml.yaml")
+            assertFileExists (unpacked </> "daml" </> "Main.daml")
 
       , testCase "a component.yaml in the archive is refused" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
@@ -573,8 +592,12 @@ buildPlainDar damlc dir name = do
 
 -- | Run @damlc unpack-dar@, and hand back what it said.
 unpackDarOrFail :: FilePath -> FilePath -> FilePath -> IO String
-unpackDarOrFail damlc dar outputDir = do
-    (exit, out, err) <- readProcessWithExitCode damlc ["unpack-dar", dar, outputDir] ""
+unpackDarOrFail damlc = unpackDarOrFailWith damlc []
+
+unpackDarOrFailWith :: FilePath -> [String] -> FilePath -> FilePath -> IO String
+unpackDarOrFailWith damlc extraArgs dar outputDir = do
+    (exit, out, err) <- readProcessWithExitCode damlc
+        (["unpack-dar", dar, outputDir] <> extraArgs) ""
     unless (exit == ExitSuccess) $
         assertFailure $ "damlc unpack-dar failed:\n" <> out <> err
     pure (out <> err)
