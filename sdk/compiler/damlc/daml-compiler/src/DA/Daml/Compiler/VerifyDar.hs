@@ -23,10 +23,8 @@ import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
 import DA.Daml.Compiler.DarFormat (OptionReason (..), refusedReason)
 import DA.Daml.Compiler.UnpackDar
-import DA.Daml.Project.Types (versionToString)
 import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified "zip-archive" Codec.Archive.Zip as Zip
-import ComponentVersion.Class (ComponentVersioned, getComponentVersion)
 import qualified Data.ByteString.Lazy as BSL
 import Data.List (sortOn)
 import qualified Data.Text as T
@@ -44,8 +42,6 @@ data VerifyResult
       -- ^ The rebuild did not compile, with the tail of its output.
     | NotVerifiable UnpackError
       -- ^ Nothing the operator can do: the DAR does not describe its own build.
-    | WrongCompiler T.Text T.Text
-      -- ^ The version the DAR records, then the version of this damlc.
 
 verifyExitCode :: VerifyResult -> ExitCode
 verifyExitCode = \case
@@ -53,7 +49,6 @@ verifyExitCode = \case
     Mismatch {} -> ExitFailure 1
     BuildFailed {} -> ExitFailure 2
     NotVerifiable reason -> refusalExitCode reason
-    WrongCompiler {} -> ExitFailure 4
 
 -- | The exit code of a @verify@ that compared nothing, because the DAR, the
 -- work directory or the rebuilt DAR could not be read or written. Exit 1 says
@@ -88,9 +83,6 @@ instance Pretty VerifyResult where
                 <> ", the rebuild produced " <> T.unpack (LF.unPackageId rebuilt)
         BuildFailed _ -> "build failed: the unpacked DAR did not compile"
         NotVerifiable reason -> "not verifiable: " <> renderPretty reason
-        WrongCompiler recorded ours ->
-            "wrong compiler: the DAR was built with damlc " <> T.unpack recorded
-                <> ", this is damlc " <> T.unpack ours
 
 -- | What to print after the verdict, for the outcomes that carry more.
 verifyDetail :: VerifyResult -> Maybe String
@@ -130,9 +122,7 @@ workDirectoryMarker = ".damlc-verify"
 -- is kept, which is what an operator who wants to read the unpacked tree or
 -- the rebuilt DAR passes. Without one the work happens in a temporary
 -- directory that is removed before this returns.
-verifyDar
-    :: ComponentVersioned
-    => Unpack -> Rebuild -> Maybe FilePath -> FilePath -> IO VerifyResult
+verifyDar :: Unpack -> Rebuild -> Maybe FilePath -> FilePath -> IO VerifyResult
 verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
     -- Every verdict but the last is a refusal, so each check throws the
     -- verdict it reaches and the rest of the run is the happy path.
@@ -141,9 +131,6 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
             rebuiltDar = workDir </> rebuiltDarName
         unpacked <-
             withRefusal NotVerifiable =<< liftIO (unpack darPath unpackedDir)
-        -- The wrong compiler comes first of the refusals, because it is the
-        -- only one the operator can act on.
-        forM_ (compilerCheck unpacked) throwE
         forM_ (notVerifiableReason unpacked) (throwE . NotVerifiable)
         withRefusal BuildFailed =<< liftIO (rebuild unpackedDir rebuiltDar)
         rebuiltId <-
@@ -183,17 +170,6 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
         , "Each run replaces both. Remove the directory to reclaim the space."
         ]
 
--- | damlc does not restrict unknown @daml.yaml@ fields, so it ignores the
--- embedded @components:@ list and rebuilds on whichever damlc the operator
--- invoked. The package id changes with the compiler, so a rebuild by another
--- damlc says nothing about the contents of the DAR.
-compilerCheck :: ComponentVersioned => UnpackedDar -> Maybe VerifyResult
-compilerCheck unpacked
-    | recorded == compilerVersion = Nothing
-    | otherwise = Just (WrongCompiler recorded compilerVersion)
-  where
-    recorded = unpackedDamlcVersion unpacked
-
 -- | What a rebuild cannot repair, and nor can the operator.
 notVerifiableReason :: UnpackedDar -> Maybe UnpackError
 notVerifiableReason unpacked
@@ -210,12 +186,6 @@ notVerifiableReason unpacked
     | otherwise = Nothing
   where
     unknownToThisDamlc refused = refusedReason refused == OptionNotReplayed
-
--- | The version an embedded @components: damlc:@ entry names for this binary
--- to be the compiler that built the DAR. It is the version of this component,
--- which no environment variable reaches, and the writer records the same one.
-compilerVersion :: ComponentVersioned => T.Text
-compilerVersion = T.pack (versionToString getComponentVersion)
 
 mainPackageIdOf :: FilePath -> IO (Either String LF.PackageId)
 mainPackageIdOf darPath = do

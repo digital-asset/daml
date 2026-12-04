@@ -1787,7 +1787,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             out <- expectVerify damlc broken (ExitFailure 2)
             assertInfixOf "build failed" out
 
-      , testCase "a DAR built by another damlc reports the wrong compiler" $ withTempDir $ \dir -> do
+      , testCase "a DAR that records a damlc dpm cannot resolve fails the rebuild" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             embedded <- embeddedDamlYamlOf dar
             let otherCompiler = componentVersionString <> "-not-this-compiler"
@@ -1800,12 +1800,10 @@ tests Tools{damlc} = testGroup "Packaging" $
                 relabelled = dir </> "relabelled.dar"
             assertInfixOf otherCompiler (unlines rewritten)
             withEmbeddedDamlYaml dar relabelled rewritten
-            -- damlc does not restrict unknown daml.yaml fields, so a rebuild
-            -- would silently run on this compiler and produce a different id
-            -- for a reason that has nothing to do with the contents.
-            out <- expectVerify damlc relabelled (ExitFailure 4)
-            assertInfixOf "wrong compiler" out
-            assertInfixOf otherCompiler out
+            -- The rebuild asks dpm for the damlc the daml.yaml names, and no
+            -- component carries this version, so the build does not start.
+            -- What it says comes from dpm, so only the code is claimed here.
+            void $ expectVerify damlc relabelled (ExitFailure 2)
 
       , testCase "unpack-dar refuses an output directory that is not empty" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"

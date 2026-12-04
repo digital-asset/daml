@@ -640,7 +640,6 @@ cmdVerify =
          , "1 it produced another one,"
          , "2 the unpacked DAR did not compile,"
          , "3 the DAR does not describe a rebuild,"
-         , "4 the DAR records another damlc,"
          , "5 verify could not run,"
          , "6 the DAR records a build this damlc does not replay."
          ])
