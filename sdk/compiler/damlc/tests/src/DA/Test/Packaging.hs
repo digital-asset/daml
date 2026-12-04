@@ -1674,8 +1674,8 @@ unpackForRebuild dar unpackDir = do
     packageDir <- packageDirectoryOf archive
     let rebuildDir = unpackDir </> packageDir
     source <- sourceDirectoryOf (rebuildDir </> "daml.yaml")
-    shipped <- shippedDamlFiles rebuildDir
-    forM_ shipped $ \relative -> do
+    damlSources <- damlSourceFiles rebuildDir
+    forM_ damlSources $ \relative -> do
         let origin = rebuildDir </> relative
             destination = rebuildDir </> source </> relative
         unless (normalise destination == normalise origin) $ do
@@ -1703,8 +1703,8 @@ sourceDirectoryOf damlYaml = do
 
 -- | The .daml files a DAR ships under its package directory, each relative to
 -- that directory.
-shippedDamlFiles :: FilePath -> IO [FilePath]
-shippedDamlFiles packageDir = do
+damlSourceFiles :: FilePath -> IO [FilePath]
+damlSourceFiles packageDir = do
     files <- listFilesRecursive packageDir
     pure [makeRelative packageDir file | file <- files, takeExtension file == ".daml"]
 
