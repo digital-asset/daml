@@ -73,6 +73,7 @@ import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
 import DA.Cli.Damlc.Packaging (setupPackageDb, setupPackageDbFromPackageConfig, mbErr)
+import DA.Cli.Damlc.SafeBuild (SafeBuild (..), checkSafeBuildOptions, safeBuildOpt)
 import DA.Cli.Damlc.Test (CoveragePaths(..),
                           LoadCoverageOnly(..),
                           RunAllOption(..),
@@ -569,9 +570,13 @@ cmdBuild numProcessors buildOptions =
     info (helper <*> cmd) $
     progDesc "Initialize, build and package the Daml package" <> fullDesc
   where
+    -- safeBuildOpt sits here and not in parseCmdBuildArguments, because
+    -- parseCmdBuildArguments also parses the build-options of a daml.yaml and
+    -- --safe is a flag of the command line only.
     cmd = do
       buildArgs <- parseCmdBuildArguments "daml build" numProcessors
-      pure $ execBuild buildOptions buildArgs
+      safeBuild <- safeBuildOpt
+      pure $ execBuild safeBuild buildOptions buildArgs
 
 cmdClean :: Mod CommandFields Command
 cmdClean =
@@ -925,12 +930,18 @@ getMultiPackagePath multiPackageLocation searchPath =
 
 execBuild
   :: ComponentVersion.Class.ComponentVersioned
-  => OrParserFailure CmdBuildArguments
+  => SafeBuild
+  -> OrParserFailure CmdBuildArguments
   -> CmdBuildArguments
   -> Command
-execBuild parsedBuildOptions buildArgs =
+execBuild safeBuild parsedBuildOptions buildArgs =
   Command Build (Just packageOpts) $ do
     buildOptions <- handleBuildOptionsParserFailure parsedBuildOptions
+    -- buildOptions are the build-options of the daml.yaml, so the check runs
+    -- before the merge with buildArgs. damlc verify passes --jobs, --output
+    -- and --enable-multi-package of its own on the command line, and those
+    -- stay allowed.
+    when (getSafeBuild safeBuild) $ checkSafeBuildOptions (cbCliOptions buildOptions)
     let CmdBuildArguments {..} = buildOptions <> buildArgs
     execBuildIO
       packageOpts

@@ -1505,6 +1505,52 @@ tests Tools{damlc} = testGroup "Packaging" $
           withCurrentDirectory outDir $
             callProcessSilent damlc ["build", "--package-root", dir, "-o", "A.dar"]
           assertFileExists $ outDir </> "A.dar"
+
+    , testGroup "build --safe"
+      [ testCase "refuses --cpp" $ withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--cpp=./pp.sh"]
+            err <- buildSafeError projDir
+            assertInfixOf "This package uses flags that are not permitted for dar verification" err
+            assertInfixOf "--cpp ./pp.sh" err
+            -- The build stops before it writes a DAR.
+            assertFileDoesNotExist $ projDir </> ".daml" </> "dist" </> "safe-1.0.0.dar"
+
+      , testCase "refuses a --ghc-option that names a program" $ withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--ghc-option=-pgmP./pp.sh"]
+            err <- buildSafeError projDir
+            assertInfixOf "--ghc-option -pgmP./pp.sh" err
+            assertInfixOf "names a program that the build runs instead of the compiler" err
+
+      , testCase "refuses a --ghc-option that reads outside the package" $ withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--ghc-option=-i/absolute/path"]
+            err <- buildSafeError projDir
+            assertInfixOf "--ghc-option -i/absolute/path" err
+            assertInfixOf "makes the build read a file outside of the package" err
+
+      , testCase "refuses more than one job" $ withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--jobs=2"]
+            err <- buildSafeError projDir
+            assertInfixOf "--jobs 2" err
+            assertInfixOf "the package id of such a build is not reproducible" err
+
+      , testCase "accepts a package without such build-options" $ withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--target=2.1"]
+            withCurrentDirectory projDir $ callProcessSilent damlc ["build", "--safe"]
+            assertFileExists $ projDir </> ".daml" </> "dist" </> "safe-1.0.0.dar"
+
+      , testCase "checks the build-options of the daml.yaml and not the command line" $
+          withTempDir $ \projDir -> do
+            -- damlc verify passes --jobs 1 of its own, so --safe must look at
+            -- the daml.yaml only.
+            writeSafeProject projDir []
+            withCurrentDirectory projDir $ callProcessSilent damlc ["build", "--safe", "--jobs", "1"]
+            writeSafeProject projDir ["--jobs=2"]
+            err <- withCurrentDirectory projDir $ do
+                (exitCode, _, err) <- readProcessWithExitCode damlc ["build", "--safe", "--jobs", "1"] ""
+                assertBool "damlc build --safe was expected to fail" (exitCode /= ExitSuccess)
+                pure err
+            assertInfixOf "--jobs 2" err
+      ]
     ] <>
     [ lfVersionTests damlc
     ]
@@ -1512,6 +1558,30 @@ tests Tools{damlc} = testGroup "Packaging" $
       buildPackage' :: FilePath -> FilePath -> IO ()
       buildPackage' damlc dir = withCurrentDirectory dir $ callProcessSilent damlc ["build"]
       buildPackage = buildPackage' damlc
+
+      -- A package whose daml.yaml carries the given build-options.
+      writeSafeProject :: ComponentVersioned => FilePath -> [String] -> IO ()
+      writeSafeProject projDir buildOptions = do
+          writeFileUTF8 (projDir </> "daml.yaml") $ unlines
+            [ "sdk-version: " <> componentVersionString
+            , "name: safe"
+            , "version: 1.0.0"
+            , "source: ."
+            , "dependencies: [daml-prim, daml-stdlib]"
+            , "build-options: [" <> intercalate ", " buildOptions <> "]"
+            ]
+          writeFileUTF8 (projDir </> "Main.daml") $ unlines
+            [ "module Main where"
+            , "value : Int"
+            , "value = 1"
+            ]
+
+      -- The stderr of a `damlc build --safe` that --safe refuses.
+      buildSafeError :: FilePath -> IO String
+      buildSafeError dir = withCurrentDirectory dir $ do
+          (exitCode, _, err) <- readProcessWithExitCode damlc ["build", "--safe"] ""
+          assertBool "damlc build --safe was expected to fail" (exitCode /= ExitSuccess)
+          pure err
 
       inspectDar dir file = withCurrentDirectory dir $ callProcessForStdout damlc ["inspect-dar", file]
 
