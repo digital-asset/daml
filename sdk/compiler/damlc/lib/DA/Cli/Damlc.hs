@@ -646,7 +646,14 @@ cmdVerify =
          ])
     <> fullDesc
   where
-    cmd = execVerify <$> inputDarOpt <*> workDirectoryOpt
+    cmd = execVerify <$> inputDarOpt <*> workDirectoryOpt <*> installRecordedDamlcOpt
+    installRecordedDamlcOpt =
+        fmap InstallRecordedDamlc $
+        switch $
+           long "install-recorded-damlc"
+        <> help ("Install the damlc the DAR records, with dpm, when the operator does not"
+                   <> " have it. Without this the rebuild runs in the damlc that is already"
+                   <> " installed, and fails when that is not the one the DAR records")
     workDirectoryOpt = optional $ strOptionOnce $
            long "work-directory"
         <> metavar "DIR"
@@ -1556,11 +1563,14 @@ execUnpackDar inFile outputDir =
                | refused <- unpackedRefusedOptions
                ]
 
-execVerify :: ComponentVersion.Class.ComponentVersioned => FilePath -> Maybe FilePath -> Command
-execVerify inFile workDirectory =
+execVerify
+  :: ComponentVersion.Class.ComponentVersioned
+  => FilePath -> Maybe FilePath -> InstallRecordedDamlc -> Command
+execVerify inFile workDirectory install =
   Command Verify Nothing effect
   where
-    effect = tryAny (verifyDar unpackDar rebuildUnpackedDar workDirectory inFile) >>= \case
+    rebuild = rebuildUnpackedDar install
+    effect = tryAny (verifyDar unpackDar rebuild workDirectory inFile) >>= \case
       -- Reading the DAR, writing the work directory and reading the rebuilt
       -- DAR all throw, and an exception that reaches main exits 1, which is
       -- the code of a DAR that does not reproduce its package id.
@@ -1578,9 +1588,9 @@ execVerify inFile workDirectory =
 -- The build runs at one job, because a parallel build permutes unique
 -- allocation and gives a fresh package id per run on a package whose module
 -- structure parallelises.
-rebuildUnpackedDar :: FilePath -> FilePath -> IO (Either String ())
-rebuildUnpackedDar unpackedDir outputDar = do
-  installed <- installPackage unpackedDir
+rebuildUnpackedDar :: InstallRecordedDamlc -> FilePath -> FilePath -> IO (Either String ())
+rebuildUnpackedDar (InstallRecordedDamlc install) unpackedDir outputDar = do
+  installed <- if install then installPackage unpackedDir else pure (Right ())
   case installed of
     Left err -> pure (Left err)
     Right () -> fmap (fmap (const ())) (runDpm unpackedDir buildArgs)
@@ -1590,6 +1600,9 @@ rebuildUnpackedDar unpackedDir outputDar = do
     -- add packages that the DAR does not carry to the rebuild.
     buildArgs =
       ["build", "--jobs", "1", "--enable-multi-package", "no", "--output", outputDar]
+
+-- | Whether `damlc verify` installs the damlc the DAR records.
+newtype InstallRecordedDamlc = InstallRecordedDamlc Bool
 
 -- | Should source files for doc test be imported into the test package (default yes)
 newtype ImportSource = ImportSource Bool
