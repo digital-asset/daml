@@ -49,19 +49,16 @@ jobs:
 
       jdk=rules_java++toolchains+remotejdk17_linux
       jq=jq.bzl++toolchains+jq_toolchains_linux_amd64
-      go_sdk=rules_go++go_sdk+go_default_sdk
 
-      bazelisk fetch --repo=@@$jdk --repo=@@$jq --repo=@@$go_sdk
+      bazelisk fetch --repo=@@$jdk --repo=@@$jq
       external="$(bazelisk info output_base)/external"
 
       "$external/$jdk/bin/java" -version
       "$external/$jq/jq" --version
-      "$external/$go_sdk/bin/go" version
 
       echo "##vso[task.prependpath]$external/$jdk/bin"
       echo "##vso[task.prependpath]$external/$jq"
-      echo "##vso[task.setvariable variable=go_path]$external/$go_sdk/bin/go"
-    displayName: 'Provide Java, jq and Go for Detect'
+    displayName: 'Provide Java and jq for Detect'
   - bash: |
       set -euo pipefail
       cd sdk
@@ -151,29 +148,6 @@ jobs:
       --detect.timeout=1500 \
       $(detect_offline_flags)
     displayName: 'Blackduck Python Scan'
-    env:
-      ${{ if parameters.publishing_enabled }}:
-        BLACKDUCK_HUBDETECT_TOKEN: $(BLACKDUCK_HUBDETECT_TOKEN)
-      ${{ if not(parameters.publishing_enabled) }}:
-        BLACKDUCK_HUBDETECT_TOKEN: offline-placeholder
-  - bash: |
-      set -euo pipefail
-      cd sdk
-
-      bash <(curl -s https://raw.githubusercontent.com/DACH-NY/security-blackduck/$(blackduck_script_sha)/synopsys-detect) \
-      ci-build digital-asset_daml $(Build.SourceBranchName) \
-      --logging.level.com.synopsys.integration=DEBUG \
-      --detect.tools=DETECTOR \
-      --detect.included.detector.types=GIT,GO_MOD,GO_DEP,GO_VNDR,GO_VENDOR,GO_GRADLE \
-      --detect.follow.symbolic.links=false \
-      --detect.go.path=$(go_path) \
-      --detect.excluded.directories=bazel-out,bazel-bin,.bazel-cache,bazel-testlogs,bazel-daml,bazel-s,node_modules,dev-env,result-* \
-      --detect.detector.search.exclusion.paths=bazel-out,bazel-bin,.bazel-cache,bazel-testlogs,bazel-daml,bazel-s,node_modules,dev-env,result-* \
-      --detect.policy.check.fail.on.severities=MAJOR,CRITICAL,BLOCKER \
-      --detect.code.location.name=digital-asset_daml_go \
-      --detect.timeout=1500 \
-      $(detect_offline_flags)
-    displayName: 'Blackduck Go Scan'
     env:
       ${{ if parameters.publishing_enabled }}:
         BLACKDUCK_HUBDETECT_TOKEN: $(BLACKDUCK_HUBDETECT_TOKEN)
