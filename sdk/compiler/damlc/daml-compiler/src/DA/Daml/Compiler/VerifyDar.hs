@@ -1,10 +1,11 @@
 -- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 -- SPDX-License-Identifier: Apache-2.0
 
--- | Rebuild a DAR from the @daml.yaml@ it carries and compare the main
--- package id, over 'unpackDar'.
+-- | Unpack a DAR, rebuild it from the @daml.yaml@ it carries, and compare the
+-- main package id.
 module DA.Daml.Compiler.VerifyDar
     ( VerifyResult (..)
+    , Unpack
     , Rebuild
     , verifyDar
     , unpackedSubdirectory
@@ -105,6 +106,12 @@ verifyDetail = \case
 -- drive a build.
 type Rebuild = FilePath -> FilePath -> IO (Either String ())
 
+-- | How 'verifyDar' unpacks: the DAR and the directory to write the tree into.
+--
+-- The caller supplies it, because the unpack runs in the damlc the DAR
+-- records, and only the CLI layer can run dpm.
+type Unpack = FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
+
 -- | The entries of the work directory of 'verifyDar': the tree the DAR is
 -- unpacked into, and the DAR the rebuild writes. A caller that names a work
 -- directory reads both at these paths once 'verifyDar' returns, and a later
@@ -123,15 +130,17 @@ workDirectoryMarker = ".damlc-verify"
 -- is kept, which is what an operator who wants to read the unpacked tree or
 -- the rebuilt DAR passes. Without one the work happens in a temporary
 -- directory that is removed before this returns.
-verifyDar :: ComponentVersioned => Rebuild -> Maybe FilePath -> FilePath -> IO VerifyResult
-verifyDar rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
+verifyDar
+    :: ComponentVersioned
+    => Unpack -> Rebuild -> Maybe FilePath -> FilePath -> IO VerifyResult
+verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
     -- Every verdict but the last is a refusal, so each check throws the
     -- verdict it reaches and the rest of the run is the happy path.
     outcome $ do
         let unpackedDir = workDir </> unpackedSubdirectory
             rebuiltDar = workDir </> rebuiltDarName
         unpacked <-
-            withRefusal NotVerifiable =<< liftIO (unpackDar darPath unpackedDir)
+            withRefusal NotVerifiable =<< liftIO (unpack darPath unpackedDir)
         -- The wrong compiler comes first of the refusals, because it is the
         -- only one the operator can act on.
         forM_ (compilerCheck unpacked) throwE

@@ -1560,7 +1560,7 @@ execVerify :: ComponentVersion.Class.ComponentVersioned => FilePath -> Maybe Fil
 execVerify inFile workDirectory =
   Command Verify Nothing effect
   where
-    effect = tryAny (verifyDar rebuildUnpackedDar workDirectory inFile) >>= \case
+    effect = tryAny (verifyDar unpackDar rebuildUnpackedDar workDirectory inFile) >>= \case
       -- Reading the DAR, writing the work directory and reading the rebuilt
       -- DAR all throw, and an exception that reaches main exits 1, which is
       -- the code of a DAR that does not reproduce its package id.
