@@ -37,7 +37,7 @@ data VerifyResult
     | Mismatch LF.PackageId LF.PackageId
       -- ^ The id the DAR claims, then the id the rebuild produced.
     | BuildFailed String
-      -- ^ The rebuild did not compile, with the tail of its output.
+      -- ^ The rebuild wrote no DAR, with the tail of its output.
     | NotVerifiable UnpackError
       -- ^ Nothing the operator can do: the DAR does not describe its own build.
 
@@ -49,11 +49,12 @@ verifyExitCode = \case
     NotVerifiable reason -> refusalExitCode reason
 
 -- | The exit code of a @verify@ that compared nothing, because the DAR, the
--- work directory or the rebuilt DAR could not be read or written. Exit 1 says
--- that a DAR does not reproduce its package id, so a failure of this machine
--- does not share it.
+-- work directory or the rebuilt DAR could not be read or written, or because
+-- the damlc the DAR records could not be installed. Exit 1 says that a DAR
+-- does not reproduce its package id, so a failure of this machine does not
+-- share it.
 errorExitCode :: ExitCode
-errorExitCode = ExitFailure 5
+errorExitCode = ExitFailure 4
 
 -- | The exit code of a DAR that this damlc refuses to rebuild, which says
 -- whose problem it is: the DAR itself or the machine. A refusal that names
@@ -74,7 +75,7 @@ instance Pretty VerifyResult where
         Mismatch claimed rebuilt ->
             "mismatch: the DAR holds package id " <> T.unpack (LF.unPackageId claimed)
                 <> ", the rebuild produced " <> T.unpack (LF.unPackageId rebuilt)
-        BuildFailed _ -> "build failed: the unpacked DAR did not compile"
+        BuildFailed _ -> "build failed: the rebuild of the unpacked tree wrote no DAR"
         NotVerifiable reason -> "not verifiable: " <> renderPretty reason
 
 -- | What to print after the verdict, for the outcomes that carry more.

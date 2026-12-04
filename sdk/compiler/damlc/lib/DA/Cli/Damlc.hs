@@ -641,12 +641,11 @@ cmdVerify =
     info (helper <*> cmd) $
        progDesc "Rebuild a DAR from the daml.yaml it carries and compare the package id"
     <> footer (unwords
-         [ "Exit codes: 0 the rebuild reproduced the package id,"
-         , "1 it produced another one,"
-         , "2 the unpacked DAR did not compile,"
-         , "3 the DAR does not describe a rebuild,"
-         , "5 verify could not run,"
-         , "6 the DAR records a build this damlc does not replay."
+         [ "Exit codes: 0 the DAR was verified,"
+         , "1 the source of the DAR did not rebuild to the same package id,"
+         , "2 the source of the DAR failed to build,"
+         , "3 the DAR is missing information that a verification needs,"
+         , "4 verify could not run."
          ])
     <> fullDesc
   where
@@ -1593,7 +1592,11 @@ rebuildUnpackedDar :: InstallRecordedDamlc -> FilePath -> FilePath -> IO (Either
 rebuildUnpackedDar (InstallRecordedDamlc install) unpackedDir outputDar = do
   installed <- if install then installPackage unpackedDir else pure (Right ())
   case installed of
-    Left err -> pure (Left err)
+    -- An install that fails leaves this machine without the compiler the DAR
+    -- records, which says nothing about the DAR, so it exits as a verify that
+    -- could not run rather than as a DAR that did not build.
+    Left err ->
+      throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
     Right () -> fmap (fmap (const ())) (runDpm unpackedDir buildArgs)
   where
     -- Multi-package support is on by default and searches upward from the

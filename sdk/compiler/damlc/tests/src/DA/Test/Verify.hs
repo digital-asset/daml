@@ -471,7 +471,7 @@ tests damlc =
             createDirectoryIfMissing True (mine </> "daml")
             writeFileUTF8 (mine </> "daml.yaml") "name: mine\nversion: 1.0.0\nsource: daml\n"
             writeFileUTF8 (mine </> "daml" </> "Mine.daml") "module Mine where"
-            out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 5)
+            out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 4)
             assertInfixOf "is neither empty nor absent" out
             assertFileExists (mine </> "daml.yaml")
             assertFileExists (mine </> "daml" </> "Mine.daml")
@@ -527,7 +527,7 @@ tests damlc =
             let work = dir </> "work"
             createDirectoryIfMissing True (work </> "unpacked")
             writeFileUTF8 (work </> "unpacked" </> "mine.txt") "mine"
-            out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 5)
+            out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 4)
             assertInfixOf "neither empty nor absent" out
             assertFileExists (work </> "unpacked" </> "mine.txt")
 
@@ -544,7 +544,7 @@ tests damlc =
           withTempDir $ \dir -> do
             let notADar = dir </> "not-an-archive.dar"
             writeFileUTF8 notADar "this is not a zip archive"
-            out <- expectVerify damlc notADar (ExitFailure 5)
+            out <- expectVerify damlc notADar (ExitFailure 4)
             assertInfixOf notADar out
       ]
 
