@@ -303,11 +303,11 @@ resolveEntryUnpackPaths outputDir packageDir archive = do
   where
     resolve entry =
         let name = Zip.eRelativePath entry
-        in case entryDestination outputDir (insidePackage packageDir (withoutTrailingSeparator name)) of
+        in case entryDestination outputDir (insidePackage packageDir (dropTrailingPathSeparator name)) of
                Nothing -> Left (ArchiveEntryEscapes name)
                Just destination
                    -- The write of each file under a directory creates it, and a directory entry has no content.
-                   | isDirectoryEntry name -> Right Nothing
+                   | hasTrailingPathSeparator name -> Right Nothing
                    | otherwise -> Right (Just (destination, entry))
     -- On a case-insensitive file system, daml.yaml and Daml.yaml are one file, so a DAR with both is refused even where they are two.
     collision destinations =
@@ -329,14 +329,17 @@ insidePackage packageDir name = case stripPrefix (separated packageDir) (separat
 separated :: FilePath -> [String]
 separated = splitWhen (\character -> character == '/' || character == '\\')
 
--- | Whether an archive entry names a directory, which the zip format marks with a trailing separator.
-isDirectoryEntry :: FilePath -> Bool
-isDirectoryEntry name = any (`isSuffixOf` name) ["/", "\\"]
+-- | Whether an archive entry name ends with a separator, which is how the zip
+-- format marks a directory entry. An archive may write the Windows separator
+-- or the Linux one.
+hasTrailingPathSeparator :: FilePath -> Bool
+hasTrailingPathSeparator name = any (`isSuffixOf` name) ["/", "\\"]
 
--- | An entry name without its trailing separator, checking both separators because an archive may name its parts with either.
-withoutTrailingSeparator :: FilePath -> FilePath
-withoutTrailingSeparator name
-    | isDirectoryEntry name = take (length name - 1) name
+-- | An archive entry name without its trailing separator, the Windows one or
+-- the Linux one.
+dropTrailingPathSeparator :: FilePath -> FilePath
+dropTrailingPathSeparator name
+    | hasTrailingPathSeparator name = take (length name - 1) name
     | otherwise = name
 
 -- | Where an archive entry is written, or 'Nothing' when its name or resolved path leaves the output directory.
