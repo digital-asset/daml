@@ -709,6 +709,66 @@ da_haskell_test(
     ],
 )
 
+# The DARs both the packaging and the verify tests build.
+da_haskell_library(
+    name = "dar-fixtures",
+    srcs = ["src/DA/Test/DarFixtures.hs"],
+    hackage_deps = [
+        "base",
+        "bytestring",
+        "extra",
+        "filepath",
+        "process",
+        "tasty-hunit",
+        "zip-archive",
+    ],
+    src_strip_prefix = "src",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//compiler/daml-lf-ast",
+        "//compiler/daml-lf-proto",
+        "//compiler/daml-lf-reader",
+        "//component-version/hs:component-version-lib",
+        "//libs-haskell/da-hs-base",
+        "//libs-haskell/test-utils",
+    ],
+)
+
+# Tests for unpack-dar and verify, which rebuild through dpm
+da_haskell_test(
+    name = "verify",
+    timeout = "long",
+    srcs = ["src/DA/Test/Verify.hs"],
+    data = [
+        "//compiler/damlc",
+        "//release:dpm-sdk-release-tarball",
+    ],
+    hackage_deps = [
+        "base",
+        "bytestring",
+        "extra",
+        "filepath",
+        "process",
+        "tasty",
+        "tasty-hunit",
+        "text",
+        "zip-archive",
+    ],
+    main_function = "DA.Test.Verify.main",
+    src_strip_prefix = "src",
+    visibility = ["//visibility:public"],
+    deps = [
+        ":dar-fixtures",
+        "//compiler/daml-lf-ast",
+        "//compiler/daml-lf-reader",
+        "//component-version/hs:component-version-lib",
+        "//libs-haskell/bazel-runfiles",
+        "//libs-haskell/da-hs-base",
+        "//libs-haskell/test-utils",
+        "//sdk-integration-tests:utils",
+    ],
+)
+
 # Tests for packaging
 da_haskell_test(
     name = "packaging",
@@ -737,6 +797,7 @@ da_haskell_test(
     main_function = "DA.Test.Packaging.main",
     src_strip_prefix = "src",
     deps = [
+        ":dar-fixtures",
         "//compiler/daml-lf-ast",
         "//compiler/daml-lf-proto",
         "//compiler/daml-lf-reader",
