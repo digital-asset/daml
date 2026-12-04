@@ -71,7 +71,7 @@ data UnpackedDar = UnpackedDar
     { unpackedRoot :: FilePath
       -- ^ The directory the DAR was unpacked into.
     , unpackedSourceRoot :: FilePath
-      -- ^ The directory the shipped modules were moved to, relative to 'unpackedRoot'. See 'relocationRoot'.
+      -- ^ The directory the .daml sources were moved to, relative to 'unpackedRoot'. See 'relocationRoot'.
     , unpackedDamlcVersion :: T.Text
       -- ^ The @damlc@ version from the embedded @components:@ list.
     , unpackedNotReproducible :: [UnpackError]
@@ -228,7 +228,7 @@ unpackDar darPath outputDir = runExceptT $ do
             createDirectoryIfMissing True (takeDirectory destination)
             BSL.writeFile destination (Zip.fromEntry entry)
 
-        damlSources <- shippedDamlFiles outputDir
+        damlSources <- damlSourceFiles outputDir
         let sourceRoot = relocationRoot source modules
         forM_ damlSources $ \relative -> do
             let destination = outputDir </> sourceRoot </> relative
@@ -280,7 +280,7 @@ componentFilePath :: [FilePath] -> Maybe FilePath
 componentFilePath paths =
     listToMaybe [path | path <- paths, takeFileName path == "component.yaml"]
 
--- | The prefix to prepend to each shipped module path, so that the modules
+-- | The prefix to prepend to each .daml source path, so that the modules
 -- end up where @source@ of the daml.yaml expects them.
 relocationRoot :: FilePath -> [Ghc.ModuleName] -> FilePath
 relocationRoot source modules
@@ -368,8 +368,8 @@ entryDestination outputDir name
     rootSegments = splitDirectories (normalise outputDir)
 
 -- | The @.daml@ files under the DAR's package directory, each relative to it.
-shippedDamlFiles :: FilePath -> IO [FilePath]
-shippedDamlFiles packageDir = do
+damlSourceFiles :: FilePath -> IO [FilePath]
+damlSourceFiles packageDir = do
     exists <- doesDirectoryExist packageDir
     if not exists
         then pure []

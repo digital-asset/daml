@@ -52,10 +52,10 @@ data EmbeddedDamlYaml = EmbeddedDamlYaml
     , edyModulePrefixes :: Map Ghc.UnitId Ghc.ModuleName
       -- ^ Does not change the package id, but a build fails without it.
     , edyBuildOptions :: [T.Text]
-      -- ^ daml.yaml's @build-options:@ verbatim, so that a rebuild replays the
-      -- build. An option naming a path outside the package is recorded too, and
-      -- a reader refuses to replay it rather than stripping it here, so the
-      -- path stays in the DAR.
+      -- ^ daml.yaml's @build-options:@ verbatim, so that a rebuild runs the
+      -- build the package describes. An option naming a path outside the
+      -- package is recorded too, because @damlc build --safe@ refuses it and
+      -- the writer leaving it out would hide what the build was.
     }
 
 -- | The file's JSON shape, given where each carried DALF sits relative to the
