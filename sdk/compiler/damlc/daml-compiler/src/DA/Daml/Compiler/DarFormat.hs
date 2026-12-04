@@ -20,13 +20,17 @@ module DA.Daml.Compiler.DarFormat
 import qualified Data.Aeson as A
 import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KeyMap
-import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.Maybe (fromMaybe, isNothing, mapMaybe)
 import qualified Data.Text as T
-import DA.Daml.Package.Config (DependencySpec (..), PackageConfigFields (..), getSimplePathOrName)
+import DA.Daml.Package.Config
+    ( DependencySpec (..)
+    , PackageConfigFields (..)
+    , getSimplePathOrName
+    , renderDependencySpec
+    )
 import DA.Pretty (Pretty (..), braces, fcommasep, shown, string)
 import DA.Daml.Project.Config (PackageConfig, queryPackageConfig)
-import DA.Daml.Project.Types (ConfigError)
+import DA.Daml.Project.Types (ConfigError, parseComponentVersion)
 import System.FilePath (isAbsolute, splitDirectories)
 
 data ComponentsRefused
@@ -79,9 +83,9 @@ damlcVersionOfEntries entries
         Left (ComponentNamesProgram entry)
     | [A.String entry] <- entries
     , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
-        if versionShape version
-            then Right version
-            else Left (ComponentVersionMalformed version)
+        case parseComponentVersion version of
+            Right _ -> Right version
+            Left _ -> Left (ComponentVersionMalformed version)
     | otherwise = Left (InvalidComponentsShape entries)
 
 -- | The only component the embedded daml.yaml can have.
@@ -93,25 +97,6 @@ namesNonDaComponent :: A.Value -> Bool
 namesNonDaComponent value = case value of
     A.String entry -> any (`T.isPrefixOf` entry) ["oci://", "http://", "https://", "@"]
     _ -> True
-
--- | Whether the version of a components entry is really a version number
-versionShape :: T.Text -> Bool
-versionShape version =
-    groups isDigit (T.takeWhile (/= '-') version)
-        && snapshotSuffix (T.dropWhile (/= '-') version)
-  where
-    snapshotSuffix text = case T.stripPrefix "-" text of
-        Nothing -> T.null text
-        Just afterDash -> groups asciiLetterDigitOrDash afterDash
-
-    groups character =
-        all (\group -> not (T.null group) && T.all character group) . T.splitOn "."
-
-    -- A dash inside a group is what a prerelease version has, as in
-    -- @3.7.0-rc-1@, and it names no directory of its own.
-    asciiLetterDigitOrDash character =
-        isDigit character || isAsciiLower character || isAsciiUpper character
-            || character == '-'
 
 -- | A dependency of a @daml.yaml@ in a DAR that a rebuild cannot read from
 -- the archive.
@@ -126,12 +111,8 @@ instance Pretty DependencyRefused where
             "the dependency " <> shown path
                 <> " of the daml.yaml of the DAR is outside of the package, so a rebuild would read a file that the DAR does not carry"
         DependencyUnresolved dependency ->
-            "the dependency " <> prettyUnresolved dependency
+            "the dependency " <> string (renderDependencySpec dependency)
                 <> " of the daml.yaml of the DAR is a reference that dpm resolves, and a rebuild reads only the DALFs that the archive carries"
-      where
-        prettyUnresolved dependency = case dependency of
-            UnresolvedDpmDependency value -> shown value
-            SimplePathOrName path -> string path
 
 -- | Whether every dependency of a @daml.yaml@ in a DAR is inside the package.
 dependenciesInsidePackage :: PackageConfigFields -> Either DependencyRefused ()
