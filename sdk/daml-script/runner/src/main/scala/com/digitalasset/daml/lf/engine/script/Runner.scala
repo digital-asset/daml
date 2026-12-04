@@ -142,7 +142,9 @@ object Participants {
       fa.participants.values.foldLeft(fa.default_participant.foldLeft(b)(f))(f)
     }
 
-    override def foldRight[A, B](fa: Participants[A], lb: Eval[B])(f: (A, Eval[B]) => Eval[B]): Eval[B] = {
+    override def foldRight[A, B](fa: Participants[A], lb: Eval[B])(
+        f: (A, Eval[B]) => Eval[B]
+    ): Eval[B] = {
       import cats.syntax.foldable._
       fa.default_participant.foldRight(fa.participants.values.foldRight(lb)(f))(f)
     }
@@ -190,7 +192,11 @@ object ParticipantsJsonProtocol extends DefaultJsonProtocol {
     }
     def write(id: Option[Ref.UserId]) = JsString(id.getOrElse(""))
   }
-  implicit def sortedMapFormat[K, V](implicit formatK: JsonFormat[K], formatV: JsonFormat[V], ordK: Ordering[K]): JsonFormat[SortedMap[K, V]] = {
+  implicit def sortedMapFormat[K, V](implicit
+      formatK: JsonFormat[K],
+      formatV: JsonFormat[V],
+      ordK: Ordering[K],
+  ): JsonFormat[SortedMap[K, V]] = {
     val mf = mapFormat[K, V]
     new JsonFormat[SortedMap[K, V]] {
       override def write(obj: SortedMap[K, V]) = mf.write(obj.toMap)
