@@ -73,7 +73,6 @@ subIdeMessageHandler miState unblock ide bs = do
       prefixer = 
         addProgressTokenPrefixToServerMessage (ideMessageIdPrefix ide)
           . addLspPrefixToServerMessage ide
-          . addCommandPrefixes miState
       mPrefixedMsg :: Maybe LSP.FromServerMessage
       mPrefixedMsg = prefixer <$> mMsg
 
@@ -205,14 +204,14 @@ clientMessageHandler miState unblock bs = do
       val = er "eitherDecode" $ Aeson.eitherDecodeStrict bs
 
   unPrefixedMsg <- either error id <$> parseClientMessageWithTracker (misFromServerMethodTrackerVar miState) val
-  let msg = stripCommandPrefixes miState . addProgressTokenPrefixToClientMessage $ unPrefixedMsg
+  let msg = addProgressTokenPrefixToClientMessage unPrefixedMsg
 
   case msg of
     -- Store the initialize params for starting subIdes, respond statically with what ghc-ide usually sends.
     LSP.FromClientMess LSP.SInitialize LSP.RequestMessage {_id, _method, _params} -> do
       putMVar (misInitParamsVar miState) _params
       -- Send initialized out first (skipping the queue), then unblock for other messages
-      sendClientFirst miState $ LSP.FromServerRsp _method $ LSP.ResponseMessage "2.0" (Just _id) (Right $ initializeResult $ misIdentifier miState)
+      sendClientFirst miState $ LSP.FromServerRsp _method $ LSP.ResponseMessage "2.0" (Just _id) (Right initializeResult)
       unblock
 
       -- Register watchers for daml.yaml, multi-package.yaml and *.dar files

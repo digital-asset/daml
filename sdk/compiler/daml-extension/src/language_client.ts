@@ -37,25 +37,6 @@ let damlRoot: string = path.join(os.homedir(), ".daml");
 let dpmRootUnix: string = path.join(os.homedir(), ".dpm");
 let dpmRootWindows: string = path.join(os.homedir(), "AppData/Roaming/dpm");
 
-export interface EnvVars {
-  [envVarName: string]: string | undefined;
-}
-
-class UnsupportedFeature extends Error {
-  featureName: string;
-  sdkVersion: string;
-
-  constructor(_featureName: string, _sdkVersion: string) {
-    super();
-    this.featureName = _featureName;
-    this.sdkVersion = _sdkVersion;
-  }
-
-  render(): string {
-    return `Daml IDE feature ${this.featureName} is not supported in SDK Version ${this.sdkVersion}\nPlease update your daml SDK`;
-  }
-}
-
 export class DamlLanguageClient {
   languageClient: LanguageClient;
   virtualResourceManager: VirtualResourceManager;
@@ -78,35 +59,25 @@ export class DamlLanguageClient {
 
   static async build(
     rootPath: string,
-    envVars: EnvVars,
     config: vscode.WorkspaceConfiguration,
     output: vscode.OutputChannel,
     telemetryConsent: boolean | undefined,
     _context: vscode.ExtensionContext,
     _webviewFiles: WebviewFiles,
-    identifier: string | undefined = undefined,
-  ): Promise<DamlLanguageClient | null> {
-    try {
-      const [languageClient, multiIdeSupport] =
-        await DamlLanguageClient.createLanguageClient(
-          rootPath,
-          envVars,
-          config,
-          output,
-          telemetryConsent,
-          identifier,
-        );
-      return new DamlLanguageClient(
-        languageClient,
-        multiIdeSupport,
-        _context,
-        _webviewFiles,
+  ): Promise<DamlLanguageClient> {
+    const [languageClient, multiIdeSupport] =
+      await DamlLanguageClient.createLanguageClient(
+        rootPath,
+        config,
+        output,
+        telemetryConsent,
       );
-    } catch (err) {
-      if (!(err instanceof UnsupportedFeature)) throw err;
-      vscode.window.showErrorMessage(err.render());
-      return null;
-    }
+    return new DamlLanguageClient(
+      languageClient,
+      multiIdeSupport,
+      _context,
+      _webviewFiles,
+    );
   }
 
   constructor(
@@ -231,17 +202,6 @@ export class DamlLanguageClient {
     )[0]?.version;
   }
 
-  private static async getMultiIdeIdentifierSupport(
-    damlPath: string,
-    projectPath: string | undefined,
-  ): Promise<boolean> {
-    const { stdout } = await util.promisify(child_process.exec)(
-      damlPath + " damlc multi-ide --help",
-      { cwd: projectPath },
-    );
-    return stdout.includes("--ide-identifier");
-  }
-
   private static getMultiIdeSupport(
     config: vscode.WorkspaceConfiguration,
     sdkVersion: string | undefined,
@@ -272,7 +232,6 @@ export class DamlLanguageClient {
     telemetryConsent: boolean | undefined,
     multiIdeSupport: boolean,
     output: vscode.OutputChannel,
-    identifier: string | undefined,
   ): string[] {
     const logLevel = config.get("logLevel");
     const isDebug = logLevel == "Debug" || logLevel == "Telemetry";
@@ -289,7 +248,6 @@ export class DamlLanguageClient {
     }
     if (multiIdeSupport === true) {
       args.push("--log-level=" + logLevel);
-      if (identifier) args.push("--ide-identifier=" + identifier);
     } else {
       if (isDebug) args.push("--debug");
     }
@@ -379,11 +337,9 @@ export class DamlLanguageClient {
 
   private static async createLanguageClient(
     rootPath: string,
-    envVars: EnvVars,
     config: vscode.WorkspaceConfiguration,
     output: vscode.OutputChannel,
     telemetryConsent: boolean | undefined,
-    identifier: string | undefined,
   ): Promise<[LanguageClient, boolean]> {
     // Options to control the language client
     let clientOptions: LanguageClientOptions = {
@@ -402,26 +358,20 @@ export class DamlLanguageClient {
       config,
       sdkVersion,
     );
-    const identifierSupport =
-      multiIdeSupport &&
-      DamlLanguageClient.getMultiIdeIdentifierSupport(command, rootPath);
-    if (!identifierSupport && identifier != undefined)
-      throw new UnsupportedFeature("Gradle Support", sdkVersion || "unknown");
     const serverArgs = DamlLanguageClient.getLanguageServerArgs(
       config,
       telemetryConsent,
       multiIdeSupport,
       output,
-      identifier,
     );
 
     const languageClient = new LanguageClient(
-      "daml-language-server" + (identifier ? "-" + identifier : ""),
-      "Daml Language Server" + (identifier ? " " + identifier : ""),
+      "daml-language-server",
+      "Daml Language Server",
       {
         args: serverArgs,
         command: command,
-        options: { cwd: rootPath, env: envVars, shell: true },
+        options: { cwd: rootPath, env: process.env, shell: true },
       },
       clientOptions,
       true,
