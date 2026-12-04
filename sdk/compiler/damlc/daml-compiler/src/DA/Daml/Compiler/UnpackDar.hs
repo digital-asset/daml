@@ -6,6 +6,7 @@ module DA.Daml.Compiler.UnpackDar
     ( UnpackedDar(..)
     , UnpackError(..)
     , unpackDar
+    , recordedDamlcVersion
     , relocationRoot
     , entryDestination
     ) where
@@ -34,7 +35,7 @@ import DA.Daml.Compiler.DarFormat
 import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
 import DA.Daml.Options.Types (pkgNameVersion)
 import DA.Daml.Package.Config (PackageConfigFields (..), parsePackageConfig, upgradedPackagePath)
-import DA.Daml.Project.Config (readPackageConfigPure)
+import DA.Daml.Project.Config (PackageConfig, readPackageConfigPure)
 import DA.Daml.Project.Types (ConfigError)
 import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified Data.ByteString.Lazy as BSL
@@ -189,14 +190,7 @@ unpackDar darPath outputDir = runExceptT $ do
     embeddedBytes <- case bytesWrittenTo written outputDir embeddedDamlYamlEntryPath of
         Nothing -> throwE NoEmbeddedDamlYaml
         Just bytes -> pure bytes
-    embeddedText <-
-        case decodeUtf8' (BSL.toStrict embeddedBytes) of
-            Left err ->
-                throwE $ ArchiveUnreadable $
-                    "the " <> embeddedDamlYamlEntryPath
-                        <> " the DAR carries is not valid UTF-8: " <> show err
-            Right text -> pure text
-    config <- liftEither EmbeddedDamlYamlUnparseable (readPackageConfigPure embeddedText)
+    config <- embeddedConfig embeddedBytes
     fields <- liftEither EmbeddedDamlYamlUnparseable (parsePackageConfig config)
     damlcVersion <-
         liftEither ComponentsNotFromDamlc
@@ -264,6 +258,32 @@ unpackDar darPath outputDir = runExceptT $ do
         , unpackedMainPackageId = mainPackageId
         , unpackedMissingModules = missing
         }
+
+-- | The embedded @daml.yaml@ of a DAR, parsed from the bytes of its entry.
+embeddedConfig :: Monad m => BSL.ByteString -> ExceptT UnpackError m PackageConfig
+embeddedConfig bytes = do
+    text <- case decodeUtf8' (BSL.toStrict bytes) of
+        Left err ->
+            throwE $ ArchiveUnreadable $
+                "the " <> embeddedDamlYamlEntryPath
+                    <> " the DAR carries is not valid UTF-8: " <> show err
+        Right text -> pure text
+    liftEither EmbeddedDamlYamlUnparseable (readPackageConfigPure text)
+
+-- | The damlc version a DAR records, read from the embedded @daml.yaml@
+-- without unpacking the DAR, so that a caller installs that compiler before it
+-- hands the unpack and the rebuild over to it.
+recordedDamlcVersion :: FilePath -> IO (Either UnpackError T.Text)
+recordedDamlcVersion darPath = runExceptT $ do
+    archive <- liftIO (Zip.toArchive <$> BSL.readFile darPath)
+    DalfManifest {mainDalfPath} <- liftEither ArchiveUnreadable (readDalfManifest archive)
+    let entryPath = takeDirectory mainDalfPath </> embeddedDamlYamlEntryPath
+    bytes <- case Zip.findEntryByPath entryPath archive of
+        Nothing -> throwE NoEmbeddedDamlYaml
+        Just entry -> pure (Zip.fromEntry entry)
+    config <- embeddedConfig bytes
+    liftEither ComponentsNotFromDamlc
+        =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf config)
 
 identityOf :: LF.PackageName -> Maybe LF.PackageVersion -> T.Text
 identityOf name version = T.pack (Ghc.unitIdString (pkgNameVersion name version))
