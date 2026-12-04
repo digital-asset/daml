@@ -52,9 +52,9 @@ damlcVersionTests = testGroup "damlcVersionOf"
             >>= (@?= Right "3.6.0-snapshot.20260707.14742.0.v139b01b2")
     , testCase "a prerelease version, whose suffix holds a dash" $
         damlcVersionIn ["components:", "- damlc:3.7.0-rc-1"] >>= (@?= Right "3.7.0-rc-1")
-    , testCase "a version of four numbers" $
+    , testCase "a version of four numbers, which is an assembly version" $
         damlcVersionIn ["components:", "- damlc:3.7.0.20260909.14806.0"]
-            >>= (@?= Right "3.7.0.20260909.14806.0")
+            >>= (@?= Left (ComponentVersionMalformed "3.7.0.20260909.14806.0"))
     , testCase "a version that is the parent directory" $
         damlcVersionIn ["components:", "- 'damlc:..'"]
             >>= (@?= Left (ComponentVersionMalformed ".."))
