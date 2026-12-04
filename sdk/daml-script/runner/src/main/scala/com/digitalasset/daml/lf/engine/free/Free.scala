@@ -14,9 +14,9 @@ import ScriptEngine.{
   runExtendedValueComputation,
 }
 import value.Value._
-import scalaz.std.either._
-import scalaz.std.vector._
-import scalaz.syntax.traverse._
+import cats.instances.either._
+import cats.instances.vector._
+import cats.syntax.traverse._
 
 import scala.concurrent.{ExecutionContext, Future}
 

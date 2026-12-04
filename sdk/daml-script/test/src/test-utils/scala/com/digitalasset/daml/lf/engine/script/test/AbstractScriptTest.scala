@@ -25,6 +25,7 @@ import org.scalatest.Suite
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.annotation.unused
+import scala.collection.immutable.SortedMap
 
 // Fixture for a set of participants used in Daml Script tests
 trait AbstractScriptTest extends CantonFixture with PekkoBeforeAndAfterAll {
@@ -109,8 +110,8 @@ trait AbstractScriptTest extends CantonFixture with PekkoBeforeAndAfterAll {
     }
     val params = Participants(
       default_participant = participants.headOption.map(_._2),
-      participants = participants.toMap,
-      party_participants = Map.empty,
+      participants = SortedMap.from(participants),
+      party_participants = SortedMap.empty,
     )
     Runner.connect(
       participantParams = params,
