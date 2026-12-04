@@ -13,7 +13,7 @@
 module DA.Cli.Damlc (main, Command (..), MultiPackageManifestEntry (..), fullParseArgs) where
 
 import qualified "zip-archive" Codec.Archive.Zip as ZipArchive
-import Control.Exception (bracket, bracket_, catch, displayException, throwIO, handle)
+import Control.Exception (bracket, catch, displayException, throwIO, handle)
 import Control.Exception.Safe (tryAny)
 import Control.Monad (forM, forM_, msum, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
@@ -68,6 +68,7 @@ import DA.Cli.Options (CliOptions(..),
                        telemetryOpt)
 import DA.Cli.Damlc.BuildInfo (buildInfo)
 import DA.Cli.Damlc.Command.MultiIde (runMultiIde)
+import DA.Cli.Damlc.Dpm (installPackage, projectEnvironmentVariables, runDpm)
 import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
@@ -170,8 +171,6 @@ import DA.Daml.Project.Consts (PackageLocationCheck(..),
                                getVersionInfo,
                                multiPackageConfigName,
                                packageConfigName,
-                               packagePathEnvVar,
-                               projectPathEnvVar,
                                sdkVersionDpmEnvVar,
                                withExpectPackageRoot,
                                withPackageRoot)
@@ -193,7 +192,7 @@ import Data.Either (partitionEithers)
 import Data.FileEmbed (embedFile)
 import qualified Data.HashSet as HashSet
 import Data.List (isPrefixOf, isInfixOf)
-import Data.List.Extra (elemIndices, intercalate, nubOrd, nubSort, takeEnd)
+import Data.List.Extra (elemIndices, intercalate, nubOrd, nubSort)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe, mapMaybe, maybeToList)
 import qualified Data.Text.Extended as T
@@ -270,7 +269,6 @@ import qualified Proto3.Suite as PS
 import qualified Proto3.Suite.JSONPB as Proto.JSONPB
 import System.Directory.Extra
 import System.Environment
-import qualified System.Environment.Blank as EnvBlank
 import System.Exit
 import System.FilePath
 import System.IO.Extra
@@ -1189,7 +1187,7 @@ multiPackageBuildEffect relativize pkgPath mPkgConfig multiPackageConfig opts mb
           error "Couldn't find DPM. Please run damlc via DPM."
 
   -- Must drop DAML_PACKAGE + DAML_PROJECT from env var so it can be repopulated based on `cwd`
-  damlcEnv <- filter (flip notElem [projectPathEnvVar, packagePathEnvVar, "DAML_SDK_VERSION", "DAML_SDK", "DPM_SDK_VERSION"] . fst) <$> getEnvironment
+  damlcEnv <- filter (flip notElem projectEnvironmentVariables . fst) <$> getEnvironment
 
   let damlcRunner = DamlcRunner $ \location args -> do
         (damlcPath, mAssemblyVersion) <- getDamlcPathAndVer location
@@ -1575,49 +1573,23 @@ execVerify inFile workDirectory =
         forM_ (verifyDetail result) $ hPutStr stderr
         exitWith (verifyExitCode result)
 
--- | Build the tree `damlc verify` unpacked, reading its daml.yaml the way a
--- build invoked there would.
---
+-- | Build the tree `damlc verify` unpacked, through dpm, so that the damlc the
+-- embedded daml.yaml names is the compiler that rebuilds the DAR.
 -- The build runs at one job, because a parallel build permutes unique
 -- allocation and gives a fresh package id per run on a package whose module
--- structure parallelises, and the comparison then means nothing. An inherited
--- DAML_ or DPM_ variable would point the build at the operator's own package,
--- or at the dependencies DPM resolved for it, instead of at the unpacked tree,
--- so all of them are taken out of the environment.
-rebuildUnpackedDar
-  :: ComponentVersion.Class.ComponentVersioned
-  => FilePath -> FilePath -> IO (Either String ())
+-- structure parallelises.
+rebuildUnpackedDar :: FilePath -> FilePath -> IO (Either String ())
 rebuildUnpackedDar unpackedDir outputDar = do
-  numProcessors <- getNumProcessors
-  (output, outcome) <-
-    captureOutput $ withoutDamlEnvironment $ withCurrentDirectory unpackedDir $
-      -- A build that does not compile exits, so the failure arrives as an
-      -- exception rather than a result.
-      tryAny $ do
-        Command _ _ build <- fullParseArgs numProcessors buildArgs
-        build
-  pure $ case outcome of
-    Right () -> Right ()
-    Left _ -> Left (unlines (takeEnd 20 (lines output)))
+  installed <- installPackage unpackedDir
+  case installed of
+    Left err -> pure (Left err)
+    Right () -> fmap (fmap (const ())) (runDpm unpackedDir buildArgs)
   where
     -- Multi-package support is on by default and searches upward from the
     -- package for a multi-package.yaml, so one above the work directory would
     -- add packages that the DAR does not carry to the rebuild.
     buildArgs =
       ["build", "--jobs", "1", "--enable-multi-package", "no", "--output", outputDar]
-
-withoutDamlEnvironment :: IO a -> IO a
-withoutDamlEnvironment act = do
-  inherited <- getEnvironment
-  let bindings =
-        [ binding
-        | binding@(name, _) <- inherited
-        , any (`isPrefixOf` name) ["DAML_", "DPM_"]
-        ]
-  bracket_
-    (forM_ bindings $ \(name, _) -> unsetEnv name)
-    (forM_ bindings $ \(name, value) -> EnvBlank.setEnv name value True)
-    act
 
 -- | Should source files for doc test be imported into the test package (default yes)
 newtype ImportSource = ImportSource Bool
