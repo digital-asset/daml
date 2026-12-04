@@ -21,12 +21,10 @@ import Control.Monad.Trans.Except (ExceptT, except, runExceptT, throwE)
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
-import DA.Daml.Compiler.DarFormat (OptionReason (..), refusedReason)
 import DA.Daml.Compiler.UnpackDar
 import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified "zip-archive" Codec.Archive.Zip as Zip
 import qualified Data.ByteString.Lazy as BSL
-import Data.List (sortOn)
 import qualified Data.Text as T
 import System.Directory (createDirectoryIfMissing, doesFileExist, listDirectory, makeAbsolute, removePathForcibly)
 import System.Exit (ExitCode (..))
@@ -58,16 +56,11 @@ errorExitCode :: ExitCode
 errorExitCode = ExitFailure 5
 
 -- | The exit code of a DAR that this damlc refuses to rebuild, which says
--- whose problem it is: the DAR itself, this damlc's own limits, or the
--- machine. A refusal that names none of these is one of the DAR's, since
--- every rule of the format is about what the archive holds.
+-- whose problem it is: the DAR itself or the machine. A refusal that names
+-- neither is one of the DAR's, since every rule of the format is about what
+-- the archive holds.
 refusalExitCode :: UnpackError -> ExitCode
 refusalExitCode = \case
-    -- The effect of the option on the package id is not known to this damlc,
-    -- so a later one may well verify the DAR. Every other refused option is
-    -- one that no damlc replays, and falls through to exit 3.
-    BuildOptionNotReplayed refused
-        | refusedReason refused == OptionNotReplayed -> ExitFailure 6
     -- The work directory holds a tree that verify did not write, which the
     -- operator chose and can undo.
     OutputDirectoryNotEmpty {} -> errorExitCode
@@ -178,14 +171,7 @@ notVerifiableReason unpacked
     | finding : _ <- unpackedNotReproducible unpacked = Just finding
     | missing@(_ : _) <- unpackedMissingModules unpacked =
         Just (ModulesWithoutSource missing)
-    -- A rebuild leaves out an option that it does not replay, so it is a
-    -- different build from the one the DAR records and its package id says
-    -- nothing about the archive. The option is reported instead of built on.
-    | refused : _ <- sortOn unknownToThisDamlc (unpackedRefusedOptions unpacked) =
-        Just (BuildOptionNotReplayed refused)
     | otherwise = Nothing
-  where
-    unknownToThisDamlc refused = refusedReason refused == OptionNotReplayed
 
 mainPackageIdOf :: FilePath -> IO (Either String LF.PackageId)
 mainPackageIdOf darPath = do
