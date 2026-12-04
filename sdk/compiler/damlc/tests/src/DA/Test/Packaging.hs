@@ -1538,6 +1538,28 @@ tests Tools{damlc} = testGroup "Packaging" $
             withCurrentDirectory projDir $ callProcessSilent damlc ["build", "--safe"]
             assertFileExists $ projDir </> ".daml" </> "dist" </> "safe-1.0.0.dar"
 
+      , testCase "a build without --safe reports the same options and runs" $
+          withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--jobs=2"]
+            err <- withCurrentDirectory projDir $ do
+                (exitCode, _, err) <- readProcessWithExitCode damlc ["build"] ""
+                assertEqual "damlc build was expected to succeed" ExitSuccess exitCode
+                pure err
+            assertInfixOf "This package uses flags that are not permitted for dar verification" err
+            assertInfixOf "--jobs 2" err
+            assertFileExists $ projDir </> ".daml" </> "dist" </> "safe-1.0.0.dar"
+
+      , testCase "--no-verification-warning leaves the report out" $
+          withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--jobs=2"]
+            err <- withCurrentDirectory projDir $ do
+                (exitCode, _, err) <-
+                    readProcessWithExitCode damlc ["build", "--no-verification-warning"] ""
+                assertEqual "damlc build was expected to succeed" ExitSuccess exitCode
+                pure err
+            assertBool ("the build reported the options: " <> err) $
+                not ("not permitted for dar verification" `isInfixOf` err)
+
       , testCase "checks the build-options of the daml.yaml and not the command line" $
           withTempDir $ \projDir -> do
             -- damlc verify passes --jobs 1 of its own, so --safe must look at
