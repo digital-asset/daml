@@ -13,16 +13,13 @@ module DA.Daml.Compiler.VerifyDar
     , verifyExitCode
     , errorExitCode
     , verifyDetail
-    , notVerifiableReason
     ) where
-import Control.Monad (forM_)
 import Control.Monad.IO.Class (liftIO)
-import Control.Monad.Trans.Except (ExceptT, except, runExceptT, throwE)
+import Control.Monad.Trans.Except (ExceptT, except, runExceptT)
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
-import DA.Daml.Compiler.UnpackDar
-import DA.Pretty (Pretty (..), renderPretty, string)
+import DA.Pretty (Pretty (..), string)
 import qualified "zip-archive" Codec.Archive.Zip as Zip
 import qualified Data.ByteString.Lazy as BSL
 import qualified Data.Text as T
@@ -38,15 +35,19 @@ data VerifyResult
       -- ^ The id the DAR claims, then the id the rebuild produced.
     | BuildFailed String
       -- ^ The rebuild wrote no DAR, with the tail of its output.
-    | NotVerifiable UnpackError
-      -- ^ Nothing the operator can do: the DAR does not describe its own build.
+    | NotVerifiable String
+      -- ^ What the unpack said when it refused the DAR, which the damlc the
+      -- DAR records decides. Nothing the operator can do.
+    | WorkDirectoryNotEmpty FilePath
+      -- ^ The directory the operator named holds files verify did not write.
 
 verifyExitCode :: VerifyResult -> ExitCode
 verifyExitCode = \case
     Verified {} -> ExitSuccess
     Mismatch {} -> ExitFailure 1
     BuildFailed {} -> ExitFailure 2
-    NotVerifiable reason -> refusalExitCode reason
+    NotVerifiable {} -> ExitFailure 3
+    WorkDirectoryNotEmpty {} -> errorExitCode
 
 -- | The exit code of a @verify@ that compared nothing, because the DAR, the
 -- work directory or the rebuilt DAR could not be read or written, or because
@@ -55,17 +56,6 @@ verifyExitCode = \case
 -- share it.
 errorExitCode :: ExitCode
 errorExitCode = ExitFailure 4
-
--- | The exit code of a DAR that this damlc refuses to rebuild, which says
--- whose problem it is: the DAR itself or the machine. A refusal that names
--- neither is one of the DAR's, since every rule of the format is about what
--- the archive holds.
-refusalExitCode :: UnpackError -> ExitCode
-refusalExitCode = \case
-    -- The work directory holds a tree that verify did not write, which the
-    -- operator chose and can undo.
-    OutputDirectoryNotEmpty {} -> errorExitCode
-    _ -> ExitFailure 3
 
 -- | The verdict, one line.
 instance Pretty VerifyResult where
@@ -76,7 +66,9 @@ instance Pretty VerifyResult where
             "mismatch: the DAR holds package id " <> T.unpack (LF.unPackageId claimed)
                 <> ", the rebuild produced " <> T.unpack (LF.unPackageId rebuilt)
         BuildFailed _ -> "build failed: the rebuild of the unpacked tree wrote no DAR"
-        NotVerifiable reason -> "not verifiable: " <> renderPretty reason
+        NotVerifiable message -> "not verifiable: " <> message
+        WorkDirectoryNotEmpty path ->
+            "the work directory " <> show path <> " holds files verify did not write"
 
 -- | What to print after the verdict, for the outcomes that carry more.
 verifyDetail :: VerifyResult -> Maybe String
@@ -92,11 +84,12 @@ verifyDetail = \case
 -- drive a build.
 type Rebuild = FilePath -> FilePath -> IO (Either String ())
 
--- | How 'verifyDar' unpacks: the DAR and the directory to write the tree into.
+-- | How 'verifyDar' unpacks: the DAR and the directory to write the tree
+-- into, and what the unpack said when it refused the DAR.
 --
 -- The caller supplies it, because the unpack runs in the damlc the DAR
 -- records, and only the CLI layer can run dpm.
-type Unpack = FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
+type Unpack = FilePath -> FilePath -> IO (Either String ())
 
 -- | The entries of the work directory of 'verifyDar': the tree the DAR is
 -- unpacked into, and the DAR the rebuild writes. A caller that names a work
@@ -123,14 +116,10 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
     outcome $ do
         let unpackedDir = workDir </> unpackedSubdirectory
             rebuiltDar = workDir </> rebuiltDarName
-        unpacked <-
-            withRefusal NotVerifiable =<< liftIO (unpack darPath unpackedDir)
-        forM_ (notVerifiableReason unpacked) (throwE . NotVerifiable)
+        claimed <- withRefusal NotVerifiable =<< liftIO (mainPackageIdOf darPath)
+        withRefusal NotVerifiable =<< liftIO (unpack darPath unpackedDir)
         withRefusal BuildFailed =<< liftIO (rebuild unpackedDir rebuiltDar)
-        rebuiltId <-
-            withRefusal (NotVerifiable . ArchiveUnreadable)
-                =<< liftIO (mainPackageIdOf rebuiltDar)
-        let claimed = unpackedMainPackageId unpacked
+        rebuiltId <- withRefusal NotVerifiable =<< liftIO (mainPackageIdOf rebuiltDar)
         pure $
             if rebuiltId == claimed
                 then Verified rebuiltId
@@ -152,7 +141,7 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
             ours <- doesFileExist (absolute </> workDirectoryMarker)
             entries <- listDirectory absolute
             if not ours && not (null entries)
-                then pure (NotVerifiable (OutputDirectoryNotEmpty absolute))
+                then pure (WorkDirectoryNotEmpty absolute)
                 else do
                     writeFile (absolute </> workDirectoryMarker) markerContent
                     removePathForcibly (absolute </> unpackedSubdirectory)
@@ -163,16 +152,6 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
         [ "This directory holds the unpacked tree and the rebuilt DAR of damlc verify."
         , "Each run replaces both. Remove the directory to reclaim the space."
         ]
-
--- | What a rebuild cannot repair, and nor can the operator.
-notVerifiableReason :: UnpackedDar -> Maybe UnpackError
-notVerifiableReason unpacked
-    -- What the DAR says about itself comes first, because a rebuild of a tree
-    -- that holds another package says nothing about this DAR.
-    | finding : _ <- unpackedNotReproducible unpacked = Just finding
-    | missing@(_ : _) <- unpackedMissingModules unpacked =
-        Just (ModulesWithoutSource missing)
-    | otherwise = Nothing
 
 mainPackageIdOf :: FilePath -> IO (Either String LF.PackageId)
 mainPackageIdOf darPath = do
