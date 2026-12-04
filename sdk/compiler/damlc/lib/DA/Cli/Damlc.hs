@@ -109,7 +109,7 @@ import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
 import DA.Daml.Compiler.DarFormat (BuildOption (..))
-import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), unpackDar)
+import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), embeddedDamlYamlBytes, unpackDar)
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
     , rebuiltDarName
@@ -1583,8 +1583,8 @@ execVerify
 execVerify inFile workDirectory install =
   Command Verify Nothing effect
   where
-    rebuild = rebuildUnpackedDar install
-    effect = tryAny (verifyDar unpackDar rebuild workDirectory inFile) >>= \case
+    unpack = unpackThroughDpm install
+    effect = tryAny (verifyDar unpack rebuildUnpackedDar workDirectory inFile) >>= \case
       -- Reading the DAR, writing the work directory and reading the rebuilt
       -- DAR all throw, and an exception that reaches main exits 1, which is
       -- the code of a DAR that does not reproduce its package id.
@@ -1597,21 +1597,48 @@ execVerify inFile workDirectory install =
         forM_ (verifyDetail result) $ hPutStr stderr
         exitWith (verifyExitCode result)
 
+-- | Unpack a DAR through dpm, so that the damlc the embedded daml.yaml names
+-- is the compiler that reads the archive. dpm resolves that damlc from the
+-- project of the directory it runs in, and no tree exists yet, so the
+-- daml.yaml the DAR carries is written into a directory of its own and dpm
+-- runs there.
+unpackThroughDpm :: InstallRecordedDamlc -> FilePath -> FilePath -> IO (Either String ())
+unpackThroughDpm (InstallRecordedDamlc install) darPath outputDir = do
+  embedded <- embeddedDamlYamlBytes darPath
+  case embedded of
+    Left reason -> pure (Left (DA.Pretty.renderPretty reason))
+    Right bytes -> do
+      let compilerDir = takeDirectory outputDir </> "compiler"
+      createDirectoryIfMissing True compilerDir
+      BSL.writeFile (compilerDir </> "daml.yaml") bytes
+      installed <-
+        if install then installPackage compilerDir else pure (Right ())
+      case installed of
+        -- An install that fails leaves this machine without the compiler the
+        -- DAR records, which says nothing about the DAR, so it exits as a
+        -- verify that could not run.
+        Left err ->
+          throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
+        Right () -> do
+          unpacked <- runDpm compilerDir ["unpack-dar", darPath, outputDir]
+          case unpacked of
+            Left err -> pure (Left err)
+            -- unpack-dar reports what a build in the tree does, which it does
+            -- not refuse the DAR for. verify decides nothing from it, and the
+            -- operator reads it beside whatever the rebuild says next.
+            Right report -> do
+              unless (null report) $ hPutStr stderr report
+              pure (Right ())
+
 -- | Build the tree `damlc verify` unpacked, through dpm, so that the damlc the
 -- embedded daml.yaml names is the compiler that rebuilds the DAR.
 -- The build runs at one job, because a parallel build permutes unique
 -- allocation and gives a fresh package id per run on a package whose module
 -- structure parallelises.
-rebuildUnpackedDar :: InstallRecordedDamlc -> FilePath -> FilePath -> IO (Either String ())
-rebuildUnpackedDar (InstallRecordedDamlc install) unpackedDir outputDar = do
-  installed <- if install then installPackage unpackedDir else pure (Right ())
-  case installed of
-    -- An install that fails leaves this machine without the compiler the DAR
-    -- records, which says nothing about the DAR, so it exits as a verify that
-    -- could not run rather than as a DAR that did not build.
-    Left err ->
-      throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
-    Right () -> fmap (fmap (const ())) (runDpm unpackedDir buildArgs)
+rebuildUnpackedDar :: FilePath -> FilePath -> IO (Either String ())
+rebuildUnpackedDar unpackedDir outputDar =
+  -- The unpack installed the damlc this tree names, so the build resolves it.
+  fmap (fmap (const ())) (runDpm unpackedDir buildArgs)
   where
     -- Multi-package support is on by default and searches upward from the
     -- package for a multi-package.yaml, so one above the work directory would

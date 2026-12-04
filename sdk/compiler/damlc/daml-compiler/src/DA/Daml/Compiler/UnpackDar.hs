@@ -6,7 +6,7 @@ module DA.Daml.Compiler.UnpackDar
     ( UnpackedDar(..)
     , UnpackError(..)
     , unpackDar
-    , recordedDamlcVersion
+    , embeddedDamlYamlBytes
     , relocationRoot
     , entryDestination
     ) where
@@ -261,20 +261,17 @@ embeddedConfig bytes = do
         Right text -> pure text
     liftEither EmbeddedDamlYamlUnparseable (readPackageConfigPure text)
 
--- | The damlc version a DAR records, read from the embedded @daml.yaml@
--- without unpacking the DAR, so that a caller installs that compiler before it
--- hands the unpack and the rebuild over to it.
-recordedDamlcVersion :: FilePath -> IO (Either UnpackError T.Text)
-recordedDamlcVersion darPath = runExceptT $ do
+-- | The bytes of the @daml.yaml@ a DAR carries, read without unpacking the
+-- DAR. A caller writes them into a directory to make it a project of the damlc
+-- the DAR records, which is how dpm resolves that compiler.
+embeddedDamlYamlBytes :: FilePath -> IO (Either UnpackError BSL.ByteString)
+embeddedDamlYamlBytes darPath = runExceptT $ do
     archive <- liftIO (Zip.toArchive <$> BSL.readFile darPath)
     DalfManifest {mainDalfPath} <- liftEither ArchiveUnreadable (readDalfManifest archive)
     let entryPath = takeDirectory mainDalfPath </> embeddedDamlYamlEntryPath
-    bytes <- case Zip.findEntryByPath entryPath archive of
+    case Zip.findEntryByPath entryPath archive of
         Nothing -> throwE NoEmbeddedDamlYaml
         Just entry -> pure (Zip.fromEntry entry)
-    config <- embeddedConfig bytes
-    liftEither ComponentsNotFromDamlc
-        =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf config)
 
 identityOf :: LF.PackageName -> Maybe LF.PackageVersion -> T.Text
 identityOf name version = T.pack (Ghc.unitIdString (pkgNameVersion name version))
@@ -304,6 +301,9 @@ relocationRoot source modules
         [] -> "."
         kept -> joinPath kept
 
+-- | Where each archive entry is written, paired with the entry, or why the
+-- archive cannot be written. The path comes from the entry name alone,
+-- whatever the entry holds, and 'relocationRoot' moves the modules afterwards.
 resolveEntryUnpackPaths :: FilePath -> FilePath -> Zip.Archive -> Either UnpackError [(FilePath, Zip.Entry)]
 resolveEntryUnpackPaths outputDir packageDir archive = do
     resolved <- traverse resolve (Zip.zEntries archive)
@@ -337,6 +337,8 @@ insidePackage packageDir name = case stripPrefix (separated packageDir) (separat
     Just rest@(_ : _) -> joinPath rest
     _ -> name
 
+-- | The segments of an archive entry name. Archive entries name their parts
+-- with \"/\", and a \"\\\" is a separator on Windows, so both are split on.
 separated :: FilePath -> [String]
 separated = splitWhen (\character -> character == '/' || character == '\\')
 
