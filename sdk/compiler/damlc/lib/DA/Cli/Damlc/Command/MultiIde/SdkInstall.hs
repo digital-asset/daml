@@ -36,6 +36,7 @@ import DA.Cli.Damlc.Command.MultiIde.OpenFiles
 import DA.Cli.Damlc.Command.MultiIde.Parsing
 import DA.Cli.Damlc.Command.MultiIde.Types
 import DA.Cli.Damlc.Command.MultiIde.Util
+import DA.Cli.Damlc.Dpm (installPackage)
 import DA.Daml.Project.Consts (projectPathEnvVar, packagePathEnvVar)
 import DA.Daml.Resolution.Config
 import qualified Language.LSP.Types as LSP
@@ -368,13 +369,9 @@ instance Exception DpmInstallError where
 -- Installs an SDK for a given package home
 -- Currently does not log or report status, as DPM cannot report this information.
 installSdkDpm :: PackageHome -> MVar T.Text -> (Int -> IO ()) -> IO ()
-installSdkDpm packageHome _outputLogVar _report = do
-  dpmBinary <- getEnv "DPM_BIN_PATH"
-  (exit, _, err) <- readCreateProcessWithExitCode ((proc dpmBinary ["install", "package"]) {cwd = Just $ unPackageHome packageHome}) ""
-
-  case exit of
-    ExitSuccess -> pure ()
-    ExitFailure _ -> throwIO $ DpmInstallError err
+installSdkDpm packageHome _outputLogVar _report =
+  installPackage (unPackageHome packageHome)
+    >>= either (throwIO . DpmInstallError) pure
 
 sendSdkInstallProgress :: MultiIdeState -> SdkVersionData -> DamlSdkInstallProgressNotificationKind -> Int -> IO ()
 sendSdkInstallProgress miState ver kind progress =
