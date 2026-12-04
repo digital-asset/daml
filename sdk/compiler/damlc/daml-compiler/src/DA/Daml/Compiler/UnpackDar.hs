@@ -306,6 +306,11 @@ relocationRoot source modules
 -- | Where each archive entry is written, paired with the entry, or why the
 -- archive cannot be written. The path comes from the entry name alone,
 -- whatever the entry holds, and 'relocationRoot' moves the modules afterwards.
+--
+-- Entries are written under @outputDir@. An entry under @packageDir@, the
+-- directory of the main DALF, loses that prefix, because the embedded
+-- daml.yaml records its paths relative to the package. The manifest sits
+-- outside it and keeps its name.
 resolveEntryUnpackPaths :: FilePath -> FilePath -> Zip.Archive -> Either UnpackError [(FilePath, Zip.Entry)]
 resolveEntryUnpackPaths outputDir packageDir archive = do
     resolved <- traverse resolve (Zip.zEntries archive)
