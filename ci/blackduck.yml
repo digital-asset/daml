@@ -53,11 +53,15 @@ jobs:
       bazelisk fetch --repo=@@$jdk --repo=@@$jq
       external="$(bazelisk info output_base)/external"
 
-      "$external/$jdk/bin/java" -version
-      "$external/$jq/jq" --version
+      detect_tools="$AGENT_TEMPDIRECTORY/detect-tools"
+      mkdir -p "$detect_tools"
+      ln -sf "$external/$jdk/bin/java" "$detect_tools/java"
+      ln -sf "$external/$jq/jq" "$detect_tools/jq"
 
-      echo "##vso[task.prependpath]$external/$jdk/bin"
-      echo "##vso[task.prependpath]$external/$jq"
+      "$detect_tools/java" -version
+      "$detect_tools/jq" --version
+
+      echo "##vso[task.prependpath]$detect_tools"
     displayName: 'Provide Java and jq for Detect'
   - bash: |
       set -euo pipefail
