@@ -1226,10 +1226,14 @@ See :ref:`howto-daml-compiler`.
 Transaction
 ***********
 
-.. admonition:: Stub
-   :class: tip
+A **transaction** is a single, atomic ledger update. It records the actions and
+resulting contract events from successfully evaluating submitted commands, such
+as creating contracts and exercising choices. All changes in a transaction are
+committed together; if evaluation or validation fails, no part of the transaction
+is applied. Participants receive the subset of transaction events that are
+visible to them.
 
-   This is a stub, documentation has yet to be written.
+See :ref:`reference-updates`.
 
 
 .. _trust-domain:
