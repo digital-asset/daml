@@ -26,11 +26,11 @@ damlcVersionTests = testGroup "damlcVersionOf"
         damlcVersionIn ["components: []"] >>= (@?= Left (InvalidComponentsShape []))
     , testCase "an oci:// reference" $
         damlcVersionIn ["components:", "- oci://example.invalid/damlc:3.5.2"]
-            >>= (@?= Left (ComponentNamesProgram (A.String "oci://example.invalid/damlc:3.5.2")))
+            >>= (@?= Left (NamesNonDAComponent (A.String "oci://example.invalid/damlc:3.5.2")))
     , testCase "a mapping that names a directory with a component.yaml" $ do
         refused <- damlcVersionIn ["components:", "- name: damlc", "  path: ./tool"]
         case refused of
-            Left reason@(ComponentNamesProgram _) ->
+            Left reason@(NamesNonDAComponent _) ->
                 let message = renderPretty reason :: String
                 in assertBool ("the refusal does not name the path: " <> message)
                     ("path" `isInfixOf` message && "./tool" `isInfixOf` message)

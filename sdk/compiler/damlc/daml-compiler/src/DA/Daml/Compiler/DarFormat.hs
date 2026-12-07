@@ -45,7 +45,7 @@ data ComponentsRefused
     = InvalidComponentsShape [A.Value]
       -- ^ The components list, which is not the one damlc writes: a single
       -- entry that names damlc and its version.
-    | ComponentNamesProgram A.Value
+    | NamesNonDAComponent A.Value
       -- ^ The entry: an @oci:\/\/@ reference or a mapping with a @path@.
     | ComponentVersionMalformed T.Text
       -- ^ The version of the damlc entry, which is not a version number.
@@ -59,7 +59,7 @@ instance Pretty ComponentsRefused where
         InvalidComponentsShape entries ->
             "the components of the embedded daml.yaml are " <> prettyEntries entries
                 <> ", and damlc writes a single damlc entry"
-        ComponentNamesProgram entry ->
+        NamesNonDAComponent entry ->
             "the components of the embedded daml.yaml have the entry " <> prettyEntry entry
                 <> ", so a build runs the program that this component declares instead of the compiler"
         ComponentVersionMalformed version ->
@@ -97,8 +97,8 @@ damlcVersionOf allowSnapshot config = do
 
 damlcVersionOfEntries :: AllowSnapshotDamlc -> [A.Value] -> Either ComponentsRefused T.Text
 damlcVersionOfEntries (AllowSnapshotDamlc allowSnapshot) entries
-    | entry : _ <- filter namesNonDaComponent entries =
-        Left (ComponentNamesProgram entry)
+    | entry : _ <- filter namesNonDAComponent entries =
+        Left (NamesNonDAComponent entry)
     | [A.String entry] <- entries
     , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
         case parseComponentVersion version of
@@ -121,8 +121,8 @@ damlcComponentName :: T.Text
 damlcComponentName = "damlc"
 
 -- | Whether an entry names a component that is not one of DA's
-namesNonDaComponent :: A.Value -> Bool
-namesNonDaComponent value = case value of
+namesNonDAComponent :: A.Value -> Bool
+namesNonDAComponent value = case value of
     A.String entry -> any (`T.isPrefixOf` entry) ["oci://", "http://", "https://", "@"]
     _ -> True
 
