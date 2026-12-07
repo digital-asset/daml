@@ -393,7 +393,6 @@ data MultiIdeState = MultiIdeState
   , misUnsafeAddNewSubIdeAndSend :: UnsafeAddNewSubIdeAndSend
   , misRebootIdeByHome :: RebootIdeByHome
   , misSdkInstallDatasVar :: SdkInstallDatasVar
-  , misIdentifier :: Maybe T.Text
   , misResolutionData :: MultiIdeResolutionDataVar
   , misGlobalErrors :: GlobalErrorsVar
   }
@@ -414,13 +413,12 @@ newMultiIdeState
   :: FilePath
   -> PackageHome
   -> Logger.Priority
-  -> Maybe T.Text
   -> [String]
   -> (MultiIdeState -> SubIdeMessageHandler)
   -> (MultiIdeState -> UnsafeAddNewSubIdeAndSend)
   -> (MultiIdeState -> RebootIdeByHome)
   -> IO MultiIdeState
-newMultiIdeState misMultiPackageHome misDefaultPackagePath logThreshold misIdentifier misSubIdeArgs subIdeMessageHandler unsafeAddNewSubIdeAndSend rebootIdeByHome = do
+newMultiIdeState misMultiPackageHome misDefaultPackagePath logThreshold misSubIdeArgs subIdeMessageHandler unsafeAddNewSubIdeAndSend rebootIdeByHome = do
   (misFromClientMethodTrackerVar :: MethodTrackerVar 'LSP.FromClient) <- newTVarIO IM.emptyIxMap
   (misFromServerMethodTrackerVar :: MethodTrackerVar 'LSP.FromServer) <- newTVarIO IM.emptyIxMap
   misSubIdesVar <- newTMVarIO @SubIdes mempty

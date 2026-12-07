@@ -360,7 +360,7 @@ latestPatchVersions allVersions =
     toPatchRelease v = (view SemVer.patch v, view SemVer.release v)
 
 snapshotReleases :: Set String
-snapshotReleases = Set.fromList ["3.3", "3.6"]
+snapshotReleases = Set.fromList ["3.3"]
 
 main :: IO ()
 main = do

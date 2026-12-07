@@ -8,28 +8,33 @@ daml_assistant_versions = [
 dpm_versions = [
     "3.4.11",
     "3.5.12",
-    "3.6.5-snapshot.20261029.206.0.v489a1522",
+    "3.6.4",
+    "3.7.5",
 ]
 sdk_versions = [
     "3.3.0-snapshot.20250930.0",
     "3.4.11",
     "3.5.12",
-    "3.6.5-snapshot.20261029.206.0.v489a1522",
+    "3.6.4",
+    "3.7.5",
     "0.0.0",
 ]
 platform_versions = [
     "3.3.0-snapshot.20250930.0",
     "3.4.11",
     "3.5.12",
-    "3.6.5-snapshot.20261029.206.0.v489a1522",
+    "3.6.4",
+    "3.7.5",
     "0.0.0",
 ]
 stable_versions = [
     "3.4.11",
     "3.5.12",
+    "3.6.4",
+    "3.7.5",
     "0.0.0",
 ]
-latest_stable_version = "3.5.12"
+latest_stable_version = "3.7.5"
 version_sha256s = {
     "3.3.0-snapshot.20250930.0": {
         "linux": "aac8d2cf931af2122287e0a1a79488fcc2daa2181e5d562cab72d72350a5834e",
@@ -49,16 +54,23 @@ version_sha256s = {
         "windows": "775bf7be411830fa0dadd9c8eda52c37d1132d88c8572de0619b3aeb9b110e3c",
         "daml_types": "d7c817e93b36973cd2b68b5a3336486a60e6bbd3d2b2a82c8dfca2bef132243c",
     },
-    "3.6.5-snapshot.20261029.206.0.v489a1522": {
-        "linux": "8f05e38ea9a84f099896987e42b64665390952acd66689659ba8df60663f8bc6",
-        "macos": "62a55000b757b5c2a1b99d74eced5bf1e090ec0c21023e54a06235838c6ac421",
-        "windows": "c83afcc6a8e53ccd9affaeb92975dd4a74f3eeb3171c7268e3992c0073aefc55",
+    "3.6.4": {
+        "linux": "c31a89057ab950d4fafa53d19d12874032f5801ea82e6fa67056c223a0e2d6c8",
+        "macos": "678ef0ef9db2f3ceb98eae11a247f12dc77718f434a5cbae71c23a98b45218bf",
+        "windows": "9310a02c5d646786484cee94a67bd7fa73890aab46ec396b2af9fc7ce0c45580",
         "daml_types": "333e01001c438c03c5864490dab4e9026505d4ea25db611c29fd008dbad7af4c",
+    },
+    "3.7.5": {
+        "linux": "4487b3de01fc74066a71920f3dcca0e2918099e24196787e5a0378a6c10710bd",
+        "macos": "9c605c80527637d56695efe55fe48b76e87da2e3728b82e3aef5c4083cc8b03a",
+        "windows": "fdfe2b574fb76414d15ec18023694d6d82e28253c1c76ef741e3a0c9d8177d0e",
+        "daml_types": "a32727cd3ed4d6b6f9883a57d0f33b734676aab3728c584ecb2d7dd3c0070cf2",
     },
 }
 internal_sdk_versions = {
     "3.3.0-snapshot.20250930.0": "3.3.0-snapshot.20250926.13852.1.v4f3223e3",
     "3.4.11": "3.4.11",
     "3.5.12": "3.5.3",
-    "3.6.5-snapshot.20261029.206.0.v489a1522": "3.6.2",
+    "3.6.4": "3.6.2",
+    "3.7.5": "3.7.4",
 }
