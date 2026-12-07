@@ -1653,7 +1653,7 @@ unpackThroughDpm (InstallRecordedDamlc install) (AllowSnapshotDamlc allowSnapsho
 rebuildUnpackedDar :: FilePath -> FilePath -> IO (Either String ())
 rebuildUnpackedDar unpackedDir outputDar =
   -- The unpack installed the damlc this tree names, so the build resolves it.
-  fmap (fmap (const ())) (runDpm unpackedDir buildArgs)
+  fmap void (runDpm unpackedDir buildArgs)
   where
     -- Multi-package support is on by default and searches upward from the
     -- package for a multi-package.yaml, so one above the work directory would
