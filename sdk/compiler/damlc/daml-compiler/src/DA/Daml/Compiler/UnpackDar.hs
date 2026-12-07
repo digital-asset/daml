@@ -22,13 +22,11 @@ import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (DalfManifest (..), readDalfManifest)
 import DA.Daml.Compiler.DarFormat
     ( AllowSnapshotDamlc
-    , BuildOption
     , ComponentsRefused
     , DependencyRefused
     , damlcVersionOf
     , dependenciesInsidePackage
     , interpolationDisabled
-    , outputsOutsidePackage
     )
 import DA.Daml.Compiler.EmbeddedDamlYaml (embeddedDamlYamlEntryPath)
 import DA.Daml.Options.Types (pkgNameVersion)
@@ -78,8 +76,6 @@ data UnpackedDar = UnpackedDar
     , unpackedNotReproducible :: [UnpackError]
       -- ^ What stops a rebuild in the tree from reproducing the DAR, while
       -- leaving the tree worth writing.
-    , unpackedOutputsOutsidePackage :: [BuildOption]
-      -- ^ The @build-options:@ that write a DAR outside the package.
     , unpackedMainPackageId :: LF.PackageId
       -- ^ The id of the package the DAR claims to hold.
     , unpackedMissingModules :: [Ghc.ModuleName]
@@ -247,7 +243,6 @@ unpackDar allowSnapshot darPath outputDir = runExceptT $ do
         , unpackedSourceRoot = sourceRoot
         , unpackedDamlcVersion = damlcVersion
         , unpackedNotReproducible = notReproducible
-        , unpackedOutputsOutsidePackage = outputsOutsidePackage (map T.pack (pBuildOptions fields))
         , unpackedMainPackageId = mainPackageId
         , unpackedMissingModules = missing
         }

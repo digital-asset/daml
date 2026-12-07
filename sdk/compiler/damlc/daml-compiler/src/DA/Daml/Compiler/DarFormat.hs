@@ -9,9 +9,6 @@ module DA.Daml.Compiler.DarFormat
     , damlcVersionOf
     , DependencyRefused (..)
     , dependenciesInsidePackage
-    , BuildOption (..)
-    , buildOptionsOf
-    , outputsOutsidePackage
     , interpolationDisabled
     ) where
 
@@ -157,49 +154,6 @@ dependenciesInsidePackage fields =
             | otherwise -> Right ()
 
     escapes path = isAbsolute path || ".." `elem` splitDirectories path
-
-data BuildOption = BuildOption
-    { optionName :: T.Text
-    , optionValue :: Maybe T.Text
-    }
-    deriving (Eq, Show)
-
--- | The options in a @build-options:@ list.
-buildOptionsOf :: [T.Text] -> [BuildOption]
-buildOptionsOf elements = case elements of
-    [] -> []
-    element : rest
-        | "--" `T.isPrefixOf` element ->
-            case T.breakOn "=" element of
-                (flag, afterFlag)
-                    | Just value <- T.stripPrefix "=" afterFlag -> withValue flag (Just value) rest
-                    | otherwise -> withSeparateValue flag rest
-        | Just afterDash <- T.stripPrefix "-" element
-        , T.length afterDash > 1 ->
-            withValue (T.take 2 element) (Just (T.drop 2 element)) rest
-        | "-" `T.isPrefixOf` element -> withSeparateValue element rest
-        | otherwise -> withValue element Nothing rest
-  where
-    withValue name value rest =
-        BuildOption {optionName = name, optionValue = value} : buildOptionsOf rest
-
-    withSeparateValue name rest = case rest of
-        value : afterValue
-            | "--" `T.isPrefixOf` name || not ("-" `T.isPrefixOf` value) ->
-                withValue name (Just value) afterValue
-        _ -> withValue name Nothing rest
-
--- | The options of a @build-options:@ list that write a file outside the
--- package.
-outputsOutsidePackage :: [T.Text] -> [BuildOption]
-outputsOutsidePackage = filter writesOutside . buildOptionsOf
-  where
-    writesOutside option =
-        optionName option `elem` ["--output", "-o"]
-            && maybe False outsideThePackage (optionValue option)
-
-    outsideThePackage value =
-        isAbsolute (T.unpack value) || ".." `elem` splitDirectories (T.unpack value)
 
 -- | Whether the @daml.yaml@ in a DAR disables the interpolation of
 -- environment variables.

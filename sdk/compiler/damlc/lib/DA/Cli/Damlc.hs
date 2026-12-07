@@ -108,7 +108,7 @@ import DA.Daml.Desugar (desugar)
 import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
-import DA.Daml.Compiler.DarFormat (AllowSnapshotDamlc (..), BuildOption (..), allowSnapshotDamlcFlag)
+import DA.Daml.Compiler.DarFormat (AllowSnapshotDamlc (..), allowSnapshotDamlcFlag)
 import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), embeddedDamlYamlBytes, unpackDar)
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
@@ -1586,13 +1586,6 @@ execUnpackDar inFile outputDir allowSnapshot =
                 <> intercalate ", " (map moduleNameString unpackedMissingModules) <> "."
             , "The build fails with Could not find module until you add it."
             ]
-        -- A build in the tree writes its DAR to the path the option names, so whoever is about to run one is told first.
-        unless (null unpackedOutputsOutsidePackage) $
-          hPutStrLn stderr $ intercalate "\n" $
-            [ "damlc build in that directory, with no -o of its own, writes the DAR outside the package:" ]
-            <> [ "  " <> T.unpack (optionName option) <> maybe "" ((" " <>) . T.unpack) (optionValue option) <> "."
-               | option <- unpackedOutputsOutsidePackage
-               ]
 
 execVerify
   :: ComponentVersion.Class.ComponentVersioned
