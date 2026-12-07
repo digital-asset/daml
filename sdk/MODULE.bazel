@@ -303,6 +303,9 @@ use_repo(lsp_types_ext, "lsp-types")
 zip_ext = use_extension("//bazel/haskell:zip_extension.bzl", "zip")
 use_repo(zip_ext, haskell_zip = "zip")
 
+cryptonite_ext = use_extension("//bazel/haskell:cryptonite_extension.bzl", "cryptonite")
+use_repo(cryptonite_ext, "cryptonite")
+
 sysctl_ext = use_extension("//bazel/assets:sysctl_extension.bzl", "sysctl_extension")
 use_repo(sysctl_ext, "sysctl")
 
@@ -422,7 +425,6 @@ HASKELL_PACKAGES = [
     "conduit-extra",
     "connection",
     "cryptohash",
-    "cryptonite",
     "exceptions",
     "http-client",
     "http-client-tls",
@@ -626,6 +628,10 @@ stack_snapshot_ext.package(
 stack_snapshot_ext.package(
     name = "zip",
     vendored = "@haskell_zip//:zip",
+)
+stack_snapshot_ext.package(
+    name = "cryptonite",
+    vendored = "@cryptonite//:cryptonite",
 )
 stack_snapshot_ext.package(
     name = "grpc-haskell-core",
