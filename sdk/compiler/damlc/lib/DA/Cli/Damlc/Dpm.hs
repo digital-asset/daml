@@ -9,6 +9,7 @@ module DA.Cli.Damlc.Dpm
     ) where
 
 import DA.Daml.Project.Consts (packagePathEnvVar, projectPathEnvVar)
+import Control.Monad (void)
 import System.Environment (getEnv, getEnvironment)
 import System.Exit (ExitCode (..))
 import System.Process (CreateProcess (..), proc, readCreateProcessWithExitCode)
@@ -44,4 +45,4 @@ runDpm directory arguments = do
 
 -- | Install the SDK and the components the project in @directory@ names.
 installPackage :: FilePath -> IO (Either String ())
-installPackage directory = fmap (fmap (const ())) (runDpm directory ["install", "package"])
+installPackage directory = fmap void (runDpm directory ["install", "package"])
