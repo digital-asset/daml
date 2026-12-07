@@ -46,17 +46,15 @@ CANTON_VERSION=$(echo "$MANIFEST_JSON" | jq -r '.annotations["com.digitalasset.v
 CANTON_DIGEST=$(echo "$MANIFEST_JSON" | jq -r '.manifests[0].digest')
 echo "> $MSG_PREFIX: $CANTON_VERSION" >&2
 
-echo "> Writing canton/canton_version.bzl" >&2
-cat > canton/canton_version.bzl <<EOF
+echo "> Writing bazel/versions/canton.version.bzl" >&2
+cat > bazel/versions/canton.version.bzl <<EOF
 # Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-CANTON_OPEN_SOURCE_TAG = "${CANTON_VERSION}"
-CANTON_OPEN_SOURCE_SHA = "${CANTON_DIGEST}"
+CANTON_VERSION = "${CANTON_VERSION}"
+CANTON_SHA256 = "${CANTON_DIGEST#sha256:}"
 
-# Use an alternative canton JAR & artifacts from the local maven cache by setting this to an absolute path
-# Consult canton/README.md
-LOCAL_CANTON_PATH = None
+CANTON_LOCAL_PATH = None
 EOF
 
 

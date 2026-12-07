@@ -1,32 +1,17 @@
 # Copyright (c) 2024 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Azure Pipelines file, see https://aka.ms/yaml
-
-# Do not run on PRs
 pr: none
 
-# Do not run on merge to main
 trigger: none
 
-# Do run on a schedule (hourly)
-#
-# This is currently (2019-08-15) broken on Azure for GitHub-hosted repos. It
-# does, however, work as expected for Azure-hosted repos. As a workaround, we
-# have created a repo inside Azure that contains an `azure-pipelines.yml` file
-# that just triggers this job.
-# (https://dev.azure.com/digitalasset/daml/_git/cron-workaround?path=/azure-pipelines.yml)
-#
-# When the situation is resolved, delete that repo in Azure and uncomment the
-# following. In the meantime, this should stay commented so we avoid running
-# jobs twice when Azure fixes this issue.
-#schedules:
-#- cron: "0 * * * *"
-#  displayName: hourly cron
-#  branches:
-#    include:
-#    - main
-#  always: true
+# TODO: the hourly schedule lives in the Azure-hosted cron-workaround repo; move it here (schedules fire for GitHub repos now, see ci/cron/daily-compat.yml) and delete that repo.
+
+variables:
+  ${{ if in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/main-2.x') }}:
+    publishing_enabled: 'true'
+  ${{ if notIn(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/main-2.x') }}:
+    publishing_enabled: 'false'
 
 jobs:
   - job: fix_bazel_cache
@@ -37,41 +22,75 @@ jobs:
     steps:
       - checkout: self
         clean: true
+      - bash: |
+          set -euo pipefail
+          printf '%s\n' \
+            'startup --output_user_root=../../daml_build/user_root' \
+            'build --disk_cache=' \
+            'common --repository_cache=../../daml_build/repository_cache' \
+            > sdk/.bazelrc.local
+        displayName: 'Local Bazel build folder (kept between runs)'
       - bash: ci/dev-env-install.sh
         displayName: 'Build/Install the Developer Environment'
+      - template: ci/bazel-tool-unix.yml
+        parameters:
+          target: //ci/cron:cron
+          name: cron
       - template: ci/bash-lib.yml
         parameters:
           var_name: bash-lib
       - bash: |
           set -euo pipefail
-          cd sdk
-          eval "$(dev-env/bin/dade assist)"
           source $(bash-lib)
 
-          bazel build //ci/cron:cron
+          delete_flag=""
+          if [ '${{ variables.publishing_enabled }}' = 'true' ]; then
+            delete_flag="--delete"
+          else
+            echo "Only listing invalid entries; they would be deleted if this were running on main."
+          fi
 
-          wrap_gcloud "$GCRED" "./bazel-bin/ci/cron/cron bazel-cache --age 75 --delete --cache-suffix '**'"
+          wrap_gcloud "$GCRED" "cron bazel-cache --age 75 $delete_flag --cache-suffix '**'"
         displayName: 'Fix Bazel Cache'
         env:
           GCRED: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
+      - bash: (cd sdk && bazelisk shutdown) || true
+        displayName: 'Shut down Bazel'
+        condition: always()
       - template: ci/tell-slack-failed.yml
 
   - job: vscode_marketplace
-    timeoutInMinutes: 10
+    timeoutInMinutes: 60
     pool:
       name: 'ubuntu_20_04'
       demands: assignment -equals default
     steps:
       - checkout: self
         clean: true
-      - bash: ci/dev-env-install.sh
-        displayName: 'Build/Install the Developer Environment'
+      - bash: |
+          set -euo pipefail
+          printf '%s\n' \
+            'startup --output_user_root=../../daml_build/user_root' \
+            'build --disk_cache=' \
+            'common --repository_cache=../../daml_build/repository_cache' \
+            > sdk/.bazelrc.local
+        displayName: 'Local Bazel build folder (kept between runs)'
+      - template: ci/bazelisk-unix.yml
+      - template: ci/bazel-tool-unix.yml
+        parameters:
+          target: //bazel/tools:jq
+          name: jq
+      - template: ci/bazel-tool-unix.yml
+        parameters:
+          target: '@dpm_binary//:dpm'
+          name: dpm
+      - template: ci/bazel-tool-unix.yml
+        parameters:
+          target: '@bazel_tools//tools/zip:zipper'
+          name: zipper
       - bash: |
           set -euo pipefail
           cd sdk
-
-          # Enter dade assist for tools needed to find correct git branch
-          eval "$(dev-env/bin/dade-assist)"
 
           AUTH=$(echo -n "OAuth:${MARKETPLACE_TOKEN}" | base64 -w0)
           MARKET=$(curl -H "Authorization: Basic $AUTH" \
@@ -79,75 +98,86 @@ jobs:
                         -sSfL \
                         "https://marketplace.visualstudio.com/_apis/gallery/publishers/DigitalAssetHoldingsLLC/extensions/daml?flags=1" \
                         | jq -r '.versions[0].version')
-          
-          # Grab latest damlc by reading all public/stable versions, filtering only full version strings (i.e. 3.5.1), taking maximum
-          # Version ordering is achieved by transforming simple semver into list of integers, and taking the max of this list (which jq does correctly)
-          latest_damlc=$(bazel run @dpm_binary//:dpm -- tags oci://europe-docker.pkg.dev/da-images/public/components/damlc \
+
+          latest_damlc=$(dpm tags oci://europe-docker.pkg.dev/da-images/public/components/damlc \
                         | jq -Rrs '. | split("\n")
                                      | map(select(test("^[0-9]+\\.[0-9]+\\.[0-9]+$")))
                                      | max_by(split(".")|map(tonumber))')
+
           if [[ "$latest_damlc" != "$MARKET" ]]; then
-            echo "Publishing $latest_damlc to VSCode Marketplace"
-            # Get extension vsix by installing this damlc in temp dir
-            # Need the temp dir to be in sdk, so we can use dev-env commands on it (see zip later)
-            tmp_dir=$(mktemp -d -p $(pwd))
-            trap "cd; rm -rf $tmp_dir" EXIT
-            # Use single component with sdk-less install to grab only damlc
-            cat << EOF > "$tmp_dir/daml.yaml"
-          components:
-            - damlc:$latest_damlc
-          EOF
-            # Install said damlc to this temp dir
-            DPM_HOME=$tmp_dir DAML_PROJECT=$tmp_dir bazel run @dpm_binary//:dpm -- install package
+            echo "Marketplace has $MARKET, latest damlc is $latest_damlc"
+            tmp_dir=$(mktemp -d)
+            trap 'rm -rf "$tmp_dir"' EXIT
 
-            # Do not assume knowledge of dpm inner structure, ask `dpm resolve` for the component path
-            damlc_path=$(DPM_HOME=$tmp_dir DAML_PROJECT=$tmp_dir bazel run @dpm_binary//:dpm -- resolve --output json \
+            printf 'components:\n  - damlc:%s\n' "$latest_damlc" > "$tmp_dir/daml.yaml"
+            DPM_HOME=$tmp_dir DAML_PROJECT=$tmp_dir dpm install package
+            damlc_path=$(DPM_HOME=$tmp_dir DAML_PROJECT=$tmp_dir dpm resolve --output json \
                         | jq -r --arg path "$tmp_dir" '.Packages[$path].ComponentsV2.damlc.path')
-
-            # Assume knowledge of the component structure, since we publish it here
             extension_path=$damlc_path/damlc-dist-dpm/resources/daml-bundled.vsix
 
-            # The bundled extension is still called "daml-bundled". We need to rename it to "daml" to replace the existing marketplace
-            # The name is only used in two place, `extension/package.json` and `extension.vsixmanifest`. We run a simple grep and replace over the zip
-            unzip "$extension_path" -d "$tmp_dir/daml"
+            mkdir "$tmp_dir/daml"
+            (cd "$tmp_dir/daml" && zipper x "$extension_path")
             sed -i 's/daml-bundled/daml/g' "$tmp_dir/daml/extension.vsixmanifest" "$tmp_dir/daml/extension/package.json"
-            # Zip doesn't let you set the "directory root", you have to cd to it
-            # if "tmp_dir" wasn't under "daml/sdk", we would not be able to use "zip"
-            (cd "$tmp_dir/daml" && zip -r -X "$tmp_dir/daml.vsix" .)
+            (
+              cd "$tmp_dir/daml"
+              mapfile -t vsix_files < <(find . -type f -printf '%P\n' | LC_ALL=C sort)
+              zipper cC "$tmp_dir/daml.vsix" "${vsix_files[@]}"
+            )
 
-            # Publish the renamed vsix directly. We do not check out the branch of the release, so can safely assume the correct path to `vsce`
-            bazel run @daml_extension_deps//@vscode/vsce/bin:vsce -- publish --packagePath "$tmp_dir/daml.vsix" -p $MARKETPLACE_TOKEN
-            rm -rf "$tmp_dir"
+            if [ '${{ variables.publishing_enabled }}' = 'true' ]; then
+              bazelisk run //compiler/daml-extension:vsce -- publish --packagePath "$tmp_dir/daml.vsix" -p "$MARKETPLACE_TOKEN"
+            else
+              echo "Would publish $latest_damlc ($(stat -c %s "$tmp_dir/daml.vsix") bytes) to the VSCode Marketplace if this were running on main."
+            fi
           else
             echo "Version on marketplace is already the latest ($latest_damlc)."
           fi
         displayName: 'Publish to VSCode Marketplace'
         env:
           MARKETPLACE_TOKEN: $(VSCODE_MARKETPLACE_TOKEN)
+      - bash: (cd sdk && bazelisk shutdown) || true
+        displayName: 'Shut down Bazel'
+        condition: always()
       - template: ci/tell-slack-failed.yml
 
   - job: download_stats
-    timeoutInMinutes: 10
+    timeoutInMinutes: 30
     pool:
       name: "ubuntu_20_04"
       demands: assignment -equals default
     steps:
       - checkout: self
         clean: true
+      - bash: |
+          set -euo pipefail
+          printf '%s\n' \
+            'startup --output_user_root=../../daml_build/user_root' \
+            'build --disk_cache=' \
+            'common --repository_cache=../../daml_build/repository_cache' \
+            > sdk/.bazelrc.local
+        displayName: 'Local Bazel build folder (kept between runs)'
+      - bash: ci/dev-env-install.sh
+        displayName: 'Build/Install the Developer Environment'
       - template: ci/bash-lib.yml
         parameters:
           var_name: bash-lib
       - bash: |
           set -euo pipefail
-
-          eval "$(cd sdk; dev-env/bin/dade-assist)"
           source $(bash-lib)
 
           STATS=$(mktemp)
           curl https://api.github.com/repos/digital-asset/daml/releases -sSfL | gzip -9 > $STATS
 
-          gcs "$GCRED" cp $STATS gs://daml-data/downloads/$(date -u +%Y%m%d_%H%M%SZ).json.gz
+          target=gs://daml-data/downloads/$(date -u +%Y%m%d_%H%M%SZ).json.gz
+          if [ '${{ variables.publishing_enabled }}' = 'true' ]; then
+            gcs "$GCRED" cp $STATS "$target"
+          else
+            echo "Would upload $(stat -c %s "$STATS") bytes to $target if this were running on main."
+          fi
         displayName: 'Download Stats'
         env:
           GCRED: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
+      - bash: (cd sdk && bazelisk shutdown) || true
+        displayName: 'Shut down Bazel'
+        condition: always()
       - template: ci/tell-slack-failed.yml

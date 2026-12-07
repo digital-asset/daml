@@ -7,6 +7,7 @@ header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
 ## Until 2026-12-08 (Exclusive)
+- Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.
 - Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
   negative `y`. Before, it returned `0.0`. This change can break code that
   uses `0.0 ** y` with a negative `y`. (PR #23669)
