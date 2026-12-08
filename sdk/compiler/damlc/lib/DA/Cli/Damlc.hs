@@ -109,7 +109,12 @@ import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
 import DA.Daml.Compiler.DarFormat (AllowSnapshotDamlc (..), allowSnapshotDamlcFlag)
-import DA.Daml.Compiler.UnpackDar (UnpackedDar (..), embeddedDamlYamlBytes, unpackDar)
+import DA.Daml.Compiler.UnpackDar
+    ( UnpackedDar (..)
+    , embeddedDamlYamlBytes
+    , recordedDamlcVersion
+    , unpackDar
+    )
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
     , rebuiltDarName
@@ -1614,23 +1619,27 @@ execVerify inFile workDirectory install allowSnapshot =
 -- runs there.
 unpackThroughDpm
   :: InstallRecordedDamlc -> AllowSnapshotDamlc -> FilePath -> FilePath -> IO (Either String ())
-unpackThroughDpm (InstallRecordedDamlc install) (AllowSnapshotDamlc allowSnapshot) darPath outputDir = do
-  embedded <- embeddedDamlYamlBytes darPath
-  case embedded of
-    Left reason -> pure (Left (DA.Pretty.renderPretty reason))
-    Right bytes -> do
-      let compilerDir = takeDirectory outputDir </> "compiler"
-      createDirectoryIfMissing True compilerDir
-      BSL.writeFile (compilerDir </> "daml.yaml") bytes
-      installed <-
-        if install then installPackage compilerDir else pure (Right ())
-      case installed of
-        -- An install that fails leaves this machine without the compiler the
-        -- DAR records, which says nothing about the DAR, so it exits as a
-        -- verify that could not run.
-        Left err ->
-          throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
-        Right () -> do
+unpackThroughDpm
+  (InstallRecordedDamlc install)
+  snapshotFlag@(AllowSnapshotDamlc allowSnapshot)
+  darPath
+  outputDir = do
+    embedded <- embeddedDamlYamlBytes darPath
+    case embedded of
+      Left reason -> pure (Left (DA.Pretty.renderPretty reason))
+      -- The components: entry is checked before the daml.yaml is written,
+      -- because dpm resolves whatever that entry names as soon as it runs in
+      -- the directory. An entry that breaks the format rule is refused here
+      -- with the rule it breaks, instead of reaching dpm as a component to
+      -- resolve.
+      Right bytes -> case recordedDamlcVersion snapshotFlag bytes of
+        Left reason -> pure (Left (DA.Pretty.renderPretty reason))
+        Right damlcVersion -> do
+          let compilerDir = takeDirectory outputDir </> "compiler"
+          createDirectoryIfMissing True compilerDir
+          BSL.writeFile (compilerDir </> "daml.yaml") bytes
+          installRecordedDamlc install compilerDir
+          checkRecordedDamlcRuns damlcVersion compilerDir
           -- The child damlc reads the DAR, so the flag that relaxes what it
           -- accepts has to reach it.
           unpacked <- runDpm compilerDir $
@@ -1644,6 +1653,36 @@ unpackThroughDpm (InstallRecordedDamlc install) (AllowSnapshotDamlc allowSnapsho
             Right report -> do
               unless (null report) $ hPutStr stderr report
               pure (Right ())
+
+-- | Install the damlc that the project in @compilerDir@ names, when the
+-- operator asked for it.
+--
+-- An install that fails leaves this machine without the compiler the DAR
+-- records, which says nothing about the DAR, so it throws and @verify@ exits
+-- as a run that compared nothing.
+installRecordedDamlc :: Bool -> FilePath -> IO ()
+installRecordedDamlc install compilerDir =
+  when install $
+    installPackage compilerDir >>= \case
+      Left err ->
+        throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
+      Right () -> pure ()
+
+-- | Check that dpm can run the damlc that the project in @compilerDir@ names.
+--
+-- dpm resolves that component before it runs the command, so @damlc --help@
+-- reports whether this machine holds the damlc the DAR records without
+-- reading the DAR or writing anything. Its absence is a failure of the
+-- machine, and an unpack that runs without this check reports it as a DAR
+-- that is not verifiable.
+checkRecordedDamlcRuns :: T.Text -> FilePath -> IO ()
+checkRecordedDamlcRuns damlcVersion compilerDir =
+  runDpm compilerDir ["damlc", "--help"] >>= \case
+    Left err ->
+      throwIO $ userError $
+        "dpm cannot run the damlc " <> T.unpack damlcVersion
+          <> " the DAR records: " <> err
+    Right _ -> pure ()
 
 -- | Build the tree `damlc verify` unpacked, through dpm, so that the damlc the
 -- embedded daml.yaml names is the compiler that rebuilds the DAR.
