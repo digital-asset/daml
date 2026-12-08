@@ -1029,7 +1029,8 @@ bazel run //ledger-client/nanobot-sample-app:ping-pong-exec -- --help
 
 External dependencies are these that are not defined and built within the local
 workspace, but are defined in an external workspace in some way. The most
-common case are Maven JAR dependencies which are fetched from Artifactory.
+common case are Maven JAR dependencies which are fetched from Google Cloud
+Storage.
 
 We distinguish direct and transitive dependencies. Direct dependencies are
 explicitly defined on targets in the local workspace. Most commonly on the

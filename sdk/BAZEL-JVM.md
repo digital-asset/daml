@@ -25,7 +25,8 @@ guide where possible.
 The structure of this guide is as follows: First, we describe how to define
 external dependencies to your project in Bazel. This includes additional Bazel
 rules that you may need to import from external workspaces, Maven JAR
-dependencies, or other artifacts that need to be fetched from Artifactory.
+dependencies, or other artifacts that need to be fetched from Google Cloud
+Storage.
 Then, we describe how to build a JVM project with Bazel. This covers the
 project structure, in particular when coming from SBT, and the details of
 defining Java and Scala targets in Bazel. In the very end we talk about the
@@ -101,7 +102,7 @@ See the [`rules_scala` setup guide][rules_scala_setup] for further details.
 ### Maven JAR Dependencies
 
 Next, we consider the most common case of Maven JARs which are distributed on
-Artifactory. We distinguish direct and transitive dependencies. Direct
+Google Cloud Storage. We distinguish direct and transitive dependencies. Direct
 dependencies are explicitly defined on targets in the local workspace.
 Transitive dependencies are introduced implicitly as dependencies of direct
 dependencies. It is preferable to only have to define direct dependencies and
