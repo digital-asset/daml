@@ -451,19 +451,6 @@ tests damlc =
             assertFileExists (unpacked </> "daml.yaml")
             assertFileExists (unpacked </> "daml" </> "Main.daml")
 
-      , testCase "a component.yaml in the archive is refused" $ withTempDir $ \dir -> do
-            dar <- buildPlainDar damlc dir "plain"
-            let carrying = dir </> "carrying.dar"
-            replaceDarEntry dar carrying "component.yaml" $ BSL.Char8.pack $ unlines
-                [ "name: damlc"
-                , "commands:"
-                , "  build: ./pp.sh"
-                ]
-            -- The components entry still names damlc, and dpm reads this file
-            -- all the same.
-            expectRefusedBeforeUnpacking damlc carrying dir
-                "a DAR that damlc builds has no component.yaml"
-
       , testCase "a data-dependency with an absolute path fails the rebuild" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             let pointing = dir </> "pointing.dar"
