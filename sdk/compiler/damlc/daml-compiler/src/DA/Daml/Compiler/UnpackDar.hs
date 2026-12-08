@@ -335,14 +335,14 @@ bytesWrittenTo written outputDir path =
     Zip.fromEntry <$> lookup (normalise (outputDir </> path)) written
 
 insidePackage :: FilePath -> FilePath -> FilePath
-insidePackage packageDir name = case stripPrefix (separated packageDir) (separated name) of
+insidePackage packageDir name = case stripPrefix (splitPathAnyOS packageDir) (splitPathAnyOS name) of
     Just rest@(_ : _) -> joinPath rest
     _ -> name
 
 -- | The segments of an archive entry name. Archive entries name their parts
 -- with \"/\", and a \"\\\" is a separator on Windows, so both are split on.
-separated :: FilePath -> [String]
-separated = splitWhen (\character -> character == '/' || character == '\\')
+splitPathAnyOS :: FilePath -> [String]
+splitPathAnyOS = splitWhen (\character -> character == '/' || character == '\\')
 
 -- | Whether an archive entry name ends with a separator, which is how the zip
 -- format marks a directory entry. An archive may write the Windows separator
@@ -365,7 +365,7 @@ entryDestination outputDir name
     | not (rootSegments `isPrefixOf` splitDirectories destination) = Nothing
     | otherwise = Just destination
   where
-    segments = separated name
+    segments = splitPathAnyOS name
     destination = normalise (outputDir </> name)
     rootSegments = splitDirectories (normalise outputDir)
 
