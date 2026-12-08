@@ -6,6 +6,11 @@ schedule, i.e. if you add an entry effective at or after the first
 header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
+## Until 2026-12-15 (Exclusive)
+- JavaScript codegen: `@daml/types` now imports the lodash functions it uses
+  individually, so bundlers no longer include all of lodash. The lodash part
+  of a minified bundle shrinks from 71 kB to 31 kB.
+
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.
 - Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
