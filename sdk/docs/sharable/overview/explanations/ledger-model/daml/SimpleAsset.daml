@@ -167,14 +167,17 @@ lockUnlock = script do
     bob <- allocateParty "Bob"
     bank <- allocateParty "Bank"
 
-    let now = time (date 2025 Jun 15) 0 0 0 
+    let now = time (date 2025 Jun 15) 1 0 0
     setTime now
+    passTime $ hours (-1)
 -- SNIPPET-lock-unlock-BEGIN
     let asset = SimpleAsset with
          issuer = bank
          owner = alice
          asset = "1 CHF"
     before <- submit bank $ do createCmd asset
+
+    passTime $ hours 1
 
     let expiresAt = now `addRelTime` (hours 10)
     locked <- submit (actAs [alice, bob]) $ do
@@ -194,7 +197,7 @@ lockExhibitUnlock = script do
 
     let now = time (date 2025 Jun 15) 0 0 0 
     setTime now
--- SNIPPET-lock-unlock-BEGIN
+-- SNIPPET-lock-exhibit-unlock-BEGIN
     let asset = SimpleAsset with
          issuer = bank
          owner = alice
@@ -213,5 +216,5 @@ lockExhibitUnlock = script do
     passTime $ seconds (- 1)
 
     after <- submit bob $ do exerciseCmd locked Unlock
--- SNIPPET-lock-unlock-END
+-- SNIPPET-lock-exhibit-unlock-END
     pure ()
