@@ -24,10 +24,14 @@ import DA.Numeric (pi)
 infixr 8 **
 
 -- | Take a power of a number Example: `2.0 ** 3.0 == 8.0`.
+--
+-- `x ** 0.0` is `1.0` for any `x`.
+-- `0.0 ** y` is `0.0` for positive `y` and an error for negative `y`.
 (**) : Decimal -> Decimal -> Decimal
 x ** y
   | y == 0.0 = 1.0
-  | x == 0.0 = 0.0
+  | x == 0.0 && y > 0.0 = 0.0
+  | x == 0.0 = error "exponentiation is undefined for zero base with negative exponent"
   | otherwise = exp (y * log x)
 
 -- | Calculate the square root of a Decimal.
@@ -45,6 +49,9 @@ sqrt x
 exp : Decimal -> Decimal
 exp x
   | x == 0.0 = 1.0
+  -- For x < -24.0, the result is less than 0.5 * 10^-10, so it rounds to 0.0.
+  -- This guard also stops an overflow in `exp (negate x)` for x <= -64.0.
+  | x < -24.0 = 0.0
   | x < 0.0 = 1.0 / exp (negate x)
   | otherwise =
     let (y, e) = expInner 1.0 1.0 x
