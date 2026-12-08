@@ -46,20 +46,25 @@ import com.typesafe.scalalogging.StrictLogging
 import org.apache.pekko.stream.Materializer
 import cats.data.NonEmptySet
 import com.digitalasset.daml.lf.language.PackageInterface
-import scalaz.std.either._
-import scalaz.std.map._
-import scalaz.std.option._
-import scalaz.std.scalaFuture._
-import scalaz.syntax.traverse._
-import scalaz.{Applicative, NonEmptyList, Traverse}
+import cats.instances.either._
+import cats.instances.sortedMap._
+import cats.instances.option._
+import cats.instances.future._
+import cats.syntax.traverse._
+import cats.{Applicative, Traverse, Eval}
+import cats.data.NonEmptyList
 import spray.json._
+import scala.collection.immutable.SortedMap
 
 import java.nio.file.Path
 import scala.concurrent.{ExecutionContext, Future}
 
 object LfValueCodec extends ApiCodecCompressed(false, false)
 
-case class Participant(participant: String)
+case class Participant(participant: String) extends Ordered[Participant] {
+  def compare(that: Participant): Int = this.participant compare that.participant
+}
+
 case class ApiParameters(
     host: String,
     port: Int,
@@ -69,8 +74,8 @@ case class ApiParameters(
 )
 case class Participants[+T](
     default_participant: Option[T],
-    participants: Map[Participant, T],
-    party_participants: Map[Party, Participant],
+    participants: SortedMap[Participant, T],
+    party_participants: SortedMap[Party, Participant],
 ) {
   private def getPartyParticipant(party: Party): Either[String, T] =
     party_participants.get(party) match {
@@ -79,12 +84,11 @@ case class Participants[+T](
       case Some(participant) => getParticipant(Some(participant))
     }
   def getPartiesParticipant(parties: NonEmptySet[Party]): Either[String, T] = {
-    import scalaz.syntax.foldable._
     for {
-      participants <- NonEmptyList[Party](parties.head, parties.tail.toList: _*)
+      participants <- NonEmptyList[Party](parties.head, parties.tail.toList)
         .traverse(getPartyParticipant(_))
       participant <-
-        if (participants.all(_ == participants.head)) {
+        if (participants.forall(_ == participants.head)) {
           Right(participants.head)
         } else {
           Left(
@@ -133,14 +137,25 @@ object Participants {
         fa.party_participants,
       )
 
-    override def traverseImpl[G[_]: Applicative, A, B](
+    override def foldLeft[A, B](fa: Participants[A], b: B)(f: (B, A) => B): B = {
+      import cats.syntax.foldable._
+      fa.participants.values.foldLeft(fa.default_participant.foldLeft(b)(f))(f)
+    }
+
+    override def foldRight[A, B](fa: Participants[A], lb: Eval[B])(
+        f: (A, Eval[B]) => Eval[B]
+    ): Eval[B] = {
+      import cats.syntax.foldable._
+      fa.default_participant.foldRight(fa.participants.values.foldRight(lb)(f))(f)
+    }
+
+    override def traverse[G[_], A, B](
         fa: Participants[A]
-    )(f: A => G[B]): G[Participants[B]] = {
-      import scalaz.syntax.apply._
-      import scalaz.syntax.traverse._
+    )(f: A => G[B])(implicit appG: Applicative[G]): G[Participants[B]] = {
+      import cats.syntax.traverse._
       val gb: G[Option[B]] = fa.default_participant.traverse(f)
-      val gbs: G[Map[Participant, B]] = fa.participants.traverse(f)
-      ^(gb, gbs)((b, bs) => Participants(b, bs, fa.party_participants))
+      val gbs: G[SortedMap[Participant, B]] = fa.participants.traverse(f)
+      appG.map2(gb, gbs)((b, bs) => Participants(b, bs, fa.party_participants))
     }
   }
 }
@@ -176,6 +191,17 @@ object ParticipantsJsonProtocol extends DefaultJsonProtocol {
       case _ => deserializationError("Expected UserId string")
     }
     def write(id: Option[Ref.UserId]) = JsString(id.getOrElse(""))
+  }
+  implicit def sortedMapFormat[K, V](implicit
+      formatK: JsonFormat[K],
+      formatV: JsonFormat[V],
+      ordK: Ordering[K],
+  ): JsonFormat[SortedMap[K, V]] = {
+    val mf = mapFormat[K, V]
+    new JsonFormat[SortedMap[K, V]] {
+      override def write(obj: SortedMap[K, V]) = mf.write(obj.toMap)
+      override def read(js: JsValue) = SortedMap.from(mf.read(js))
+    }
   }
   implicit val apiParametersFormat: RootJsonFormat[ApiParameters] = jsonFormat5(ApiParameters)
   implicit val participantsFormat: RootJsonFormat[Participants[ApiParameters]] = jsonFormat3(
@@ -312,8 +338,8 @@ object Runner {
       Participants(
         default_participant =
           Some(new IdeLedgerClient(compiledPackages, machineLogger, () => false, snapshotDir)),
-        participants = Map.empty,
-        party_participants = Map.empty,
+        participants = SortedMap.empty,
+        party_participants = SortedMap.empty,
       )
     )
 
@@ -337,12 +363,12 @@ object Runner {
       esf: ExecutionSequencerFactory,
       mat: Materializer,
   ): Future[ExtendedValue] = {
-    val darMap = dar.all.toMap
+    val darMap = SortedMap.from(dar.all)
     val majorVersion = dar.main._2.languageVersion.major
     val compiledPackages =
       PureCompiledPackages.assertBuild(darMap, defaultCompilerConfig)
     def convert(json: JsValue, typ: Type) = {
-      val pkgIface = PackageInterface(dar.all.toMap)
+      val pkgIface = PackageInterface(SortedMap.from(dar.all))
       Converter(majorVersion).fromJsonValue(pkgIface, typ, json)
     }
     run(
@@ -434,7 +460,7 @@ object Runner {
       esf: ExecutionSequencerFactory,
       mat: Materializer,
   ): (Future[ExtendedValue], IdeLedgerContext) = {
-    val initialClients = Participants(Some(initialClient), Map.empty, Map.empty)
+    val initialClients = Participants(Some(initialClient), SortedMap.empty, SortedMap.empty)
     val (resultF, oIdeLedgerContext) = runWithOptionalIdeContext(
       compiledPackages,
       scriptId,
@@ -521,10 +547,10 @@ private[lf] class Runner(
   }
 
   // Maps GHC unit ids to LF package ids. Used for location conversion.
-  val knownPackages: Map[String, PackageId] = (for {
+  val knownPackages: SortedMap[String, PackageId] = SortedMap.from(for {
     entry <- compiledPackages.signatures
     (pkgId, pkg) = entry
-  } yield (pkg.metadata.nameDashVersion -> pkgId)).toMap
+  } yield (pkg.metadata.nameDashVersion -> pkgId))
 
   def runWithClients(
       initialClients: Participants[ScriptLedgerClient],

@@ -70,8 +70,8 @@ import io.grpc.{Status, StatusRuntimeException}
 import io.grpc.protobuf.StatusProto
 import com.google.rpc.status.{Status => GoogleStatus}
 import cats.data.NonEmptySet
-import scalaz.std.either._
-import scalaz.std.list._
+import cats.instances.either._
+import cats.instances.list._
 import com.digitalasset.daml.lf.crypto
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -433,7 +433,7 @@ class GrpcLedgerClient(
     ScriptLedgerClient.SubmitFailure,
     (Seq[ScriptLedgerClient.CommandResult], ScriptLedgerClient.TransactionTree),
   ]] = {
-    import scalaz.syntax.traverse._
+    import cats.syntax.traverse._
     val ledgerDisclosures =
       disclosures.map { case Disclosure(tmplId, cid, blob) =>
         DisclosedContract(
