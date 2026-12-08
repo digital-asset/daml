@@ -14,7 +14,6 @@ module DA.Daml.Compiler.UnpackDar
 import qualified "zip-archive" Codec.Archive.Zip as Zip
 import Control.Exception.Safe (displayException, onException)
 import Control.Monad (filterM, forM_, unless, when)
-import Control.Monad.Extra (whenJust)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Trans.Except (ExceptT (..), runExceptT, throwE)
 import qualified DA.Daml.LF.Ast as LF
@@ -60,7 +59,6 @@ import System.FilePath
     , normalise
     , splitDirectories
     , takeDirectory
-    , takeFileName
     , (<.>)
     , (</>)
     )
@@ -91,8 +89,6 @@ data UnpackError
     | SourceEscapesPackageRoot FilePath
     | ComponentsNotFromDamlc ComponentsRefused
       -- ^ The @components:@ are not the ones damlc writes, so damlc did not assemble this archive.
-    | ComponentFileInArchive FilePath
-      -- ^ The path of a @component.yaml@ in the archive, which dpm reads to decide which program performs a build.
     | DependencyOutsideArchive DependencyRefused
     | InterpolationEnabled
       -- ^ The embedded file leaves interpolation on, so a rebuild substitutes values of this machine into its fields.
@@ -121,11 +117,6 @@ instance Pretty UnpackError where
             "source " <> show source <> " in the " <> embeddedDamlYamlEntryPath
                 <> " the DAR carries resolves outside the package root"
         ComponentsNotFromDamlc reason -> renderPretty reason
-        -- `components:` cannot name a directory, so an archive carrying
-        -- a component.yaml was not assembled by damlc.
-        ComponentFileInArchive path ->
-            "the DAR has the archive entry " <> show path
-                <> ", and a DAR that damlc builds has no component.yaml"
         DependencyOutsideArchive reason -> renderPretty reason
         InterpolationEnabled ->
             "the " <> embeddedDamlYamlEntryPath
@@ -185,8 +176,6 @@ unpackDar allowSnapshot darPath outputDir = runExceptT $ do
     damlcVersion <-
         liftEither ComponentsNotFromDamlc
             =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf allowSnapshot config)
-    whenJust (componentFilePath (map Zip.eRelativePath (Zip.zEntries archive))) $
-        throwE . ComponentFileInArchive
     disabled <- liftEither EmbeddedDamlYamlUnparseable (interpolationDisabled config)
 
     -- relativeSource refuses to write a source: that escapes, and this reads the field back as untrusted text.
@@ -272,10 +261,6 @@ embeddedDamlYamlBytes darPath = runExceptT $ do
 
 identityOf :: LF.PackageName -> Maybe LF.PackageVersion -> T.Text
 identityOf name version = T.pack (Ghc.unitIdString (pkgNameVersion name version))
-
-componentFilePath :: [FilePath] -> Maybe FilePath
-componentFilePath paths =
-    listToMaybe [path | path <- paths, takeFileName path == "component.yaml"]
 
 -- | The prefix to prepend to each .daml source path, so that the modules
 -- end up where @source@ of the daml.yaml expects them.
