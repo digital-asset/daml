@@ -376,11 +376,12 @@ tests damlc =
             out <- expectVerify damlc broken (ExitFailure 2)
             assertInfixOf "build failed" out
 
-      , testCase "a DAR that records a damlc dpm cannot resolve fails the rebuild" $ withTempDir $ \dir -> do
+      , testCase "a DAR that records a damlc dpm cannot resolve is an error, not a mismatch" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             embedded <- embeddedDamlYamlOf dar
-            -- A release version, which the unpack accepts, so that the
-            -- rebuild is the step that fails. No damlc 99.99.99 was released.
+            -- A release version, so that the components: entry follows the
+            -- format rule and dpm is the step that fails. No damlc 99.99.99
+            -- was released.
             let otherCompiler = "99.99.99"
                 rewritten =
                     [ if "- damlc:" `isPrefixOf` line
@@ -391,10 +392,11 @@ tests damlc =
                 relabelled = dir </> "relabelled.dar"
             assertInfixOf otherCompiler (unlines rewritten)
             withEmbeddedDamlYaml dar relabelled rewritten
-            -- The rebuild asks dpm for the damlc the daml.yaml names, and no
-            -- component carries this version, so the build does not start.
-            -- What it says comes from dpm, so only the code is claimed here.
-            void $ expectVerify damlc relabelled (ExitFailure 2)
+            -- No component carries this version, so this machine cannot run
+            -- the damlc the DAR records and verify compares nothing. That is
+            -- a failure of the machine, not of the DAR, so it is the error
+            -- code rather than a mismatch or a build failure.
+            void $ expectVerify damlc relabelled (ExitFailure 4)
 
       , testCase "unpack-dar refuses an output directory that is not empty" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
@@ -442,8 +444,11 @@ tests damlc =
             withEmbeddedDamlYaml dar recorded $
                 embeddedDamlYamlFor "plain" ["- damlc:" <> snapshotVersion] []
             -- A snapshot version does not name a released damlc, so the DAR
-            -- is refused without --allow-snapshot-damlc.
-            expectRefusedBeforeUnpacking damlc recorded dir snapshotVersion
+            -- is refused without --allow-snapshot-damlc. The reason is a
+            -- phrase of the message rather than the version alone, because
+            -- dpm names the component it cannot resolve in its own error.
+            expectRefusedBeforeUnpacking damlc recorded dir
+                "which is not a release version"
             -- With the flag the version is accepted, and the unpack writes
             -- the tree it writes for any other DAR.
             let unpacked = dir </> "allowed"
@@ -478,7 +483,7 @@ tests damlc =
             writeFileUTF8 (mine </> "daml.yaml") "name: mine\nversion: 1.0.0\nsource: daml\n"
             writeFileUTF8 (mine </> "daml" </> "Mine.daml") "module Mine where"
             out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 4)
-            assertInfixOf "is neither empty nor absent" out
+            assertInfixOf "holds files verify did not write" out
             assertFileExists (mine </> "daml.yaml")
             assertFileExists (mine </> "daml" </> "Mine.daml")
 
@@ -534,7 +539,7 @@ tests damlc =
             createDirectoryIfMissing True (work </> "unpacked")
             writeFileUTF8 (work </> "unpacked" </> "mine.txt") "mine"
             out <- expectVerifyWith damlc ["--work-directory", work] dar (ExitFailure 4)
-            assertInfixOf "neither empty nor absent" out
+            assertInfixOf "holds files verify did not write" out
             assertFileExists (work </> "unpacked" </> "mine.txt")
 
       , testCase "a relative work directory is the one the caller named" $

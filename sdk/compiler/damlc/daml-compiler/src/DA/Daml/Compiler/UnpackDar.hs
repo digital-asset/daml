@@ -7,6 +7,7 @@ module DA.Daml.Compiler.UnpackDar
     , UnpackError(..)
     , unpackDar
     , embeddedDamlYamlBytes
+    , recordedDamlcVersion
     , relocationRoot
     , entryDestination
     ) where
@@ -35,6 +36,7 @@ import DA.Daml.Project.Types (ConfigError)
 import DA.Pretty (Pretty (..), renderPretty, string)
 import qualified Data.ByteString.Lazy as BSL
 import Data.Char (toLower)
+import Data.Functor.Identity (runIdentity)
 import Data.List (isPrefixOf, isSuffixOf, sortOn, stripPrefix)
 import Data.List.Extra (groupOn, intercalate, splitOn)
 import Data.List.Split (splitWhen)
@@ -173,9 +175,7 @@ unpackDar allowSnapshot darPath outputDir = runExceptT $ do
         Just bytes -> pure bytes
     config <- embeddedConfig embeddedBytes
     fields <- liftEither EmbeddedDamlYamlUnparseable (parsePackageConfig config)
-    damlcVersion <-
-        liftEither ComponentsNotFromDamlc
-            =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf allowSnapshot config)
+    damlcVersion <- damlcVersionOfEmbedded allowSnapshot config
     disabled <- liftEither EmbeddedDamlYamlUnparseable (interpolationDisabled config)
 
     -- relativeSource refuses to write a source: that escapes, and this reads the field back as untrusted text.
@@ -246,6 +246,25 @@ embeddedConfig bytes = do
                     <> " the DAR carries is not valid UTF-8: " <> show err
         Right text -> pure text
     liftEither EmbeddedDamlYamlUnparseable (readPackageConfigPure text)
+
+-- | The damlc version the @components:@ entry of an embedded @daml.yaml@
+-- records, refusing an entry that does not follow the format rule.
+damlcVersionOfEmbedded
+    :: Monad m => AllowSnapshotDamlc -> PackageConfig -> ExceptT UnpackError m T.Text
+damlcVersionOfEmbedded allowSnapshot config =
+    liftEither ComponentsNotFromDamlc
+        =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf allowSnapshot config)
+
+-- | The damlc version the @daml.yaml@ of a DAR records, read from the bytes
+-- 'embeddedDamlYamlBytes' returns. A caller checks the @components:@ entry
+-- with this before it writes those bytes for dpm, so that an entry naming
+-- something other than a released damlc is refused here, with the reason,
+-- instead of reaching dpm as a component to resolve.
+recordedDamlcVersion
+    :: AllowSnapshotDamlc -> BSL.ByteString -> Either UnpackError T.Text
+recordedDamlcVersion allowSnapshot bytes =
+    runIdentity $ runExceptT $
+        embeddedConfig bytes >>= damlcVersionOfEmbedded allowSnapshot
 
 -- | The bytes of the @daml.yaml@ a DAR carries, read without unpacking the
 -- DAR. A caller writes them into a directory to make it a project of the damlc
