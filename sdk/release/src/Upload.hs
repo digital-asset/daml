@@ -27,9 +27,8 @@ import qualified Data.Map as Map
 import qualified Data.Text as T
 import           Data.Text.Encoding as T
 import           Data.Time.Clock.POSIX (getPOSIXTime)
-import           Network.Connection (TLSSettings(..))
 import           Network.HTTP.Client
-import           Network.HTTP.Client.TLS (mkManagerSettings, tlsManagerSettings)
+import           Network.HTTP.Client.TLS (tlsManagerSettings)
 import           Network.HTTP.Client.MultipartFormData
 import           Network.HTTP.Simple ( setRequestBasicAuth
                                      , setRequestBodyFile
@@ -64,11 +63,8 @@ import Util
 --
 uploadToMavenCentral :: (MonadCI m) => MavenUploadConfig -> Path Abs Dir -> [(MavenCoords, Path Rel File)] -> m ()
 uploadToMavenCentral MavenUploadConfig{..} releaseDir artifacts = do
-     -- Note: TLS verification settings switchable by MavenUpload settings
-    let managerSettings = if getAllowUnsecureTls mucAllowUnsecureTls then noVerifyTlsManagerSettings else tlsManagerSettings
-
     -- Create HTTP Connection manager with 10 min response timeout as the Portal API can be slow...
-    manager <- liftIO $ newManager managerSettings { managerResponseTimeout = responseTimeoutMicro (10 * 60 * 1000 * 1000) }
+    manager <- liftIO $ newManager tlsManagerSettings { managerResponseTimeout = responseTimeoutMicro (10 * 60 * 1000 * 1000) }
 
     parsedUrlRequest <- parseUrlThrow $ T.unpack mucUrl -- Note: Will throw exception on non-2XX responses
     let baseRequest = setRequestBasicAuth (T.encodeUtf8 mucUser) (T.encodeUtf8 mucPassword)
@@ -169,15 +165,6 @@ addArtifactToBundle gpgTempDir releaseDir time bundle (_, file) = do
            $ ZipArchive.addEntryToArchive sigEntry
            $ ZipArchive.addEntryToArchive md5Entry
            $ ZipArchive.addEntryToArchive sha1Entry bundle
-
-noVerifyTlsManagerSettings :: ManagerSettings
-noVerifyTlsManagerSettings = mkManagerSettings
-    TLSSettingsSimple
-    { settingDisableCertificateValidation = True
-    , settingDisableSession = True
-    , settingUseServerName = False
-    }
-    Nothing
 
 --
 -- HTTP Response Handlers

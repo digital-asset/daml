@@ -10,7 +10,6 @@ module Types (
     GitRev,
     GoogleArtifactRegistryConfig(..),
     GroupId,
-    MavenAllowUnsecureTls(..),
     MavenCoords(..),
     MavenUploadConfig(..),
     MonadCI,
@@ -36,7 +35,6 @@ import           Control.Monad.Logger
 import           Control.Monad.Trans.Control          (MonadBaseControl)
 import           Data.Aeson
 import qualified Data.List                            as List
-import           Data.Maybe
 import           Data.SemVer (Version)
 import           Data.Text                            (Text)
 import qualified Data.Text                            as T
@@ -117,14 +115,10 @@ newtype PerformUpload = PerformUpload{getPerformUpload :: Bool}
 newtype IncludeDocs = IncludeDocs{includeDocs :: Bool}
     deriving (Eq, Show)
 
-newtype MavenAllowUnsecureTls = MavenAllowUnsecureTls { getAllowUnsecureTls :: Bool }
-    deriving (Eq, Show, FromJSON)
-
 data MavenUploadConfig = MavenUploadConfig
   { mucUrl :: !Text
   , mucUser :: !Text
   , mucPassword :: !Text
-  , mucAllowUnsecureTls :: !MavenAllowUnsecureTls
 -- ^^ For testing with an Artifactory (or similar) instance using a self-signed SSL certificate.
 -- This flag should NEVER be set in production.
   , mucSigningKey :: String
@@ -135,7 +129,6 @@ instance FromJSON MavenUploadConfig where
         <$> o .: "url"
         <*> o .: "user"
         <*> o .: "password"
-        <*> (fromMaybe (MavenAllowUnsecureTls False) <$> o .:? "allowUnsecureTls")
         <*> o .: "signingKey"
 
 data GoogleArtifactRegistryConfig = GoogleArtifactRegistryConfig

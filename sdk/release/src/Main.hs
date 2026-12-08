@@ -200,13 +200,11 @@ mavenConfigFromEnv = do
   url <- getEnv "MAVEN_URL"
   user <- getEnv "MAVEN_USERNAME"
   password <- getEnv "MAVEN_PASSWORD"
-  mbAllowUnsecureTls <- lookupEnv "MAVEN_UNSECURE_TLS"
   signingKey <- getEnv "GPG_KEY"
   return MavenUploadConfig
     { mucUrl = T.pack url
     , mucUser = T.pack user
     , mucPassword = T.pack password
-    , mucAllowUnsecureTls = MavenAllowUnsecureTls $ mbAllowUnsecureTls == Just "True"
     , mucSigningKey = signingKey
     }
 
