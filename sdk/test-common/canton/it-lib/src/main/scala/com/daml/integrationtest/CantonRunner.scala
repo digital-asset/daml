@@ -5,12 +5,7 @@ package com.daml
 package integrationtest
 
 import com.daml.bazeltools.BazelRunfiles._
-import com.daml.jwt.{
-  AuthServiceJWTCodec,
-  DecodedJwt,
-  StandardJWTPayload,
-  StandardJWTTokenFormat,
-}
+import com.daml.jwt.{AuthServiceJWTCodec, DecodedJwt, StandardJWTPayload, StandardJWTTokenFormat}
 import com.digitalasset.daml.lf.data.Ref
 import com.daml.ledger.resources.{Resource, ResourceContext, ResourceOwner}
 import com.daml.ports.{LockedFreePort, PortLock}

@@ -1,12 +1,11 @@
+// Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
 package com.daml
 package integrationtest
 
 import com.auth0.jwt.algorithms.Algorithm
-import com.daml.jwt.{
-  DecodedJwt,
-  Jwt,
-  WithExecuteUnsafe,
-}
+import com.daml.jwt.{DecodedJwt, Jwt, WithExecuteUnsafe}
 import com.daml.jwt.{Error => JwtError}
 import java.nio.charset.Charset
 
