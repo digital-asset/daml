@@ -50,11 +50,6 @@ copy_oci upgrade-check bazel-bin/components/upgrade-check-main/upgrade-check-oci
 # Platform independent artifacts are only built on Linux.
 # TODO: drop linux-intel once release-trigger passes the new platform names
 if [[ "${NAME}" == "linux-x86_64" || "${NAME}" == "linux-intel" ]]; then
-    SCRIPT="daml-script-${RELEASE_TAG}.jar"
-    ${makedir} "${OUTPUT_DIR}/artifactory"
-    # Used only by daml-docker-images. Can be removed once this repo is gone.
-    ${copy} bazel-bin/daml-script/runner/daml-script-binary_distribute.jar "${OUTPUT_DIR}/artifactory/${SCRIPT}"
-
     ${makedir} "${OUTPUT_DIR}/split-release/daml-libs/daml-script"
     ${copy} bazel-bin/daml-script/daml/*.dar "${OUTPUT_DIR}/split-release/daml-libs/daml-script/"
 

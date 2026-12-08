@@ -58,39 +58,18 @@ jobs:
             release=${{ parameters.version }}
         fi
 
-        ERR=$(mktemp)
-        OUT=$(curl https://digitalasset.jfrog.io/artifactory/api/storage/assembly/daml/$release \
-                   -u $AUTH \
-                   -I \
-                   2>$ERR)
-        STATUS=$(echo "$OUT" | head -1 | sed 's:HTTP/1.1 \([^ ]\+\).*:\1:')
-        case "$STATUS" in
-          200)
-            echo "Version $release already exists on Artifactory, aborting."
-            setvar is_release false
-            ;;
-          404)
-            setvar is_release true
-            setvar trigger_sha $(git rev-parse HEAD)
-            setvar release_sha $(git rev-parse ${{ parameters.commit }})
-            setvar release_tag $release
-            ;;
-          *)
-            echo "Unexpected status code: $STATUS"
-            echo "curl stdout:"
-            echo "--"
-            echo "$OUT"
-            echo "--"
-            echo "curl stderr:"
-            echo "--"
-            echo "$ERR"
-            echo "--"
-            exit 1
-            ;;
-        esac
+        if gcs "$GCRED" stat "gs://daml-binaries/split-releases/$(release_tag)/*"; then
+          echo "Version $release already exists on GCS, aborting."
+          setvar is_release false
+        else
+          setvar is_release true
+          setvar trigger_sha $(git rev-parse HEAD)
+          setvar release_sha $(git rev-parse ${{ parameters.commit }})
+          setvar release_tag $release
+        fi
       name: out
       env:
-        AUTH: $(ARTIFACTORY_USERNAME):$(ARTIFACTORY_PASSWORD)
+        GCRED: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
     - bash: (cd sdk && bazelisk shutdown) || true
       displayName: 'Stop Bazel'
       condition: always()

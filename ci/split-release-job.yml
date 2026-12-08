@@ -90,32 +90,6 @@ jobs:
           tar -xkf "$archive" -C "$dir"
         done
       displayName: 'Unpack Release Artifacts'
-    - ${{ if and(eq(parameters.mode, 'snapshot'), parameters.publishing_enabled) }}:
-      - bash: |
-          set -euo pipefail
-          KEY_FILE=$(mktemp)
-          GPG_DIR=$(mktemp -d)
-          cleanup() {
-              rm -rf $KEY_FILE $GPG_DIR
-          }
-          trap cleanup EXIT
-          echo "$GPG_KEY" | base64 -d > $KEY_FILE
-          gpg --homedir $GPG_DIR --no-tty --quiet --import $KEY_FILE
-          cd "$(Build.StagingDirectory)/release-artifacts/artifactory"
-          for f in *; do
-              gpg --homedir $GPG_DIR -ab $f
-          done
-        env:
-          GPG_KEY: $(gpg-code-signing)
-        displayName: 'Sign Artifactory Artifacts'
-    - ${{ if not(and(eq(parameters.mode, 'snapshot'), parameters.publishing_enabled)) }}:
-      - bash: |
-          set -euo pipefail
-          cd "$(Build.StagingDirectory)/release-artifacts/artifactory"
-          for f in *; do
-            echo "Would sign: gpg -ab $f"
-          done
-        displayName: 'Sign Artifactory Artifacts (print only)'
     - bash: |
         set -euo pipefail
         out="$(Build.StagingDirectory)/split-release"
@@ -139,12 +113,6 @@ jobs:
         displayName: 'Upload Split Release Artifacts to GCS'
       - bash: |
           set -euo pipefail
-          ./ci/publish-artifactory.sh "$(Build.StagingDirectory)" $(release_tag) split
-        env:
-          AUTH: $(ARTIFACTORY_USERNAME):$(ARTIFACTORY_PASSWORD)
-        displayName: 'Publish Split Release Artifacts to Artifactory'
-      - bash: |
-          set -euo pipefail
           source $(bash-lib)
           if [[ "$(release_tag)" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             DPM_REGISTRY="europe-docker.pkg.dev/da-images/public"
@@ -162,7 +130,7 @@ jobs:
           set -euo pipefail
           source $(bash-lib)
           sha="$(release_sha)"
-          tell_slack "SDK release \`$(release_tag)\` (\`${sha:0:8}\`) just pushed to Artifactory." \
+          tell_slack "SDK release \`$(release_tag)\` (\`${sha:0:8}\`) just pushed to GCS and OCI Registry." \
                      "$(Slack.team-releases)"
         displayName: 'Notify Slack of Split Release'
     - ${{ if not(and(eq(parameters.mode, 'snapshot'), parameters.publishing_enabled)) }}:
@@ -177,12 +145,6 @@ jobs:
             echo "Would copy: $f -> $bucket/${f#daml-libs/}"
           done
         displayName: 'Upload Split Release Artifacts to GCS (print only)'
-      - bash: |
-          set -euo pipefail
-          ./ci/publish-artifactory.sh "$(Build.StagingDirectory)" $(release_tag) split
-        env:
-          DRY_RUN: 'true'
-        displayName: 'Publish Split Release Artifacts to Artifactory (print only)'
       - bash: |
           set -euo pipefail
           if [[ "$(release_tag)" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -201,11 +163,6 @@ jobs:
             echo "Would run: git tag -a $tag $(release_sha) -m \"Internal SDK release $tag\""
             echo "Would run: git push origin $tag"
           displayName: 'Tag Release in Git (print only)'
-      - bash: |
-          set -euo pipefail
-          sha="$(release_sha)"
-          echo "Would tell Slack (team-releases): SDK release \`$(release_tag)\` (\`${sha:0:8}\`) just pushed to Artifactory."
-        displayName: 'Notify Slack of Split Release (print only)'
     - bash: |
         set -euo pipefail
         cd "$(Build.StagingDirectory)"
