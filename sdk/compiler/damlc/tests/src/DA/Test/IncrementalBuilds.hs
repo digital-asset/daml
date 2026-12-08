@@ -16,7 +16,7 @@ import System.Directory.Extra
 import System.FilePath
 import System.IO.Extra
 import DA.Test.Process
-import DA.Test.Util (withJavaInPath)
+import DA.Test.Util (withJavaInPath, assertInfixOf)
 import Test.Tasty
 import Test.Tasty.HUnit
 import ComponentVersion (ComponentVersioned, componentVersionString, withComponentVersions)
@@ -82,7 +82,7 @@ tests TestArgs{..} = testGroup ("LF " <> LF.renderVersion lfVersion) $ pure $
         writeFileUTF8 (dir </> file) content
 
     let dar = dir </> "out.dar"
-    callProcessSilentError damlc
+    stderr <- callProcessForStderr damlc
       [ "build"
       , "--package-root"
       , dir
@@ -91,3 +91,4 @@ tests TestArgs{..} = testGroup ("LF " <> LF.renderVersion lfVersion) $ pure $
       , "--target=" <> LF.renderVersion lfVersion
       , "--incremental=yes"
       ]
+    assertInfixOf "Cannot set --incremental flag" stderr

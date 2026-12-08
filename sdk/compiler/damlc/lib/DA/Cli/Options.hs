@@ -495,9 +495,15 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
     cliOptForceUtilityPackage <- forceUtilityPackageOpt
     cliOptExplicitSerializable <- explicitSerializableOpt
     cliOptInitPkgDb <- initPkgDbOpt
+    _ <- validateCliOptIncrementalNotSet
 
     return CliOptions {..}
   where
+    -- If the --incremental flag is parsed, error out with a nice message
+    -- In the future, we can get rid of the handholding, but for now this is helpful for anyone who has the flag lying around
+    validateCliOptIncrementalNotSet :: Parser ()
+    validateCliOptIncrementalNotSet = Options.Applicative.option (eitherReader (const (Left "Cannot set --incremental flag - incremental builds are no longer supported."))) (long "incremental" <> internal <> value ())
+
     optAccessTokenPath :: Parser (OverwritableFlagResult (Maybe FilePath))
     optAccessTokenPath = optionOnceFlagResult (Just <$> str)
         $ metavar "PATH"
