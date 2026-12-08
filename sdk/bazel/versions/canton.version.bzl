@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-CANTON_VERSION = "3.9.0-snapshot.20261204.21757.0.vf8917cef"
-CANTON_SHA256 = "a70d924d7fd1ae3b3cb912693e29a32784c572fdcb0921d611a8d8b9fe10d0e6"
+CANTON_VERSION = "3.9.0-snapshot.20261207.21780.0.vbcb0a104"
+CANTON_SHA256 = "35037560eecc1bd793fe429fc1e990a191c70adaf42336a81bf04741780b0a72"
 
 CANTON_LOCAL_PATH = None
