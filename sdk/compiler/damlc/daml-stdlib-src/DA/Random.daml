@@ -17,6 +17,7 @@ import DA.Date
 import DA.Random.Types (Minstd (..))
 
 next : Int -> Int
+next 0 = 1
 next s = (48271 * s) % 2147483647
 
 -- | Get the next number from 0 to `bound - 1` and the next generator state.
