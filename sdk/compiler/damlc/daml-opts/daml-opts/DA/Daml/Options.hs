@@ -72,7 +72,6 @@ toCompileOpts Options{..} =
           }
       , optExtensions = ["daml"]
       , optThreads = optThreads
-      , optShakeFiles = Nothing
       , optShakeProfiling = optShakeProfiling
       , optLanguageSyntax = "daml"
       , optNewColonConvention = True

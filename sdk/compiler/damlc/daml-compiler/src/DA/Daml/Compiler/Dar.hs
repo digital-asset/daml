@@ -45,14 +45,12 @@ import qualified Data.Set as S
 import qualified Data.Text as T
 import Data.Time
 import Development.IDE.Core.API
-import Development.IDE.Core.Service (getIdeOptions)
 import Development.IDE.Core.RuleTypes.Daml
 import Development.IDE.Core.Rules.Daml
 import Development.IDE.Core.Shake
 import Development.IDE.GHC.Compat
 import Development.IDE.GHC.Util
 import Development.IDE.Types.Location
-import Development.IDE.Types.Options
 import qualified Development.IDE.Types.Logger as IdeLogger
 import System.Directory.Extra
 import System.FilePath
@@ -135,7 +133,6 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
         else runActionSync service $
              runMaybeT $ do
                  files <- getDamlFiles pSrc
-                 opts <- lift getIdeOptions
                  lfVersion <- lift getDamlLfVersion
                  mbUpgradedPackage <- useNoFileE ExtractUpgradedPackage
                  let mbUpgradedPackageId = case uiUpgradedPackage upgradeInfo of
@@ -148,9 +145,7 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                         , packageVersion = fromMaybe (LF.PackageVersion "0.0.0") pVersion
                         , upgradedPackageId = mbUpgradedPackageId
                         }
-                 pkg <- case optShakeFiles opts of
-                     Nothing -> mergePkgs pMeta lfVersion . map fst <$> usesE GeneratePackage files
-                     Just x -> error ("optShakeFiles " ++ show x)
+                 pkg <- mergePkgs pMeta lfVersion . map fst <$> usesE GeneratePackage files
 
                  MaybeT $ finalPackageCheck (toNormalizedFilePath' pSrc) pkg
 
@@ -159,10 +154,7 @@ buildDar service PackageConfigFields {..} ifDir dalfInput upgradeInfo typechecke
                  validateExposedModules pExposedModules pkgModuleNames
 
                  let (dalf,pkgId) = encodeArchiveAndHash pkg
-                 ifaces <-
-                     MaybeT $ case optShakeFiles opts of
-                         Nothing -> writeIfacesAndHie ifDir files
-                         Just x -> error ("optShakeFiles " ++ show x)
+                 ifaces <- MaybeT $ writeIfacesAndHie ifDir files
                  -- get all dalf dependencies.
                  dalfDependencies0 <- getDalfDependencies files
                  let mbNormalizedPackagePath = toNormalizedFilePath' . unwrapPackagePath <$> mbProjectPath
