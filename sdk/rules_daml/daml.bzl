@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("@bazel_skylib//lib:paths.bzl", "paths")
+load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@build_environment//:configuration.bzl", "ghc_version", "sdk_version")
 load("@host_git//:git.bzl", "GIT_PATH")
 load("@os_info//:os_info.bzl", "is_darwin", "is_intel", "is_windows")
@@ -201,7 +202,7 @@ def _daml_build_impl(ctx):
                 for k, v in dar_dict.items()
             ]),
             apply_patches = "".join([
-                " && {git} apply -p1 $rootdir/{patch}".format(git = GIT_PATH, patch = patch.path)
+                " && {git} apply -p1 $rootdir/{patch}".format(git = shell.quote(GIT_PATH), patch = patch.path)
                 for patch in patches
             ]),
             dars = dar_dict,
