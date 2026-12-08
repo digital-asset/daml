@@ -8,6 +8,7 @@ import Daml.Script
 import DA.List
 import DA.Logic
 import DA.Assert
+import DA.Exception (GeneralError (..))
 
 propositionId : Formula Int -> Int
 propositionId (Proposition n) = n
@@ -106,3 +107,29 @@ nnfTest = script do
   toNNF (Negation (Disjunction [Negation p, q])) === Conjunction [p, Negation q]
   toNNF (Negation (Conjunction [Negation p, Negation q])) === Disjunction [p, q]
   toNNF (Negation (Disjunction [Negation p, Negation q])) === Conjunction [p, q]
+
+zipFormulasTest = script do
+  let
+    p = Proposition 1
+    q = Proposition 2
+    r = Proposition 3
+  zipFormulas (p &&& neg q) (Proposition "a" &&& neg (Proposition "b")) ===
+    Conjunction [Proposition (1, "a"), Negation (Proposition (2, "b"))]
+  zipFormulas (Disjunction [p, Conjunction [q, r]]) (Disjunction [p, Conjunction [q, r]]) ===
+    Disjunction [Proposition (1, 1), Conjunction [Proposition (2, 2), Proposition (3, 3)]]
+  zipFormulas (true : Formula Int) (true : Formula Int) === true
+  zipFormulas (false : Formula Int) (false : Formula Int) === false
+  let expectMismatch : Formula Int -> Formula Int -> Script ()
+      expectMismatch f1 f2 =
+        try do
+          _ <- pure (zipFormulas f1 f2)
+          abort "zipFormulas did not fail"
+        catch
+          GeneralError msg -> msg === "Formula structures do not match."
+  expectMismatch p (neg p)
+  expectMismatch (p &&& q) (p ||| q)
+  expectMismatch (Conjunction [p, q]) true
+  expectMismatch true (Conjunction [p, q])
+  expectMismatch (conj [p, q, r]) (conj [p])
+  expectMismatch (disj [p]) (disj [p, q])
+  expectMismatch (Conjunction [Conjunction [p, q], r]) (Conjunction [Conjunction [p], r])
