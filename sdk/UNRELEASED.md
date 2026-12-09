@@ -11,8 +11,8 @@ Wednesday after your change.
 - Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
   negative `y`. Before, it returned `0.0`. This change can break code that
   uses `0.0 ** y` with a negative `y`. (PR #23669)
-- Daml Stdlib: `next 0` in `DA.Random` now always returns `1`. This change can
-  break code that uses `minstd_initFromTime` and `minstd_rand` to get a random number. (PR #23670)
+- Daml Stdlib: `next 0` in `DA.Random` now always returns `1`. This change ensures `next` now has no fixed 
+  points and can break code that uses `minstd_initFromTime` and `minstd_rand` to get a random number. (PR #23670)
 
 ## Until 2026-12-01 (Exclusive)
 - Daml Stdlib: `exp x` in `DA.Math` now returns `0.0` for `x < -24.0`. Before,
