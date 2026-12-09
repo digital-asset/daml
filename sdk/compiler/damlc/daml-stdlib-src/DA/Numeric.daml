@@ -17,6 +17,7 @@ module DA.Numeric
 ) where
 
 import GHC.Types (primitive)
+import DA.Internal.Exception
 import qualified DA.Map as M
 import qualified DA.Optional as O
 #ifdef DAML_BIGNUMERIC
@@ -209,7 +210,6 @@ roundMap = M.fromList
     , roundMapEntry @34
     , roundMapEntry @35
     , roundMapEntry @36
-    , (37, const identity)
     ]
   where
 
@@ -219,9 +219,23 @@ roundMap = M.fromList
 --
 -- This will fail when using the `RoundingUnnecessary` mode for a number that cannot
 -- be represented exactly with at most `n` decimal places.
+--
+-- If `n` is at least the scale of `a`, this returns `a` unchanged.
+-- If `n` is so small that `10^(-n)` is larger than every number of this scale,
+-- this returns 0 for a zero input and throws an `ArithmeticError` otherwise.
+--
+-- Rounding throws an `ArithmeticError` when the result does not fit in the type.
+-- It can also throw for values close to the minimum or maximum value, even when
+-- the exact result would fit.
 roundNumeric: forall n. NumericScale n => Int -> RoundingMode -> Numeric n -> Numeric n
-roundNumeric i m x =
-    -- rounding to more decimal places than the scale leaves `x` unchanged
-    shift $ (O.fromSome $ M.lookup (37 - scale + min i scale) roundMap) m (shift x)
+roundNumeric i m x
+  | i >= scale = x
+  | i < scale - 37 =
+      if x37 == 0.0
+      then x
+      else throwPure (ArithmeticError "roundNumeric: precision too low for this scale")
+  -- Here the key is between 0 and 36, so the lookup always succeeds.
+  | otherwise = shift $ (O.fromSome $ M.lookup (37 - scale + i) roundMap) m x37
   where
     scale = numericScale @n
+    x37 = shift @37 x
