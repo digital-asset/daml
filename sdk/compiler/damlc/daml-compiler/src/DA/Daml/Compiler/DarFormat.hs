@@ -23,6 +23,7 @@ import DA.Daml.Package.Config
     ( DependencySpec (..)
     , PackageConfigFields (..)
     , getSimplePathOrName
+    , isUnresolvedDpmDependency
     , renderDependencySpec
     )
 import DA.Pretty (Pretty (..), braces, fcommasep, shown, string)
@@ -97,8 +98,6 @@ damlcVersionOf allowSnapshot config = do
 
 damlcVersionOfEntries :: AllowSnapshotDamlc -> [A.Value] -> Either ComponentsRefused T.Text
 damlcVersionOfEntries (AllowSnapshotDamlc allowSnapshot) entries
-    | entry : _ <- filter namesNonDAComponent entries =
-        Left (NamesNonDAComponent entry)
     | [A.String entry] <- entries
     , Just version <- T.stripPrefix (damlcComponentName <> ":") entry =
         case parseComponentVersion version of
@@ -107,6 +106,8 @@ damlcVersionOfEntries (AllowSnapshotDamlc allowSnapshot) entries
                 | allowSnapshot || isReleaseVersion (unwrapComponentVersion parsed) ->
                     Right version
                 | otherwise -> Left (ComponentVersionNotRelease version)
+    | entry : _ <- filter namesNonDAComponent entries =
+        Left (NamesNonDAComponent entry)
     | otherwise = Left (InvalidComponentsShape entries)
 
 -- | Whether a version holds the major, minor and patch numbers alone.
@@ -120,11 +121,24 @@ isReleaseVersion version = version == L.set V.release [] (L.set V.metadata [] ve
 damlcComponentName :: T.Text
 damlcComponentName = "damlc"
 
--- | Whether an entry names a component that is not one of DA's
+-- | Whether an entry names a component that is not one of DA's.
 namesNonDAComponent :: A.Value -> Bool
-namesNonDAComponent value = case value of
-    A.String entry -> any (`T.isPrefixOf` entry) ["oci://", "http://", "https://", "@"]
-    _ -> True
+namesNonDAComponent entry = case A.fromJSON withoutVersion of
+    A.Success spec -> isUnresolvedDpmDependency spec
+    A.Error _ -> True
+  where
+    withoutVersion = case entry of
+        A.String text -> A.String (withoutComponentVersion text)
+        other -> other
+
+-- | A components entry without the version of its @name:version@ form.
+withoutComponentVersion :: T.Text -> T.Text
+withoutComponentVersion entry
+    | not (T.null name)
+    , Right _ <- parseComponentVersion version = T.dropEnd 1 name
+    | otherwise = entry
+  where
+    (name, version) = T.breakOnEnd ":" entry
 
 -- | A dependency of a @daml.yaml@ in a DAR that a rebuild cannot read from
 -- the archive.
