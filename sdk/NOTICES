@@ -11,20 +11,18 @@ Notices Report Content
 
 Components: 
 
-Abseil 20230802.0: https://abseil.io/ : Apache License 2.0
+Abseil 20250814.1: https://abseil.io/ : Apache License 2.0
 aeson-pretty 0.8.9: http://github.com/informatikr/aeson-pretty : BSD 3-clause "New" or "Revised" License
 Animal Sniffer Annotations 1.27: https://www.mojohaus.org/animal-sniffer/animal-sniffer-annotations/ : MIT License
 anorm 2.7.0 : Apache License 2.0
 anorm-tokenizer 2.7.0 : Apache License 2.0
-ansi-regex 5.0.1: https://github.com/chalk/ansi-regex : MIT License
-ansi-styles v4.3.0: https://github.com/chalk/ansi-styles : MIT License
 ansi-terminal 0.11.3: https://github.com/feuerbach/ansi-terminal : BSD 3-clause "New" or "Revised" License
 ansi-wl-pprint 0.6.9: http://github.com/ekmett/ansi-wl-pprint : BSD 3-clause "New" or "Revised" License
 aokoli/goutils v1.0.1 : Apache License 2.0
 Apache Commons Codec 1.18.0: https://github.com/apache/commons-codec : Apache License 2.0
 Apache Commons Compress 1.24.0: http://commons.apache.org/proper/commons-compress/ : Apache License 2.0
 Apache Commons IO 2.11.0: http://commons.apache.org/io/ : Apache License 2.0
-Apache Commons Lang 3.18.0: https://github.com/apache/commons-lang : Apache License 2.0
+Apache Commons Lang 3.20.0: https://github.com/apache/commons-lang : Apache License 2.0
 Apache Commons Text 1.15.0: https://github.com/apache/commons-text : Apache License 2.0
 Apache HttpClient 4.5.14: https://github.com/apache/httpcomponents-client : Apache License 2.0
 Apache HttpClient 5.6.4: https://github.com/apache/httpcomponents-client : Apache License 2.0
@@ -61,37 +59,36 @@ AWS SDK for Java 2.55.2: http://aws.amazon.com/sdkforjava : Apache License 2.0
 balanced-match 1.0.2: https://github.com/juliangruber/balanced-match : MIT License
 base64 0.4.2.4: https://github.com/emilypi/base64 : BSD 3-clause "New" or "Revised" License
 base64-bytestring 1.2.1.0: https://github.com/haskell/base64-bytestring : BSD 3-clause "New" or "Revised" License
-base64-js 1.5.1: https://www.npmjs.com/package/base64-js : MIT License
 base-compat 0.11.2 : MIT License
 base-compat-batteries 0.11.2 : MIT License
 base-orphans 0.8.7: https://github.com/haskell-compat/base-orphans#readme : MIT License
 basvandijk/case-insensitive 1.2.1.0: https://github.com/basvandijk/case-insensitive : BSD 3-clause "New" or "Revised" License
 basvandijk/lifted-base 0.2.3.12: https://github.com/basvandijk/lifted-base : BSD 3-clause "New" or "Revised" License
-bazelbuild/buildtools 20230825-snapshot-b163fcf7: https://github.com/bazelbuild/buildtools : Apache License 2.0
-bazelbuild/rules_cc 0.0.9: https://bazel.build : Apache License 2.0
-bazelbuild/rules_nodejs 5.8.5: https://bazelbuild.github.io/rules_nodejs/ : Apache License 2.0
-bazelbuild/rules_pkg 1.1.0: https://github.com/bazelbuild/rules_pkg : Apache License 2.0
-bazelbuild/rules_python 0.21.0: https://rules-python.readthedocs.io : Apache License 2.0
-bazelbuild/rules_scala v6.6.0 : Apache License 2.0
-bazel-contrib/rules_jvm_external 6.7 : Apache License 2.0
-Bazel rules_go v0.53.0: https://github.com/bazelbuild/rules_go : Apache License 2.0
+bazelbuild/bazel-skylib 1.9.0: https://bazel.build/ : Apache License 2.0
+bazelbuild/rules_cc 0.2.22: https://bazel.build : Apache License 2.0
+bazelbuild/rules_java 9.5.0: https://github.com/bazelbuild/rules_java : Apache License 2.0
+bazelbuild/rules_pkg 1.2.0: https://github.com/bazelbuild/rules_pkg : Apache License 2.0
+bazel-contrib/rules_jvm_external 6.10 : Apache License 2.0
+bazel-contrib/rules_scala v7.1.2 : Apache License 2.0
 better-files 3.9.2 : MIT License
 bifunctors 5.5.13: http://github.com/ekmett/bifunctors/ : BSD 3-clause "New" or "Revised" License
-bl 4.1.0: https://github.com/rvagg/bl : MIT License
+bindings-DSL 1.0.25: https://github.com/jwiegley/bindings-dsl/wiki : BSD 3-clause "New" or "Revised" License
 blaze-builder 0.4.2.2: http://github.com/lpsmith/blaze-builder : BSD 3-clause "New" or "Revised" License
 blaze-html 0.9.1.2: http://jaspervdj.be/blaze : BSD 3-clause "New" or "Revised" License
 blaze-markup 0.8.2.8: http://jaspervdj.be/blaze : BSD 3-clause "New" or "Revised" License
-BoringSSL 20230818-snapshot-2ff4b968: https://boringssl.googlesource.com/boringssl : (SSLeay License - standalone AND OpenSSL License)
+BoringSSL 0.20241024.0: https://boringssl.googlesource.com/boringssl : (SSLeay License - standalone AND OpenSSL License)
 bos/attoparsec 0.14.4: http://hackage.haskell.org/package/attoparsec : BSD 3-clause "New" or "Revised" License
 Bouncy Castle 1.87: http://www.bouncycastle.org : MIT License
 Bouncy Castle ASN.1 Extension and Utility APIs 1.87: https://www.bouncycastle.org/download/bouncy-castle-java : MIT License
 Bouncy Castle PKIX, CMS, EAC, TSP, PKCS, OCSP, CMP, and CRMF APIs 1.87: http://www.bouncycastle.org/java.html : MIT License
-brace-expansion 1.1.21: https://github.com/juliangruber/brace-expansion : MIT License
 brace-expansion 2.1.7: https://github.com/juliangruber/brace-expansion : MIT License
+bufbuild/protoc-gen-validate v1.2.1: https://github.com/bufbuild/protoc-gen-validate : Apache License 2.0
 byteable 0.1.1: http://github.com/vincenthz/hs-byteable : BSD 3-clause "New" or "Revised" License
 byteorder 1.0.4: http://community.haskell.org/~aslatter/code/byteorder : BSD 3-clause "New" or "Revised" License
-Caffeine cache 3.1.8 : Apache License 2.0
+bzlib-conduit 0.3.0.2: https://github.com/snoyberg/bzlib-conduit#readme : BSD 3-clause "New" or "Revised" License
+Caffeine cache 3.1.8: https://github.com/ben-manes/caffeine : Apache License 2.0
 call-stack 0.4.0: https://github.com/sol/call-stack#readme : MIT License
+c-ares 1.34.5: http://c-ares.haxx.se/ : Expat License
 Cats core 2.13.0 : MIT License
 Cats Free 2.12.0 : MIT License
 Cats kernel 2.13.0 : MIT License
@@ -99,7 +96,6 @@ CEL Java Common 0.13.0 : Apache License 2.0
 CEL Java Protobuf adapter 0.13.0 : Apache License 2.0
 CEL Java Runtime 0.13.0 : Apache License 2.0
 cereal-conduit 0.8.0: https://github.com/snoyberg/conduit : BSD 3-clause "New" or "Revised" License
-Chalk 4.1.2: https://github.com/sindresorhus/chalk : MIT License
 charset 0.3.9: http://github.com/ekmett/charset : BSD 3-clause "New" or "Revised" License
 Checker Qual 4.3.1: https://checkerframework.org : MIT License
 chimney 1.4.0 : Apache License 2.0
@@ -110,29 +106,30 @@ Circe generic 0.14.17 : Apache License 2.0
 Circe jawn 0.14.17 : Apache License 2.0
 Circe numbers 0.14.17 : Apache License 2.0
 Circe parser 0.14.17 : Apache License 2.0
-circe-yaml 0.15.0-RC1 : Apache License 2.0
-circe-yaml-common 0.15.0-RC1 : Apache License 2.0
-cli-cursor v3.1.0: https://github.com/sindresorhus/cli-cursor : MIT License
-cli-spinners 2.9.2: https://github.com/sindresorhus/cli-spinners : MIT License
-Clone 1.0.4: https://github.com/pvorb/node-clone : MIT License
+circe-yaml 1.15.0 : Apache License 2.0
+circe-yaml-common 1.15.0 : Apache License 2.0
+cli 3.5.1: https://github.com/scalameta/scalafmt : Apache License 2.0
 cmark-gfm 0.2.5: https://github.com/kivikakk/cmark-gfm-hs : BSD 3-clause "New" or "Revised" License
 cmdargs 0.10.21: https://github.com/ndmitchell/cmdargs#readme : BSD 3-clause "New" or "Revised" License
-color-name 1.1.4: https://github.com/colorjs/color-name : MIT License
 colour 2.3.6: http://www.haskell.org/haskellwiki/Colour : MIT License
 com.google.api.grpc:proto-google-iam-v1 1.76.0 : Apache License 2.0
-Commander.js 7.2.0: https://github.com/visionmedia/Commander.js : MIT License
+common 4.5.3 : BSD 3-clause "New" or "Revised" License
 comonad 5.0.8: http://github.com/ekmett/comonad/ : BSD 3-clause "New" or "Revised" License
 compilerPlugin 0.11.14 : Apache License 2.0
 conduit-extra 1.3.6: http://hackage.haskell.org/package/conduit-extra : MIT License
 conduit-parse 0.2.1.1: https://github.com/k0ral/conduit-parse : Public Domain
+conduit-zstd 0.0.2.0: https://github.com/luispedro/conduit-zstd#readme : MIT License
+config 3.5.1 : Apache License 2.0
+config - com.typesafe:config 1.4.2: https://github.com/typesafehub/config : Apache License 2.0
 config - com.typesafe:config 1.4.9: https://github.com/typesafehub/config : Apache License 2.0
 constraints 0.13.4: http://github.com/ekmett/constraints/ : BSD 2-clause "Simplified" License
 constraints-extras 0.3.2.1: https://github.com/obsidiansystems/constraints-extras : BSD 3-clause "New" or "Revised" License
 contravariant 1.5.5: http://hackage.haskell.org/package/contravariant : BSD 3-clause "New" or "Revised" License
 cookie 0.4.5: http://github.com/snoyberg/cookie : MIT License
+core 0.10.0 : Apache License 2.0
 core 2.4.0-M1 : Apache License 2.0
 core 3.3.0 : MIT License
-core-util-is 1.0.3: https://github.com/isaacs/core-util-is#readme : MIT License
+core 3.5.1 : Apache License 2.0
 corsis/clock 0.8.3: https://github.com/corsis/clock : BSD 3-clause "New" or "Revised" License
 cpphs 1.20.9.1: http://projects.haskell.org/cpphs/ : GNU Lesser General Public License v3.0 or later
 cryptohash-md5 0.11.101.0: https://github.com/hvr/cryptohash-md5 : BSD 3-clause "New" or "Revised" License
@@ -147,52 +144,51 @@ data-default-instances-old-locale 0.0.1 : BSD 3-clause "New" or "Revised" Licens
 data-diverse 4.7.0.0: https://github.com/louispan/data-diverse#readme : BSD 3-clause "New" or "Revised" License
 data-fix 0.3.2: https://github.com/anton-k/data-fix : BSD 3-clause "New" or "Revised" License
 Decimal 0.5.2: https://github.com/PaulJohnson/Haskell-Decimal : BSD 3-clause "New" or "Revised" License
-defaults 1.0.4: https://github.com/tmpvar/defaults : MIT License
 dependent-map 0.4.0.0: https://github.com/mokus0/dependent-map : (Haskell Language Report License AND BSD 3-clause "New" or "Revised" License)
 dependent-sum 0.7.1.0: https://github.com/mokus0/dependent-sum : Public Domain
+deriving-aeson 0.2.8: https://hackage.haskell.org/package/deriving-aeson : BSD 3-clause "New" or "Revised" License
 Diff 0.4.1: https://citeseerx.ist.psu.edu/viewdoc/summary?doi=10.1.1.4.6927 : BSD 3-clause "New" or "Revised" License
 digest 0.0.1.3 : BSD 3-clause "New" or "Revised" License
 directories 26 : Mozilla Public License 2.0
 distributive 0.6.2.1: http://github.com/ekmett/distributive/ : BSD 3-clause "New" or "Revised" License
-duplexify 4.1.3: https://github.com/mafintosh/duplexify : MIT License
+dynamic 3.5.1 : Apache License 2.0
 easy-file 0.2.2: http://github.com/kazu-yamamoto/easy-file : BSD 3-clause "New" or "Revised" License
 either 5.0.2: http://github.com/ekmett/either/ : BSD 3-clause "New" or "Revised" License
 ekmett/free 5.1.9: http://github.com/ekmett/free/ : BSD 3-clause "New" or "Revised" License
 ekmett/profunctors v5.6.2: http://hackage.haskell.org/package/profunctors : BSD 3-clause "New" or "Revised" License
 ekmett/void v0.7.3: http://github.com/ekmett/void : BSD 3-clause "New" or "Revised" License
-end-of-stream 1.4.4: https://github.com/mafintosh/end-of-stream : MIT License
 entropy 0.4.1.10: https://github.com/TomMD/entropy : BSD 3-clause "New" or "Revised" License
-envoyproxy/protoc-gen-validate 20220304-snapshot-46940242: https://github.com/envoyproxy/protoc-gen-validate : Apache License 2.0
 envoyproxy/protoc-gen-validate v0.6.2-java: https://github.com/envoyproxy/protoc-gen-validate : Apache License 2.0
 error-prone annotations 2.52.0: https://github.com/google/error-prone/tree/master/annotations : Apache License 2.0
-extend 3.0.2: https://github.com/justmoon/node-extend : MIT License
 extra 1.7.12: https://github.com/ndmitchell/extra#readme : BSD 3-clause "New" or "Revised" License
+fansi_2.13 0.3.0 : MIT License
 fansi_2.13 0.5.1 : MIT License
 fast-logger 3.1.2: https://github.com/kazu-yamamoto/logger : BSD 3-clause "New" or "Revised" License
-feross/buffer v5.7.1: https://github.com/feross/native-buffer-browserif : MIT License
+fastparse-v2_2.13 2.3.1 : MIT License
 file-embed 0.0.15.0: https://github.com/snoyberg/file-embed : BSD 2-clause "Simplified" License
 filelock 0.1.1.5: http://github.com/takano-akio/filelock : Public Domain
 filepattern 0.1.3: https://github.com/ndmitchell/filepattern#readme : BSD 3-clause "New" or "Revised" License
 FindBugs jsr305 3.0.2: http://code.google.com/p/jsr-305 : Apache License 2.0
 flyway-core 12.0.2: https://flywaydb.org/flyway-core : Apache License 2.0
-flyway-database-postgresql 12.0.2 : Apache License 2.0
+flyway-database-postgresql 12.0.2: https://flywaydb.org/flyway-database-postgresql : Apache License 2.0
 foldl 1.4.12 : BSD 3-clause "New" or "Revised" License
 fp-ts 2.10.5: https://github.com/gcanti/fp-ts : MIT License
-fs.realpath 1.0.0: https://github.com/isaacs/fs.realpath#readme : ISC License
 fuzzy 0.1.0.1: http://github.com/joom/fuzzy : MIT License
 GaloisInc/cereal 0.5.8.3: https://github.com/GaloisInc/cereal : BSD 3-clause "New" or "Revised" License
 GAX (Google Api eXtensions) 2.90.0 : BSD 3-clause "New" or "Revised" License
+geny_2.13 0.6.5 : MIT License
 ghcide 0.1.0: https://github.com/digital-asset/ghcide#readme : Apache License 2.0
 ghc-lib 8.8.1: https://github.com/digital-asset/ghc-lib : BSD 3-clause "New" or "Revised" License
 ghc-lib 9.6.1.20230312: https://github.com/digital-asset/ghc-lib : BSD 3-clause "New" or "Revised" License
 ghc-lib-parser 8.8.1: https://github.com/digital-asset/ghc-lib : BSD 3-clause "New" or "Revised" License
+ghc-lib-parser 9.4.8.20231111: https://github.com/digital-asset/ghc-lib : BSD 3-clause "New" or "Revised" License
 ghc-lib-parser-ex 8.8.5.8: https://github.com/shayne-fletcher/ghc-lib-parser-ex#readme : BSD 3-clause "New" or "Revised" License
-github.com/cncf/xds 20230607-snapshot-e9ce6880: https://github.com/cncf/xds : Apache License 2.0
+ghc-lib-parser-ex 9.4.0.0: https://github.com/shayne-fletcher/ghc-lib-parser-ex#readme : BSD 3-clause "New" or "Revised" License
+github.com/cncf/xds 20251210-snapshot-ee656c75: https://github.com/cncf/xds : Apache License 2.0
+github.com/google/cel-spec v0.25.1: https://github.com/google/cel-spec : Apache License 2.0
 github.com/pseudomuto/protokit 0.2.0: https://github.com/pseudomuto/protokit : MIT License
 gitrev 1.3.1: https://github.com/acfoltzer/gitrev : BSD 3-clause "New" or "Revised" License
 Glob 0.10.2: http://iki.fi/matti.niemenmaa/glob/ : BSD 3-clause "New" or "Revised" License
-glob-parent 6.0.2: https://github.com/es128/glob-parent : ISC License
-glob-stream 7.0.0: https://github.com/wearefractal/glob-stream : MIT License
 go-check-check 20171108-snapshot-20d25e28: http://labix.org/gocheck : BSD 2-clause "Simplified" License
 gogo/protobuf v1.1.1: http://github.com/gogo/protobuf/ : BSD 3-clause "New" or "Revised" License
 golang/appengine v1.6.7: http://google.golang.org/appengine : Apache License 2.0
@@ -209,10 +205,9 @@ Golang Protobuf v1.27.1: https://github.com/golang/protobuf : BSD 3-clause "New"
 Golang Protobuf v1.5.2: https://github.com/golang/protobuf : BSD 3-clause "New" or "Revised" License
 golang/sync 20210219-snapshot-036812b2: https://pkg.go.dev/golang.org/x/sync : BSD 3-clause "New" or "Revised" License
 golang/text v0.3.7: https://github.com/golang/text : BSD 3-clause "New" or "Revised" License
-golang/tools go/vcs/v0.1.0-deprecated: https://github.com/golang/tools : BSD 3-clause "New" or "Revised" License
 Google Android Annotations Library 4.1.1.4: http://source.android.com/ : Apache License 2.0
 Google API Common 2.73.0 : BSD 3-clause "New" or "Revised" License
-googleapis 20210730-snapshot-2f9af297: https://github.com/googleapis/googleapis : Apache License 2.0
+googleapis 20251003-snapshot-2193a2bf: https://github.com/googleapis/googleapis : Apache License 2.0
 googleapis/gax-go v2.1.1: https://godoc.org/github.com/googleapis/gax-go : BSD 3-clause "New" or "Revised" License
 googleapis/go-genproto 20210917-snapshot-b395a375: https://godoc.org/google.golang.org/genproto : Apache License 2.0
 googleapis/google-api-go-client v0.58.0: https://github.com/googleapis/google-api-go-client : BSD 3-clause "New" or "Revised" License
@@ -223,12 +218,12 @@ google/go-cmp v0.5.5: https://github.com/google/go-cmp : BSD 3-clause "New" or "
 googlegson 2.14.0: https://github.com/google/gson : Apache License 2.0
 googleguava 33.8.0-jre: https://github.com/google/guava : Apache License 2.0
 Google HTTP Client Library for Java 2.2.0: http://code.google.com/p/google-http-java-client/google-http-client/ : Apache License 2.0
-google-re2 2022.04.01: https://github.com/google/re2 : BSD 3-clause "New" or "Revised" License
+google-re2 2025-11-05: https://github.com/google/re2 : BSD 3-clause "New" or "Revised" License
 Googleuuid v.1.1.2: https://github.com/google/uuid : BSD 3-clause "New" or "Revised" License
 go-spew v1.1.0: https://github.com/davecgh/go-spew : ISC License
 Go Testify v1.6.1: https://github.com/stretchr/testify : MIT License
 groupcache 20200125-snapshot-8c9f03a8: https://github.com/golang/groupcache : Apache License 2.0
-grpc 1.60.2: https://github.com/grpc/grpc : Apache License 2.0
+grpc 1.83.0: https://github.com/grpc/grpc : Apache License 2.0
 grpc-go v1.40.0: https://github.com/grpc/grpc-go : Apache License 2.0
 grpc-java 1.85.0: https://github.com/grpc/grpc-java : Apache License 2.0
 GSON extensions to the Google HTTP Client Library for Java. 2.2.0: http://code.google.com/p/google-http-java-client/google-http-client-gson/ : Apache License 2.0
@@ -237,7 +232,6 @@ Guava ListenableFuture only 9999.0-empty-to-avoid-conflict-with-guava: https://m
 H2 Database Engine 2.2.224: http://www.h2database.com : (Mozilla Public License 2.0 OR Eclipse Public License 1.0)
 haddock-library 1.10.0: http://www.haskell.org/haddock/ : BSD 2-clause "Simplified" License
 Hamcrest 1.3: http://hamcrest.org/ : BSD 3-clause "New" or "Revised" License
-has-flag 4.0.0: https://github.com/sindresorhus/has-flag#readme : MIT License
 haskell-adjunctions 4.4.2: http://hackage.haskell.org/package/adjunctions : BSD 3-clause "New" or "Revised" License
 haskell-conduit 1.3.4.3: https://github.com/snoyberg/conduit : MIT License
 haskell-foundation/foundation 0.0.15: https://github.com/haskell-foundation/foundation#readme : BSD 3-clause "New" or "Revised" License
@@ -260,6 +254,7 @@ haskell-xml 1.9.1.1: https://github.com/snoyberg/xml : MIT License
 heaps 0.4: http://github.com/ekmett/heaps/ : BSD 3-clause "New" or "Revised" License
 HikariCP 5.1.0: http://brettwooldridge.github.io/HikariCP : Apache License 2.0
 HLint 2.2.11: https://github.com/ndmitchell/hlint : BSD 3-clause "New" or "Revised" License
+HLint 3.5: https://github.com/ndmitchell/hlint : BSD 3-clause "New" or "Revised" License
 hostname 1.0: https://hackage.haskell.org/package/hostname : BSD 3-clause "New" or "Revised" License
 hourglass 0.2.12: https://github.com/vincenthz/hs-hourglass : BSD 3-clause "New" or "Revised" License
 hpp 0.6.5: https://github.com/acowley/hpp : BSD 3-clause "New" or "Revised" License
@@ -276,14 +271,13 @@ http-conduit 2.3.8: http://www.yesodweb.com/book/http-conduit : BSD 3-clause "Ne
 http-types 0.12.3: https://github.com/aristidb/http-types : BSD 3-clause "New" or "Revised" License
 huandu/xstrings v1.0.0: http://github.com/huandu/xstrings/ : MIT License
 iancoleman/strcase v0.2.0: https://github.com/iancoleman/strcase : MIT License
-ieee754 v1.2.1: https://github.com/feross/ieee754 : BSD 3-clause "New" or "Revised" License
 indexed-profunctors 0.1.1: https://hackage.haskell.org/package/indexed-profunctors : BSD 3-clause "New" or "Revised" License
 indexed-traversable 0.1.2 : BSD 2-clause "Simplified" License
 indexed-traversable-instances 0.1.1.1 : BSD 2-clause "Simplified" License
-inflight 1.0.6: https://github.com/isaacs/inflight : ISC License
-inherits v2.0.4: https://github.com/isaacs/inherits : ISC License
 insert-ordered-containers 0.2.5.1: https://github.com/phadej/insert-ordered-containers#readme : BSD 3-clause "New" or "Revised" License
 integer-logarithms 1.0.3.1: https://github.com/Bodigrim/integer-logarithms : MIT License
+interface 0.0.17 : Apache License 2.0
+interfaces 3.5.1 : Apache License 2.0
 invariant 0.5.6: https://github.com/nfrisby/invariant-functors : BSD 2-clause "Simplified" License
 io.grpc:grpc-alts 1.83.0 : Apache License 2.0
 io.grpc:grpc-auth 1.83.0 : Apache License 2.0
@@ -297,23 +291,14 @@ io.grpc:grpc-stub 1.85.0: http://repo.maven.apache.org/maven2/io/grpc/grpc-stub 
 io.grpc:grpc-util 1.85.0: https://github.com/grpc/grpc-java : Apache License 2.0
 io.grpc:grpc-xds 1.83.0 : Apache License 2.0
 iproute 1.7.12: http://www.mew.org/~kazu/proj/iproute/ : BSD 3-clause "New" or "Revised" License
-isaacs/once 1.4.0: https://github.com/isaacs/once : ISC License
-is-absolute 1.0.0: https://github.com/jonschlinkert/is-absolute : MIT License
-isarray 1.0.0: https://github.com/juliangruber/isarray : MIT License
 isexe 2.0.0: https://github.com/isaacs/isexe#readme : ISC License
-is-extglob 2.1.1: https://github.com/jonschlinkert/is-extglob : MIT License
-is-glob 4.0.3: https://www.npmjs.com/package/is-glob : MIT License
-is-interactive 1.0.0: https://github.com/sindresorhus/is-interactive#readme : MIT License
-is-negated-glob 1.0.0: https://github.com/jonschlinkert/is-negated-glob : MIT License
-is-relative 1.0.0: https://github.com/jonschlinkert/is-relative : MIT License
-is-unc-path 1.0.0: https://github.com/jonschlinkert/is-unc-path : MIT License
-is-unicode-supported 0.1.0: https://github.com/sindresorhus/is-unicode-supported#readme : MIT License
-is-windows 1.0.2: https://github.com/jonschlinkert/is-windows : MIT License
 j2objc - Java to IOS 3.1: http://j2objc.org : Apache License 2.0
 jackson-annotations 2.22: https://github.com/FasterXML/jackson-annotations : Apache License 2.0
 jackson-core 2.22.4: https://github.com/FasterXML/jackson-core : Apache License 2.0
 jackson-databind 2.22.4: https://github.com/FasterXML/jackson-databind : Apache License 2.0
+java-diff-utils 1.3.0: http://code.google.com/p/java-diff-utils/ : Apache License 2.0
 java-jwt 4.2.1: https://github.com/auth0/java-jwt : MIT License
+Java Native Access (JNA) 5.9.0: https://github.com/twall/jna : (GNU Lesser General Public License v2.1 or later OR Apache License 2.0)
 JavaPoet 1.13.0: http://github.com/square/javapoet : Apache License 2.0
 Java Servlet API 3.1.0: http://servlet-spec.java.net : (Common Development and Distribution License 1.1 OR Sun GPL With Classpath Exception v2.0)
 Javassist 3.28.0: http://jboss-javassist.github.io/javassist/ : (Mozilla Public License 1.1 OR GNU Lesser General Public License v2.1 or later OR Apache License 2.0)
@@ -326,6 +311,7 @@ Jetty :: Websocket :: Common 9.4.48.v20220622: http://www.eclipse.org/jetty/webs
 Jetty :: Websocket :: Server 9.4.48.v20220622: http://www.eclipse.org/jetty/websocket-server : (Apache License 2.0 OR Eclipse Public License 1.0)
 Jetty :: Websocket :: Servlet Interface 9.4.48.v20220622: http://www.eclipse.org/jetty/websocket-servlet : (Apache License 2.0 OR Eclipse Public License 1.0)
 jgm/zip-archive 0.4.2.2: http://github.com/jgm/zip-archive : BSD 3-clause "New" or "Revised" License
+jline3 3.21.0: https://jline.org : BSD 3-clause "New" or "Revised" License
 Joda Convert 2.2.2: http://joda-convert.sourceforge.net : Apache License 2.0
 Joda Time 2.11.1: http://joda-time.sourceforge.net/ : Apache License 2.0
 js-dgtable 0.5.2: https://github.com/ndmitchell/js-dgtable#readme : MIT License
@@ -335,9 +321,9 @@ json4s-ast 3.6.11 : Apache License 2.0
 json4s-core 3.6.11 : Apache License 2.0
 json4s-jackson 3.6.11 : Apache License 2.0
 json4s-scalap 3.6.11 : Apache License 2.0
-JSpecify annotations 1.0.1 : Apache License 2.0
+JSpecify annotations 1.0.1: http://jspecify.org/ : Apache License 2.0
 judah/haskeline 0.8.2: https://github.com/judah/haskeline : BSD 3-clause "New" or "Revised" License
-JUL to SLF4J bridge 2.0.20: http://www.slf4j.org : MIT License
+JUL to SLF4J bridge 2.0.6: http://www.slf4j.org : MIT License
 JUnit 4.13.2: https://junit.org/junit5/ : Eclipse Public License 1.0
 JUnit Platform Suite Commons 1.9.2 : Eclipse Public License 2.0
 jwt 0.11.0: https://bitbucket.org/ssaasen/haskell-jwt : MIT License
@@ -351,13 +337,12 @@ lenses 0.11.14 : Apache License 2.0
 libghc-monoid-subclasses-prof 1.1.3: https://github.com/blamario/monoid-subclasses/ : BSD 3-clause "New" or "Revised" License
 Logback 1.6.3: http://logback.qos.ch/ : (GNU Lesser General Public License v2.1 only OR Eclipse Public License 2.0)
 logstash-logback-encoder logstash-logback-encoder-6.6: https://github.com/logstash/logstash-logback-encoder : Apache License 2.0
-log-symbols 4.1.0: https://github.com/sindresorhus/log-symbols : MIT License
 lsp 1.4.0.0: https://github.com/alanz/lsp : MIT License
 lsp-test 0.14.0.2: https://github.com/bubba/lsp-test#readme : BSD 3-clause "New" or "Revised" License
 lsp-types 1.4.0.0: https://github.com/alanz/lsp : MIT License
+luben/zstd-jni v1.6.0-1: https://github.com/luben/zstd-jni : BSD 2-clause "Simplified" License
 lyft/protoc-gen-star v0.5.3: https://github.com/lyft/protoc-gen-star : Apache License 2.0
 macros 3.3.0 : MIT License
-mafintosh/pump 3.0.2: https://github.com/mafintosh/pump : MIT License
 magnolia 1.1.14 : Apache License 2.0
 managed 1.0.9 : BSD 3-clause "New" or "Revised" License
 maoe/lifted-async 0.10.2.3: https://github.com/maoe/lifted-async : BSD 3-clause "New" or "Revised" License
@@ -365,11 +350,7 @@ Masterminds-semver v1.4.2: https://github.com/Masterminds/semver : MIT License
 Masterminds/sprig v2.15.0: http://masterminds.github.io/sprig/ : MIT License
 memory 0.16.0: https://github.com/vincenthz/hs-memory : BSD 3-clause "New" or "Revised" License
 mergo v0.3.4: https://github.com/imdario/mergo : BSD 3-clause "New" or "Revised" License
-Microsofttslib 1.14.1: http://github.com/Microsoft/tslib/ : BSD Zero Clause License
-mimic-fn 2.1.0: https://github.com/sindresorhus/mimic-fn#readme : MIT License
-minimatch 3.1.5: https://github.com/isaacs/minimatch : ISC License
 minimatch 5.1.9: https://github.com/isaacs/minimatch : ISC License
-@mixer/parallel-prettier 2.0.3: https://github.com/mixer/parallel-prettier#readme : MIT License
 mod 0.1.2.2: https://github.com/Bodigrim/mod : MIT License
 monad-control 1.0.3.1: https://github.com/basvandijk/monad-control : BSD 3-clause "New" or "Revised" License
 monad-logger 0.3.37: https://github.com/snoyberg/monad-logger#readme : MIT License
@@ -377,8 +358,9 @@ monad-loops 0.4.3: https://github.com/mokus0/monad-loops : Public Domain
 MonadRandom 0.5.3: https://hackage.haskell.org/package/MonadRandom : BSD 3-clause "New" or "Revised" License
 mrkkrp/megaparsec 9.2.2: https://github.com/mrkkrp/megaparsec : BSD 2-clause "Simplified" License
 mwitkow/go-proto-validators 20180403-snapshot-0950a799: https://github.com/mwitkow/go-proto-validators : Apache License 2.0
+nailgun-server 0.9.1: http://martiansoftware.com/nailgun : Apache License 2.0
 Netty Project 4.1.138: http://netty.io/ : Apache License 2.0
-Netty/Transport/Classes/Epoll 4.1.138.Final : Apache License 2.0
+Netty/Transport/Classes/Epoll 4.1.138.Final: https://netty.io/netty-transport-classes-epoll/ : Apache License 2.0
 Netty/Transport/Native/Unix/Common 4.1.138.Final: http://repo.maven.apache.org/maven2/io/netty/netty-transport-native-unix-common : Apache License 2.0
 network-bsd 2.8.1.0: https://github.com/haskell/network-bsd : BSD 3-clause "New" or "Revised" License
 network-info 0.2.1: http://github.com/jacobstanley/network-info : BSD 3-clause "New" or "Revised" License
@@ -386,48 +368,43 @@ network-uri 2.6.4.1: https://github.com/haskell/network-uri : BSD 3-clause "New"
 nikita-volkov/neat-interpolation 0.5.1.3: https://github.com/nikita-volkov/neat-interpolation : MIT License
 node-concat-map 0.0.1: https://github.com/substack/node-concat-map : MIT License
 node-fetch 2.6.7: https://github.com/bitinn/node-fetch : MIT License
-node-glob 7.2.3: http://github.com/isaacs/node-glob : ISC License
-node-ignore 5.3.2: https://github.com/kaelzhang/node-ignore : MIT License
-nodejs/string_decoder 1.1.1: https://github.com/nodejs/string_decoder : MIT License
-nodejs/string_decoder 1.3.0: https://github.com/nodejs/string_decoder : MIT License
-node-semver  7.6.3: https://github.com/npm/node-semver : ISC License
 node-semver  7.7.1: https://github.com/npm/node-semver : ISC License
 node-xml2js 0.5.0: https://github.com/Leonidas-from-XIV/node-xml2js : MIT License
-okhttp 5.5.0 : Apache License 2.0
+okhttp 5.5.0: https://square.github.io/okhttp/ : Apache License 2.0
 OkIO 3.18.1: https://github.com/square/OkIO : Apache License 2.0
 old-locale 1.0.0.7: https://hackage.haskell.org/package/old-locale : BSD 3-clause "New" or "Revised" License
 old-time 1.1.0.3 : BSD 3-clause "New" or "Revised" License
 OneTuple 0.3.1 : BSD 3-clause "New" or "Revised" License
 Only 0.1: https://hackage.haskell.org/package/Only : BSD 3-clause "New" or "Revised" License
 OpenCensus 0.31.1 : Apache License 2.0
-OpenCensus v0.3.0: https://opencensus.io/ : Apache License 2.0
 opencensus-api 0.31.1 : Apache License 2.0
 opencensus-go v0.23.0: http://opencensus.io : Apache License 2.0
-OpenTelemetry 1.67.0 : Apache License 2.0
+OpenSSL 3.3.1: https://www.openssl.org : Apache License 2.0
+OpenTelemetry 1.67.0: http://www.nuget.org/packages/OpenTelemetry : Apache License 2.0
+OpenTelemetry Instrumentation for Java 2.33.0-alpha: https://github.com/open-telemetry/opentelemetry-java-instrumentation : Apache License 2.0
 OpenTelemetry Instrumentation for Java 2.33.0-alpha : Apache License 2.0
 OpenTelemetry Java 1.67.0: https://opentelemetry.io : Apache License 2.0
+OpenTelemetry Java 1.67.0-alpha: https://github.com/open-telemetry/opentelemetry-java : Apache License 2.0
 OpenTelemetry Java 1.67.0-alpha : Apache License 2.0
 opentelemetry-java-instrumentation 2.33.0: https://opentelemetry.io : Apache License 2.0
 opentelemetry-java-instrumentation 2.33.0-alpha: https://opentelemetry.io : Apache License 2.0
-OpenTelemetry Java - io.opentelemetry:opentelemetry-sdk-metrics 1.67.0 : Apache License 2.0
-OpenTelemetry Semantic Conventions Java 1.44.0 : Apache License 2.0
+OpenTelemetry Java - io.opentelemetry:opentelemetry-sdk-metrics 1.67.0: https://github.com/open-telemetry/opentelemetry-java : Apache License 2.0
+OpenTelemetry Semantic Conventions Java 1.44.0: https://github.com/open-telemetry/semantic-conventions-java : Apache License 2.0
 optics-core 0.4.1 : BSD 3-clause "New" or "Revised" License
 optics-extra 0.4.2.1 : BSD 3-clause "New" or "Revised" License
 optional-args 1.0.2: https://hackage.haskell.org/package/optional-args : BSD 3-clause "New" or "Revised" License
 optparse-applicative 0.17.1.0: https://github.com/pcapriotti/optparse-applicative : BSD 3-clause "New" or "Revised" License
 optparse-generic 1.4.8 : BSD 3-clause "New" or "Revised" License
-ora 5.4.1: https://github.com/sindresorhus/ora#readme : MIT License
-ordered-read-streams 1.0.1: https://github.com/armed/ordered-read-streams : MIT License
-org.apiguardian:apiguardian-api 1.1.2 : Apache License 2.0
+org.apiguardian:apiguardian-api 1.1.2: https://github.com/apiguardian-team/apiguardian : Apache License 2.0
 org.conscrypt:conscrypt-openjdk-uber 2.6.2 : Apache License 2.0
-org.junit.jupiter:junit-jupiter-api 5.9.2 : Eclipse Public License 2.0
-org.junit.jupiter:junit-jupiter-engine 5.9.2 : Eclipse Public License 2.0
-org.junit.platform:junit-platform-commons 1.9.2 : Eclipse Public License 2.0
-org.junit.platform:junit-platform-engine 1.9.2 : Eclipse Public License 2.0
-org.junit.platform:junit-platform-launcher 1.9.2 : Eclipse Public License 2.0
+org.junit.jupiter:junit-jupiter-api 5.9.2: http://junit.org/junit5/ : Eclipse Public License 2.0
+org.junit.jupiter:junit-jupiter-engine 5.9.2: http://junit.org/junit5/ : Eclipse Public License 2.0
+org.junit.platform:junit-platform-commons 1.9.2: http://junit.org/junit5/ : Eclipse Public License 2.0
+org.junit.platform:junit-platform-engine 1.9.2: http://junit.org/junit5/ : Eclipse Public License 2.0
+org.junit.platform:junit-platform-launcher 1.9.2: http://junit.org/junit5/ : Eclipse Public License 2.0
 org.junit.platform:junit-platform-runner 1.9.2 : Eclipse Public License 2.0
 org.junit.platform:junit-platform-suite-api 1.9.2 : Eclipse Public License 2.0
-org.opentest4j:opentest4j 1.2.0 : Apache License 2.0
+org.opentest4j:opentest4j 1.2.0: https://github.com/ota4j-team/opentest4j : Apache License 2.0
 paiges-core 0.4.2 : Apache License 2.0
 parallel 3.2.2.0 : BSD 3-clause "New" or "Revised" License
 parameterized 0.5.0.0: https://github.com/louispan/parameterized#readme : BSD 3-clause "New" or "Revised" License
@@ -435,9 +412,9 @@ ParaNamer Core 2.8: http://paranamer.codehaus.org/paranamer : BSD 3-clause "New"
 parboiled 2.5.1 : Apache License 2.0
 parser 1.8.0 : MIT License
 parser-combinators 1.3.0: https://github.com/mrkkrp/parser-combinators : BSD 3-clause "New" or "Revised" License
+parsers 4.5.3 : BSD 3-clause "New" or "Revised" License
 path 0.9.2 : BSD 3-clause "New" or "Revised" License
 path-io 1.7.0: https://github.com/mrkkrp/path-io : BSD 3-clause "New" or "Revised" License
-path-is-absolute 1.0.1: https://github.com/sindresorhus/path-is-absolute : MIT License
 pcre-utils 0.1.8.2: https://github.com/bartavelle/pcre-utils : BSD 3-clause "New" or "Revised" License
 pekko-actor 1.2.1 : Apache License 2.0
 pekko-http 1.1.0 : Apache License 2.0
@@ -452,71 +429,66 @@ phadej/cabal-doctest 1.0.9: https://github.com/phadej/cabal-doctest : BSD 3-clau
 pkg/errors v0.8.1: https://github.com/pkg/errors : BSD 2-clause "Simplified" License
 pmezard-go-difflib 1.0.0: https://github.com/pmezard/go-difflib : BSD 3-clause "New" or "Revised" License
 polyparse 1.13: http://code.haskell.org/~malcolm/polyparse/ : GNU Lesser General Public License v3.0 or later
-PostgreSQL JDBC Driver (pgjdbc) 42.7.11: https://github.com/pgjdbc/pgjdbc : BSD 2-clause "Simplified" License
+pprint 0.10.0 : Apache License 2.0
 pprint_2.13 0.9.6 : MIT License
-Prettier IO 2.8.8: https://prettier.io : MIT License
 prettyprinter 1.7.1: http://github.com/quchen/prettyprinter : BSD 2-clause "Simplified" License
 prettyprinter-ansi-terminal 1.1.3: http://github.com/quchen/prettyprinter : BSD 2-clause "Simplified" License
 pretty-show 1.10: http://wiki.github.com/yav/pretty-show : MIT License
 primitive 0.7.3.0: https://github.com/haskell/primitive : BSD 3-clause "New" or "Revised" License
-process-nextick-args v2.0.1: https://github.com/calvinmetcalf/process-nextick-args : MIT License
-Prometheus Metrics Config 1.8.0 : Apache License 2.0
+Prometheus Metrics Config 1.8.0: http://github.com/prometheus/client_java/prometheus-metrics-config : Apache License 2.0
 Prometheus Metrics Exporter - Common 1.8.0 : Apache License 2.0
 Prometheus Metrics Exporter - HTTP Server 1.8.0 : Apache License 2.0
 Prometheus Metrics Exposition Formats no protobuf 1.8.0 : Apache License 2.0
-Prometheus Metrics Exposition Text Formats 1.8.0 : Apache License 2.0
-Prometheus Metrics Model 1.8.0 : Apache License 2.0
+Prometheus Metrics Exposition Text Formats 1.8.0: http://github.com/prometheus/client_java/prometheus-metrics-exposition-textformats : Apache License 2.0
+Prometheus Metrics Model 1.8.0: http://github.com/prometheus/client_java/prometheus-metrics-model : Apache License 2.0
 proto3-suite 0.5.1 : Apache License 2.0
 proto3-wire 1.2.2 : Apache License 2.0
-Protobuf v25.8: https://github.com/protocolbuffers/protobuf : BSD 3-clause "New" or "Revised" License
+Protobuf 35.1: https://github.com/protocolbuffers/protobuf : BSD 3-clause "New" or "Revised" License
 protobuf-java 4.35.1: http://code.google.com/p/protobuf : BSD 3-clause "New" or "Revised" License
-protobuf-javalite 3.25.9: https://github.com/protocolbuffers/protobuf : BSD 3-clause "New" or "Revised" License
-protoc-bridge 0.9.5 : Apache License 2.0
-protoc-gen 0.9.5 : Apache License 2.0
+protoc-bridge 0.9.6 : Apache License 2.0
+protoc-gen 0.9.6 : Apache License 2.0
 Protocol Buffer Java Util Package 4.35.1: https://developers.google.com/protocol-buffers/protobuf-java-util/ : BSD 3-clause "New" or "Revised" License
 proto-google-cloud-kms-v1 2.105.0: https://github.com/googleapis/google-cloud-java/tree/master/google-api-grpc/proto-google-cloud-kms-v1 : Apache License 2.0
-Proto Google Common Protos 2.59.2: https://github.com/googleapis/java-iam/proto-google-common-protos : Apache License 2.0
+Proto Google Common Protos 2.81.0: https://github.com/googleapis/java-iam/proto-google-common-protos : Apache License 2.0
+proto-google-common-protos-scalapb_0.11 2.9.6-0 : Apache License 2.0
 pseudomuto/protoc-gen-doc 20211018-snapshot-2dde0190: https://github.com/pseudomuto/protoc-gen-doc : MIT License
-pumpify 2.0.1: https://github.com/mafintosh/pumpify : MIT License
 pureconfig-core 0.14.0 : Mozilla Public License 2.0
 pureconfig-generic 0.14.0 : Mozilla Public License 2.0
 pureconfig-generic-base 0.14.0 : Mozilla Public License 2.0
 pureconfig-macros 0.14.0 : Mozilla Public License 2.0
-Qix-/color-convert 2.0.1: https://github.com/Qix-/color-convert : MIT License
 QuickCheck 2.14.2: http://www.yellosoft.us/quickcheck : BSD 3-clause "New" or "Revised" License
 quickcheck-instances 0.3.28: https://github.com/phadej/qc-instances : BSD 3-clause "New" or "Revised" License
 random 1.2.1.1 : BSD 3-clause "New" or "Revised" License
 random-shuffle 0.0.4: https://hackage.haskell.org/package/random-shuffle : BSD 3-clause "New" or "Revised" License
 range-set-list 0.1.3.1: https://github.com/phadej/range-set-list#readme : MIT License
-re2j 1.8 : BSD 3-clause "New" or "Revised" License
+re2j 1.8: http://github.com/google/re2j : BSD 3-clause "New" or "Revised" License
 reactive-streams-jvm 1.0.4: http://www.reactive-streams.org/ : MIT No Attribution
-ReactiveX RxJS 6.6.7: https://rxjs.dev/ : Apache License 2.0
-readable-stream 2.3.8: https://github.com/isaacs/readable-stream : MIT License
-readable-stream 3.6.2: https://github.com/isaacs/readable-stream : MIT License
 recursion-schemes 5.2.2.2: https://github.com/ekmett/recursion-schemes : BSD 2-clause "Simplified" License
 refact 0.3.0.2: https://hackage.haskell.org/package/refact : BSD 3-clause "New" or "Revised" License
 regex-pcre-builtin 0.95.2.3.8.44: http://hackage.haskell.org/package/regex-pcre : BSD 3-clause "New" or "Revised" License
 regex-tdfa 1.3.2: https://github.com/ChrisKuklewicz/regex-tdfa : BSD 3-clause "New" or "Revised" License
-remove-trailing-separator 1.1.0: https://github.com/darsain/remove-trailing-separator#readme : ISC License
 repline 0.4.2.0: https://github.com/sdiehl/repline : MIT License
 resourcet 1.2.6: http://github.com/snoyberg/conduit : BSD 3-clause "New" or "Revised" License
-restore-cursor v3.1.0: https://github.com/sindresorhus/restore-cursor : MIT License
 ronmamoreflections 0.10.2: https://github.com/ronmamo/reflections : Apache License 2.0
 rope-utf16-splay 0.3.2.0: https://github.com/ollef/rope-utf16-splay : BSD 3-clause "New" or "Revised" License
 RxJava 2.2.21: http://reactivex.io/ : Apache License 2.0
 safe 0.3.19: https://github.com/ndmitchell/safe#readme : BSD 3-clause "New" or "Revised" License
-safe-buffer 5.1.2: https://github.com/feross/safe-buffer : MIT License
-safe-buffer 5.2.1: https://github.com/feross/safe-buffer : MIT License
 safe-exceptions 0.1.7.3: https://github.com/fpco/safe-exceptions#readme : MIT License
 sax-js 1.2.4: http://github.com/isaacs/sax-js : ISC License
 scaffeine 5.3.0 : Apache License 2.0
+Scala 2.13.8: http://www.scala-lang.org/ : Apache License 2.0
 scalacheck 1.20.0 : BSD 3-clause "New" or "Revised" License
 scalacheck-1.15 3.2.11.0 : Apache License 2.0
 scala-collection-compat 2.14.0 : Apache License 2.0
+scala-collection-compat 2.5.0 : Apache License 2.0
 scala-collection-contrib 0.4.0 : Apache License 2.0
+scala-compiler 2.13.8: http://github.com/javagems/scala-compiler : Apache License 2.0
 scalactic 3.2.19 : Apache License 2.0
 scala-java8-compat 1.0.2 : Apache License 2.0
-scala-logging 3.9.6 : Apache License 2.0
+scala-logging 3.9.6: https://github.com/lightbend/scala-logging : Apache License 2.0
+scalameta 4.5.3 : BSD 3-clause "New" or "Revised" License
+scalap 2.13.8: http://www.scala-lang.org/ : Apache License 2.0
+scala-parallel-collections 1.0.4 : Apache License 2.0
 scala-parser-combinators 1.1.2 : Apache License 2.0
 scalapb-json4s 0.11.1 : Apache License 2.0
 scalapb-runtime 0.11.14 : Apache License 2.0
@@ -537,6 +509,7 @@ scalatest-propspec 3.2.19 : Apache License 2.0
 scalatest-refspec 3.2.19 : Apache License 2.0
 scalatest-shouldmatchers 3.2.19 : Apache License 2.0
 scalatest-wordspec 3.2.19 : Apache License 2.0
+scala-xml 1.3.0 : Apache License 2.0
 scala-xml 2.1.0 : Apache License 2.0
 scalaz-concurrent 7.2.36 : BSD 3-clause "New" or "Revised" License
 scalaz-core 7.2.36 : BSD 3-clause "New" or "Revised" License
@@ -544,17 +517,16 @@ scalaz-effect 7.2.36 : BSD 3-clause "New" or "Revised" License
 scalaz-iteratee 7.2.36 : BSD 3-clause "New" or "Revised" License
 scalaz-scalacheck-binding 7.2.36-scalacheck-1.15 : BSD 3-clause "New" or "Revised" License
 scientific 0.3.7.0: https://github.com/basvandijk/scientific : BSD 3-clause "New" or "Revised" License
+scopt 4.0.1 : MIT License
 sebfisch's primes 0.2.1.0: http://hackage.haskell.org/cgi-bin/hackage-scripts/package/primes : BSD 3-clause "New" or "Revised" License
 semigroupoids 5.3.7: http://github.com/ekmett/semigroupoids : BSD 2-clause "Simplified" License
 semigroups 0.19.2: http://github.com/ekmett/semigroups/ : BSD 3-clause "New" or "Revised" License
 semirings 0.6: http://github.com/chessai/semirings : BSD 3-clause "New" or "Revised" License
 semver 0.4.0.1: https://github.com/brendanhay/semver : Mozilla Public License 2.0
 sftp v1.10.1: https://github.com/pkg/sftp : BSD 2-clause "Simplified" License
-shake 0.19.6: https://shakebuild.com : BSD 3-clause "New" or "Revised" License
+shake 0.19.7: https://shakebuild.com : BSD 3-clause "New" or "Revised" License
 silently 1.2.5.3: https://github.com/hspec/silently : BSD 3-clause "New" or "Revised" License
 simonmar/async 2.2.4: https://github.com/simonmar/async : BSD 3-clause "New" or "Revised" License
-sindresorhus/onetime v5.1.2: https://github.com/sindresorhus/onetime : MIT License
-sindresorhus/supports-color v7.2.0: https://github.com/sindresorhus/supports-color : MIT License
 SLF4J API Module 2.0.20: http://www.slf4j.org : MIT License
 Slick 3.5.2 : BSD 2-clause "Simplified" License
 Slick-HikariCP 3.5.2 : BSD 2-clause "Simplified" License
@@ -567,7 +539,8 @@ socks 0.6.1: http://github.com/vincenthz/hs-socks : BSD 3-clause "New" or "Revis
 some 1.0.3: https://github.com/phadej/some : BSD 3-clause "New" or "Revised" License
 Soostone/retry 0.9.3.0: http://github.com/Soostone/retry : BSD 3-clause "New" or "Revised" License
 sorted-list 0.2.1.0: https://github.com/Daniel-Diaz/sorted-list/blob/master/README.md : BSD 3-clause "New" or "Revised" License
-sourcecode 0.3.0 : MIT License
+sourcecode 0.2.7 : MIT License
+sourcecode 0.4.3-M5 : MIT License
 spark-java 2.9.4: https://github.com/perwendel/spark : Apache License 2.0
 spf13-afero v1.6.0: https://github.com/spf13/afero : Apache License 2.0
 spl/dlist 1.0: https://github.com/spl/dlist : BSD 3-clause "New" or "Revised" License
@@ -575,20 +548,18 @@ split 0.2.3.5 : BSD 3-clause "New" or "Revised" License
 splitmix 0.1.0.4 : BSD 3-clause "New" or "Revised" License
 spray-json 1.3.6 : Apache License 2.0
 ssl-config-core 0.6.1 : Apache License 2.0
-stable-stringify 1.0.1: https://github.com/samn/json-stable-stringify : MIT License
 stache 2.3.3: https://github.com/stackbuilders/stache : MIT License
 stm-chans 3.0.0.6: http://code.haskell.org/~wren/ : BSD 3-clause "New" or "Revised" License
 stm-conduit 4.0.1: https://github.com/cgaebel/stm-conduit : BSD 3-clause "New" or "Revised" License
 streaming-commons 0.2.2.5: https://github.com/fpco/streaming-commons : MIT License
-stream-shift 1.0.3: https://github.com/mafintosh/stream-shift : MIT License
 stretchr/objx v0.1.0: https://github.com/stretchr/objx : MIT License
 strict 0.4.0.1: http://www.cse.unsw.edu.au/~rl/code/strict.html : BSD 3-clause "New" or "Revised" License
-Strip ANSI 6.0.1: https://github.com/chalk/strip-ansi : MIT License
+subs 101.0.0: https://github.com/scalameta/svm-subs : Apache License 2.0
 syb 0.7.2.2: http://www.cs.uu.nl/wiki/GenericProgramming/SYB : BSD 3-clause "New" or "Revised" License
+sysops 3.5.1 : Apache License 2.0
 system-fileio 0.3.16.4: https://github.com/fpco/haskell-filesystem : MIT License
 system-filepath 0.4.14: https://github.com/fpco/haskell-filesystem : MIT License
 tagged v0.8.6.1: http://hackage.haskell.org/package/tagged : BSD 3-clause "New" or "Revised" License
-tapjs/signal-exit 3.0.7: https://github.com/tapjs/signal-exit : ISC License
 tar-conduit 0.3.2: https://github.com/snoyberg/tar-conduit#readme : MIT License
 tasty-golden 2.3.5: https://github.com/feuerbach/tasty-golden : MIT License
 temporary 1.3: https://github.com/feuerbach/temporary : BSD 3-clause "New" or "Revised" License
@@ -601,25 +572,23 @@ these 1.2.0.1: https://github.com/isomorphism/these : BSD 3-clause "New" or "Rev
 these v1.1.1.1: https://github.com/isomorphism/these : BSD 3-clause "New" or "Revised" License
 ThreeTen backport 1.7.0 : BSD 3-clause "New" or "Revised" License
 ThreeTen-extra 1.8.0: https://www.threeten.org/threeten-extra : BSD 3-clause "New" or "Revised" License
-through2 v4.0.2: https://github.com/rvagg/through2 : MIT License
-through2-filter 3.1.0: https://github.com/brycebaril/through2-filter : MIT License
 tibbe/hashable 1.3.5.0: http://github.com/tibbe/hashable/ : BSD 3-clause "New" or "Revised" License
 time-compat 1.9.6.1: https://github.com/phadej/time-compat : BSD 3-clause "New" or "Revised" License
-to-absolute-glob 2.0.2: https://github.com/jonschlinkert/to-absolute-glob : MIT License
 tr46 0.0.3: https://github.com/Sebmaster/tr46.js#readme : MIT License
 transformers-base 0.4.6: https://github.com/mvv/transformers-base : BSD 3-clause "New" or "Revised" License
 transformers-compat 0.6.6: http://github.com/ekmett/transformers-compat/ : BSD 3-clause "New" or "Revised" License
-turtle 1.5.23 : BSD 3-clause "New" or "Revised" License
-tweag/rules_haskell 20240923-snapshot-a3619436: https://haskell.build : Apache License 2.0
+trees 4.5.3 : BSD 3-clause "New" or "Revised" License
+turtle 1.5.25 : BSD 3-clause "New" or "Revised" License
+tweag/rules_haskell v1.0: https://haskell.build : Apache License 2.0
 typed-process 0.2.10.1: https://haskell-lang.org/library/typed-process : MIT License
 type-equality 1: http://github.com/hesselink/type-equality/ : BSD 3-clause "New" or "Revised" License
-@types/node 15.12.2: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node : MIT License
+typesafe 0.10.0 : Apache License 2.0
+@types/node 22.13.9: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node : MIT License
 @types/semver 7.5.8: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/semver : MIT License
 @types/which 1.3.1: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/which : MIT License
 @types/xml2js 0.4.8: https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/xml2js : MIT License
-unc-path-regex 0.1.2: https://www.npmjs.com/package/unc-path-regex : MIT License
+undici-types 6.20.0: https://undici.nodejs.org : MIT License
 uniplate 1.6.13: http://community.haskell.org/~ndm/uniplate/ : BSD 3-clause "New" or "Revised" License
-unique-stream 2.3.1: https://github.com/eugeneware/unique-stream : MIT License
 unix-compat 0.5.4: http://github.com/jacobstanley/unix-compat : BSD 3-clause "New" or "Revised" License
 unix-time 0.4.8 : BSD 3-clause "New" or "Revised" License
 unliftio 0.2.23.0: https://github.com/fpco/unliftio/tree/master/unliftio#readme : MIT License
@@ -627,7 +596,6 @@ unliftio-core 0.2.0.1: https://github.com/fpco/unliftio/tree/master/unliftio-cor
 unordered-containers 0.2.17.0: https://github.com/tibbe/unordered-containers : BSD 3-clause "New" or "Revised" License
 uri-encode 1.5.0.7: https://hackage.haskell.org/package/uri-encode : BSD 3-clause "New" or "Revised" License
 utf8-string v1.0.2: http://hackage.haskell.org/cgi-bin/hackage-scripts/package/utf8-string : BSD 3-clause "New" or "Revised" License
-util-deprecate 1.0.2: https://github.com/TooTallNate/util-deprecate : MIT License
 uuid 1.3.15: https://github.com/hvr/uuid : BSD 3-clause "New" or "Revised" License
 uuid-types 1.0.5: https://github.com/aslatter/uuid : BSD 3-clause "New" or "Revised" License
 validation 1.1.2: https://github.com/qfpl/validation : BSD 3-clause "New" or "Revised" License
@@ -639,12 +607,10 @@ vscode-languageserver-types 3.17.5: https://github.com/Microsoft/vscode-language
 wai 0.1.1.0: http://github.com/snoyberg/wai : MIT License
 wai 0.1.6: http://github.com/snoyberg/wai : MIT License
 wartremover 3.5.8 : Apache License 2.0
-wcwidth 1.0.1: https://pypi.python.org/pypi/wcwidth : MIT License
 webidl-conversions 3.0.1: https://github.com/domenic/webidl-conversions : BSD 2-clause "Simplified" License
 whatwg-url 5.0.0: https://github.com/jsdom/whatwg-url : MIT License
 which 1.3.1: https://github.com/isaacs/node-which : ISC License
 witherable 0.4.2: https://github.com/fumieval/witherable : BSD 3-clause "New" or "Revised" License
-wrappy 1.0.2: https://github.com/npm/wrappy : ISC License
 xml 1.3.14: http://code.galois.com : BSD 3-clause "New" or "Revised" License
 xmlbuilder-js v11.0.1: http://github.com/oozcitak/xmlbuilder-js : MIT License
 xml-types 0.3.8: https://john-millikin.com/software/haskell-xml/ : MIT License
@@ -653,13 +619,13 @@ yaml for Go v2.2.2: https://github.com/go-yaml/yaml/tree/v2 : Apache License 2.0
 yuin/goldmark v1.3.5: https://github.com/yuin/goldmark : MIT License
 zip 1.7.1: https://github.com/mrkkrp/zip : BSD 3-clause "New" or "Revised" License
 zlib 0.6.3.0 : BSD 3-clause "New" or "Revised" License
-zlib 1.2.11: http://www.zlib.net/ : zlib License
 zlib 1.3.1: http://www.zlib.net/ : zlib License
+zstd 0.1.3.0: https://github.com/luispedro/hs-zstd : BSD 3-clause "New" or "Revised" License
 
 Licenses: 
 
 Apache License 2.0
-(Abseil 20230802.0, anorm 2.7.0, anorm-tokenizer 2.7.0, aokoli/goutils v1.0.1, Apache Commons Codec 1.18.0, Apache Commons Compress 1.24.0, Apache Commons IO 2.11.0, Apache Commons Lang 3.18.0, Apache Commons Text 1.15.0, Apache HttpClient 4.5.14, Apache HttpClient 5.6.4, Apache HTTPComponents Core 4.4.16, Apache HTTPComponents Core 5.4.3, Apache Log4j 2.25.4, Apache Log4J API 2.25.4, AutoValue Annotations 1.11.0, AWS Event Stream 1.0.1, AWS Java SDK :: Checksums 2.55.2, AWS Java SDK :: Checksums SPI 2.55.2, AWS Java SDK :: Core :: Protocols :: AWS Json Protocol 2.55.2, AWS Java SDK :: Core :: Protocols :: Json Utils 2.55.2, AWS Java SDK :: Endpoints SPI 2.55.2, AWS Java SDK :: HTTP Auth 2.55.2, AWS Java SDK :: HTTP Auth AWS 2.55.2, AWS Java SDK :: HTTP Auth Event Stream 2.55.2, AWS Java SDK :: HTTP Auth SPI 2.55.2, AWS Java SDK :: HTTP Clients :: Apache5 2.55.2, AWS Java SDK :: Identity SPI 2.55.2, AWS Java SDK :: Metrics Interface 2.55.2, AWS Java SDK :: Retries 2.55.2, AWS Java SDK :: Retries API 2.55.2, AWS Java SDK :: Services :: AWS KMS 2.55.2, AWS Java SDK :: Third Party :: Jackson-core 2.55.2, AWS Java SDK :: Utils Lite 2.55.2, AWS SDK for Java 2.55.2, Bazel rules_go v0.53.0, bazel-contrib/rules_jvm_external 6.7, bazelbuild/buildtools 20230825-snapshot-b163fcf7, bazelbuild/rules_cc 0.0.9, bazelbuild/rules_nodejs 5.8.5, bazelbuild/rules_pkg 1.1.0, bazelbuild/rules_python 0.21.0, bazelbuild/rules_scala v6.6.0, Caffeine cache 3.1.8, CEL Java Common 0.13.0, CEL Java Protobuf adapter 0.13.0, CEL Java Runtime 0.13.0, chimney 1.4.0, chimney-java-collections 1.4.0, chimney-macro-commons 1.4.0, Circe core 0.14.17, Circe generic 0.14.17, Circe jawn 0.14.17, Circe numbers 0.14.17, Circe parser 0.14.17, circe-yaml 0.15.0-RC1, circe-yaml-common 0.15.0-RC1, com.google.api.grpc:proto-google-iam-v1 1.76.0, compilerPlugin 0.11.14, config - com.typesafe:config 1.4.9, core 2.4.0-M1, envoyproxy/protoc-gen-validate 20220304-snapshot-46940242, envoyproxy/protoc-gen-validate v0.6.2-java, error-prone annotations 2.52.0, FindBugs jsr305 3.0.2, flyway-core 12.0.2, flyway-database-postgresql 12.0.2, ghcide 0.1.0, github.com/cncf/xds 20230607-snapshot-e9ce6880, golang/appengine v1.6.7, Google Android Annotations Library 4.1.1.4, Google Cloud KMS 2.105.0, Google HTTP Client Library for Java 2.2.0, google-cloud-go v0.94.1, googleapis 20210730-snapshot-2f9af297, googleapis/go-genproto 20210917-snapshot-b395a375, googlegson 2.14.0, googleguava 33.8.0-jre, groupcache 20200125-snapshot-8c9f03a8, grpc 1.60.2, grpc-go v1.40.0, grpc-java 1.85.0, GSON extensions to the Google HTTP Client Library for Java. 2.2.0, Guava InternalFutureFailureAccess and InternalFutures 1.0.3, Guava ListenableFuture only 9999.0-empty-to-avoid-conflict-with-guava, HikariCP 5.1.0, io.grpc:grpc-alts 1.83.0, io.grpc:grpc-auth 1.83.0, io.grpc:grpc-context 1.85.0, io.grpc:grpc-googleapis 1.83.0, io.grpc:grpc-inprocess 1.85.0, io.grpc:grpc-netty-shaded 1.85.0, io.grpc:grpc-protobuf-lite 1.85.0, io.grpc:grpc-services 1.85.0, io.grpc:grpc-stub 1.85.0, io.grpc:grpc-util 1.85.0, io.grpc:grpc-xds 1.83.0, j2objc - Java to IOS 3.1, jackson-annotations 2.22, jackson-core 2.22.4, jackson-databind 2.22.4, JavaPoet 1.13.0, Javassist 3.28.0, Jetbrains annotations 13.0, Jetty :: Websocket :: API 9.4.48.v20220622, Jetty :: Websocket :: Client 9.4.48.v20220622, Jetty :: Websocket :: Common 9.4.48.v20220622, Jetty :: Websocket :: Server 9.4.48.v20220622, Jetty :: Websocket :: Servlet Interface 9.4.48.v20220622, Jetty: Java based HTTP/1.x, HTTP/2, Servlet, WebSocket Server 9.4.48.v20220622, Joda Convert 2.2.2, Joda Time 2.11.1, json4s-ast 3.6.11, json4s-core 3.6.11, json4s-jackson 3.6.11, json4s-scalap 3.6.11, JSpecify annotations 1.0.1, Kotlin 2.4.20, lenses 0.11.14, logstash-logback-encoder logstash-logback-encoder-6.6, lyft/protoc-gen-star v0.5.3, magnolia 1.1.14, mwitkow/go-proto-validators 20180403-snapshot-0950a799, Netty Project 4.1.138, Netty/Transport/Classes/Epoll 4.1.138.Final, Netty/Transport/Native/Unix/Common 4.1.138.Final, okhttp 5.5.0, OkIO 3.18.1, OpenCensus 0.31.1, OpenCensus v0.3.0, opencensus-api 0.31.1, opencensus-go v0.23.0, OpenTelemetry 1.67.0, OpenTelemetry Instrumentation for Java 2.33.0-alpha, OpenTelemetry Java 1.67.0, OpenTelemetry Java 1.67.0-alpha, OpenTelemetry Java - io.opentelemetry:opentelemetry-sdk-metrics 1.67.0, OpenTelemetry Semantic Conventions Java 1.44.0, opentelemetry-java-instrumentation 2.33.0, opentelemetry-java-instrumentation 2.33.0-alpha, org.apiguardian:apiguardian-api 1.1.2, org.conscrypt:conscrypt-openjdk-uber 2.6.2, org.opentest4j:opentest4j 1.2.0, paiges-core 0.4.2, parboiled 2.5.1, pekko-actor 1.2.1, pekko-http 1.1.0, pekko-http-core 1.1.0, pekko-parsing 1.1.0, pekko-protobuf-v3 1.2.1, pekko-slf4j 1.2.1, pekko-stream 1.2.1, perfmark:perfmark-api 0.27.0, Prometheus Metrics Config 1.8.0, Prometheus Metrics Exporter - Common 1.8.0, Prometheus Metrics Exporter - HTTP Server 1.8.0, Prometheus Metrics Exposition Formats no protobuf 1.8.0, Prometheus Metrics Exposition Text Formats 1.8.0, Prometheus Metrics Model 1.8.0, Proto Google Common Protos 2.59.2, proto-google-cloud-kms-v1 2.105.0, proto3-suite 0.5.1, proto3-wire 1.2.2, protoc-bridge 0.9.5, protoc-gen 0.9.5, ReactiveX RxJS 6.6.7, ronmamoreflections 0.10.2, RxJava 2.2.21, scaffeine 5.3.0, scala-collection-compat 2.14.0, scala-collection-contrib 0.4.0, scala-java8-compat 1.0.2, scala-logging 3.9.6, scala-parser-combinators 1.1.2, scala-xml 2.1.0, scalacheck-1.15 3.2.11.0, scalactic 3.2.19, scalapb-json4s 0.11.1, scalapb-runtime 0.11.14, scalapb-runtime-grpc 0.11.14, scalapb/ScalaPB v0.11.14, scalatest 3.2.19, scalatest-compatible 3.2.19, scalatest-core 3.2.19, scalatest-diagrams 3.2.19, scalatest-featurespec 3.2.19, scalatest-flatspec 3.2.19, scalatest-freespec 3.2.19, scalatest-funspec 3.2.19, scalatest-funsuite 3.2.19, scalatest-matchers-core 3.2.19, scalatest-mustmatchers 3.2.19, scalatest-propspec 3.2.19, scalatest-refspec 3.2.19, scalatest-shouldmatchers 3.2.19, scalatest-wordspec 3.2.19, SnakeYAML 2.0, spark-java 2.9.4, spf13-afero v1.6.0, spray-json 1.3.6, ssl-config-core 0.6.1, tweag/rules_haskell 20240923-snapshot-a3619436, wartremover 3.5.8, yaml for Go 20200512-snapshot-9f266ea9, yaml for Go v2.2.2)
+(Abseil 20250814.1, anorm 2.7.0, anorm-tokenizer 2.7.0, aokoli/goutils v1.0.1, Apache Commons Codec 1.18.0, Apache Commons Compress 1.24.0, Apache Commons IO 2.11.0, Apache Commons Lang 3.20.0, Apache Commons Text 1.15.0, Apache HttpClient 4.5.14, Apache HttpClient 5.6.4, Apache HTTPComponents Core 4.4.16, Apache HTTPComponents Core 5.4.3, Apache Log4j 2.25.4, Apache Log4J API 2.25.4, AutoValue Annotations 1.11.0, AWS Event Stream 1.0.1, AWS Java SDK :: Checksums 2.55.2, AWS Java SDK :: Checksums SPI 2.55.2, AWS Java SDK :: Core :: Protocols :: AWS Json Protocol 2.55.2, AWS Java SDK :: Core :: Protocols :: Json Utils 2.55.2, AWS Java SDK :: Endpoints SPI 2.55.2, AWS Java SDK :: HTTP Auth 2.55.2, AWS Java SDK :: HTTP Auth AWS 2.55.2, AWS Java SDK :: HTTP Auth Event Stream 2.55.2, AWS Java SDK :: HTTP Auth SPI 2.55.2, AWS Java SDK :: HTTP Clients :: Apache5 2.55.2, AWS Java SDK :: Identity SPI 2.55.2, AWS Java SDK :: Metrics Interface 2.55.2, AWS Java SDK :: Retries 2.55.2, AWS Java SDK :: Retries API 2.55.2, AWS Java SDK :: Services :: AWS KMS 2.55.2, AWS Java SDK :: Third Party :: Jackson-core 2.55.2, AWS Java SDK :: Utils Lite 2.55.2, AWS SDK for Java 2.55.2, bazel-contrib/rules_jvm_external 6.10, bazel-contrib/rules_scala v7.1.2, bazelbuild/bazel-skylib 1.9.0, bazelbuild/rules_cc 0.2.22, bazelbuild/rules_java 9.5.0, bazelbuild/rules_pkg 1.2.0, bufbuild/protoc-gen-validate v1.2.1, Caffeine cache 3.1.8, CEL Java Common 0.13.0, CEL Java Protobuf adapter 0.13.0, CEL Java Runtime 0.13.0, chimney 1.4.0, chimney-java-collections 1.4.0, chimney-macro-commons 1.4.0, Circe core 0.14.17, Circe generic 0.14.17, Circe jawn 0.14.17, Circe numbers 0.14.17, Circe parser 0.14.17, circe-yaml 1.15.0, circe-yaml-common 1.15.0, cli 3.5.1, com.google.api.grpc:proto-google-iam-v1 1.76.0, compilerPlugin 0.11.14, config 3.5.1, config - com.typesafe:config 1.4.2, config - com.typesafe:config 1.4.9, core 0.10.0, core 2.4.0-M1, core 3.5.1, dynamic 3.5.1, envoyproxy/protoc-gen-validate v0.6.2-java, error-prone annotations 2.52.0, FindBugs jsr305 3.0.2, flyway-core 12.0.2, flyway-database-postgresql 12.0.2, ghcide 0.1.0, github.com/cncf/xds 20251210-snapshot-ee656c75, github.com/google/cel-spec v0.25.1, golang/appengine v1.6.7, Google Android Annotations Library 4.1.1.4, Google Cloud KMS 2.105.0, Google HTTP Client Library for Java 2.2.0, google-cloud-go v0.94.1, googleapis 20251003-snapshot-2193a2bf, googleapis/go-genproto 20210917-snapshot-b395a375, googlegson 2.14.0, googleguava 33.8.0-jre, groupcache 20200125-snapshot-8c9f03a8, grpc 1.83.0, grpc-go v1.40.0, grpc-java 1.85.0, GSON extensions to the Google HTTP Client Library for Java. 2.2.0, Guava InternalFutureFailureAccess and InternalFutures 1.0.3, Guava ListenableFuture only 9999.0-empty-to-avoid-conflict-with-guava, HikariCP 5.1.0, interface 0.0.17, interfaces 3.5.1, io.grpc:grpc-alts 1.83.0, io.grpc:grpc-auth 1.83.0, io.grpc:grpc-context 1.85.0, io.grpc:grpc-googleapis 1.83.0, io.grpc:grpc-inprocess 1.85.0, io.grpc:grpc-netty-shaded 1.85.0, io.grpc:grpc-protobuf-lite 1.85.0, io.grpc:grpc-services 1.85.0, io.grpc:grpc-stub 1.85.0, io.grpc:grpc-util 1.85.0, io.grpc:grpc-xds 1.83.0, j2objc - Java to IOS 3.1, jackson-annotations 2.22, jackson-core 2.22.4, jackson-databind 2.22.4, Java Native Access (JNA) 5.9.0, java-diff-utils 1.3.0, JavaPoet 1.13.0, Javassist 3.28.0, Jetbrains annotations 13.0, Jetty :: Websocket :: API 9.4.48.v20220622, Jetty :: Websocket :: Client 9.4.48.v20220622, Jetty :: Websocket :: Common 9.4.48.v20220622, Jetty :: Websocket :: Server 9.4.48.v20220622, Jetty :: Websocket :: Servlet Interface 9.4.48.v20220622, Jetty: Java based HTTP/1.x, HTTP/2, Servlet, WebSocket Server 9.4.48.v20220622, Joda Convert 2.2.2, Joda Time 2.11.1, json4s-ast 3.6.11, json4s-core 3.6.11, json4s-jackson 3.6.11, json4s-scalap 3.6.11, JSpecify annotations 1.0.1, Kotlin 2.4.20, lenses 0.11.14, logstash-logback-encoder logstash-logback-encoder-6.6, lyft/protoc-gen-star v0.5.3, magnolia 1.1.14, mwitkow/go-proto-validators 20180403-snapshot-0950a799, nailgun-server 0.9.1, Netty Project 4.1.138, Netty/Transport/Classes/Epoll 4.1.138.Final, Netty/Transport/Native/Unix/Common 4.1.138.Final, okhttp 5.5.0, OkIO 3.18.1, OpenCensus 0.31.1, opencensus-api 0.31.1, opencensus-go v0.23.0, OpenSSL 3.3.1, OpenTelemetry 1.67.0, OpenTelemetry Instrumentation for Java 2.33.0-alpha, OpenTelemetry Java 1.67.0, OpenTelemetry Java 1.67.0-alpha, OpenTelemetry Java - io.opentelemetry:opentelemetry-sdk-metrics 1.67.0, OpenTelemetry Semantic Conventions Java 1.44.0, opentelemetry-java-instrumentation 2.33.0, opentelemetry-java-instrumentation 2.33.0-alpha, org.apiguardian:apiguardian-api 1.1.2, org.conscrypt:conscrypt-openjdk-uber 2.6.2, org.opentest4j:opentest4j 1.2.0, paiges-core 0.4.2, parboiled 2.5.1, pekko-actor 1.2.1, pekko-http 1.1.0, pekko-http-core 1.1.0, pekko-parsing 1.1.0, pekko-protobuf-v3 1.2.1, pekko-slf4j 1.2.1, pekko-stream 1.2.1, perfmark:perfmark-api 0.27.0, pprint 0.10.0, Prometheus Metrics Config 1.8.0, Prometheus Metrics Exporter - Common 1.8.0, Prometheus Metrics Exporter - HTTP Server 1.8.0, Prometheus Metrics Exposition Formats no protobuf 1.8.0, Prometheus Metrics Exposition Text Formats 1.8.0, Prometheus Metrics Model 1.8.0, Proto Google Common Protos 2.81.0, proto-google-cloud-kms-v1 2.105.0, proto-google-common-protos-scalapb_0.11 2.9.6-0, proto3-suite 0.5.1, proto3-wire 1.2.2, protoc-bridge 0.9.6, protoc-gen 0.9.6, ronmamoreflections 0.10.2, RxJava 2.2.21, scaffeine 5.3.0, Scala 2.13.8, scala-collection-compat 2.14.0, scala-collection-compat 2.5.0, scala-collection-contrib 0.4.0, scala-compiler 2.13.8, scala-java8-compat 1.0.2, scala-logging 3.9.6, scala-parallel-collections 1.0.4, scala-parser-combinators 1.1.2, scala-xml 1.3.0, scala-xml 2.1.0, scalacheck-1.15 3.2.11.0, scalactic 3.2.19, scalap 2.13.8, scalapb-json4s 0.11.1, scalapb-runtime 0.11.14, scalapb-runtime-grpc 0.11.14, scalapb/ScalaPB v0.11.14, scalatest 3.2.19, scalatest-compatible 3.2.19, scalatest-core 3.2.19, scalatest-diagrams 3.2.19, scalatest-featurespec 3.2.19, scalatest-flatspec 3.2.19, scalatest-freespec 3.2.19, scalatest-funspec 3.2.19, scalatest-funsuite 3.2.19, scalatest-matchers-core 3.2.19, scalatest-mustmatchers 3.2.19, scalatest-propspec 3.2.19, scalatest-refspec 3.2.19, scalatest-shouldmatchers 3.2.19, scalatest-wordspec 3.2.19, SnakeYAML 2.0, spark-java 2.9.4, spf13-afero v1.6.0, spray-json 1.3.6, ssl-config-core 0.6.1, subs 101.0.0, sysops 3.5.1, tweag/rules_haskell v1.0, typesafe 0.10.0, wartremover 3.5.8, yaml for Go 20200512-snapshot-9f266ea9, yaml for Go v2.2.2)
 
 Apache License
 Version 2.0, January 2004
@@ -1070,7 +1036,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE
 ---
 
 BSD 2-clause "Simplified" License
-(constraints 0.13.4, indexed-traversable-instances 0.1.1.1, invariant 0.5.6, mrkkrp/megaparsec 9.2.2, PostgreSQL JDBC Driver (pgjdbc) 42.7.11, Slick 3.5.2, Slick-HikariCP 3.5.2)
+(constraints 0.13.4, indexed-traversable-instances 0.1.1.1, invariant 0.5.6, luben/zstd-jni v1.6.0-1, mrkkrp/megaparsec 9.2.2, Slick 3.5.2, Slick-HikariCP 3.5.2)
 
 BSD Two Clause License
 ======================
@@ -1519,7 +1485,7 @@ Redistribution and use in source and binary forms, with or without
 ---
 
 BSD 3-clause "New" or "Revised" License
-(aeson-pretty 0.8.9, ansi-terminal 0.11.3, ansi-wl-pprint 0.6.9, appar 0.1.8, asn1-encoding 0.9.6, asn1-parse 0.9.5, asn1-types 0.3.4, assoc 1.0.2, base64 0.4.2.4, base64-bytestring 1.2.1.0, basvandijk/lifted-base 0.2.3.12, bifunctors 5.5.13, blaze-builder 0.4.2.2, blaze-html 0.9.1.2, blaze-markup 0.8.2.8, bos/attoparsec 0.14.4, byteable 0.1.1, byteorder 1.0.4, cereal-conduit 0.8.0, charset 0.3.9, cmark-gfm 0.2.5, cmdargs 0.10.21, comonad 5.0.8, constraints-extras 0.3.2.1, contravariant 1.5.5, cryptohash-md5 0.11.101.0, cryptohash-sha1 0.11.101.0, cryptonite 0.29, cryptostore 0.2.3.0, data-default 0.7.1.1, data-default-class 0.1.2.0, data-default-instances-containers 0.0.1, data-default-instances-dlist 0.0.1, data-default-instances-old-locale 0.0.1, data-diverse 4.7.0.0, data-fix 0.3.2, dependent-map 0.4.0.0, Diff 0.4.1, digest 0.0.1.3, distributive 0.6.2.1, either 5.0.2, ekmett/free 5.1.9, ekmett/profunctors v5.6.2, ekmett/void v0.7.3, entropy 0.4.1.10, extra 1.7.12, fast-logger 3.1.2, filepattern 0.1.3, foldl 1.4.12, GaloisInc/cereal 0.5.8.3, GAX (Google Api eXtensions) 2.90.0, ghc-lib 8.8.1, ghc-lib 9.6.1.20230312, ghc-lib-parser 8.8.1, ghc-lib-parser-ex 8.8.5.8, golang.org/x/crypto 20200622-snapshot-75b28801, golang.org/x/lint 20210508-snapshot-6edffad5, golang.org/x/sys 20210917-snapshot-d61c044b, golang.org/x/term 20201126-snapshot-7de9c90e, golang.org/x/xerrors 20200804-snapshot-5ec99f83, golang/net 20201203-snapshot-60bc85c4, golang/oauth2 20210819-snapshot-2bc19b11, golang/sync 20210219-snapshot-036812b2, golang/tools go/vcs/v0.1.0-deprecated, Google API Common 2.73.0, Google Auth Library for Java 1.57.0, google-re2 2022.04.01, haskell TLS 0.11.9, haskell TLS 1.5.8, haskell TLS 1.6.12, haskell TLS 1.6.7, haskell TLS 1.6.9, haskell TLS 1.7.7, haskell-adjunctions 4.4.2, haskell-foundation/foundation 0.0.15, haskell-lexer 1.1, haskell-parsers 0.12.11, haskell-reflection v2.1.6, haskell-src 1.0.4, haskell-vector 0.12.3.1, haskell/network 3.1.2.7, heaps 0.4, HLint 2.2.11, hostname 1.0, hourglass 0.2.12, hpp 0.6.5, hs-aeson 2.0.3.0, hs-connection connection-v0.3.1, hslogger 1.3.1.0, http-conduit 2.3.8, http-types 0.12.3, indexed-profunctors 0.1.1, insert-ordered-containers 0.2.5.1, iproute 1.7.12, jgm/zip-archive 0.4.2.2, judah/haskeline 0.8.2, kan-extensions 5.2.5, language-c 0.9.1, lsp-test 0.14.0.2, managed 1.0.9, maoe/lifted-async 0.10.2.3, memory 0.16.0, monad-control 1.0.3.1, MonadRandom 0.5.3, network-bsd 2.8.1.0, network-info 0.2.1, network-uri 2.6.4.1, old-locale 1.0.0.7, old-time 1.1.0.3, OneTuple 0.3.1, Only 0.1, optics-core 0.4.1, optics-extra 0.4.2.1, optional-args 1.0.2, optparse-applicative 0.17.1.0, optparse-generic 1.4.8, parallel 3.2.2.0, parameterized 0.5.0.0, parser-combinators 1.3.0, path-io 1.7.0, pcre-utils 0.1.8.2, pem 0.2.4, phadej/cabal-doctest 1.0.9, primitive 0.7.3.0, Protobuf v25.8, protobuf-java 4.35.1, protobuf-javalite 3.25.9, Protocol Buffer Java Util Package 4.35.1, QuickCheck 2.14.2, quickcheck-instances 0.3.28, random 1.2.1.1, random-shuffle 0.0.4, re2j 1.8, refact 0.3.0.2, regex-pcre-builtin 0.95.2.3.8.44, regex-tdfa 1.3.2, resourcet 1.2.6, rope-utf16-splay 0.3.2.0, safe 0.3.19, scalacheck 1.20.0, scalaz-concurrent 7.2.36, scalaz-core 7.2.36, scalaz-effect 7.2.36, scalaz-iteratee 7.2.36, scalaz-scalacheck-binding 7.2.36-scalacheck-1.15, scientific 0.3.7.0, sebfisch's primes 0.2.1.0, semigroups 0.19.2, semirings 0.6, shake 0.19.6, silently 1.2.5.3, simonmar/async 2.2.4, snoyberg's yaml 0.11.8.0, socks 0.6.1, some 1.0.3, Soostone/retry 0.9.3.0, sorted-list 0.2.1.0, spl/dlist 1.0, split 0.2.3.5, splitmix 0.1.0.4, stm-chans 3.0.0.6, stm-conduit 4.0.1, strict 0.4.0.1, syb 0.7.2.2, tagged v0.8.6.1, temporary 1.3, test-interface 1.0, text-short 0.1.5, th-compat 0.1.4, these 1.2.0.1, these v1.1.1.1, ThreeTen backport 1.7.0, ThreeTen-extra 1.8.0, tibbe/hashable 1.3.5.0, time-compat 1.9.6.1, transformers-base 0.4.6, transformers-compat 0.6.6, turtle 1.5.23, type-equality 1, uniplate 1.6.13, unix-compat 0.5.4, unix-time 0.4.8, unordered-containers 0.2.17.0, validation 1.1.2, witherable 0.4.2, xml 1.3.14, zip 1.7.1, zlib 0.6.3.0)
+(aeson-pretty 0.8.9, ansi-terminal 0.11.3, ansi-wl-pprint 0.6.9, appar 0.1.8, asn1-encoding 0.9.6, asn1-parse 0.9.5, asn1-types 0.3.4, assoc 1.0.2, base64 0.4.2.4, base64-bytestring 1.2.1.0, basvandijk/lifted-base 0.2.3.12, bifunctors 5.5.13, bindings-DSL 1.0.25, blaze-builder 0.4.2.2, blaze-html 0.9.1.2, blaze-markup 0.8.2.8, bos/attoparsec 0.14.4, byteable 0.1.1, byteorder 1.0.4, bzlib-conduit 0.3.0.2, cereal-conduit 0.8.0, charset 0.3.9, cmark-gfm 0.2.5, cmdargs 0.10.21, common 4.5.3, comonad 5.0.8, constraints-extras 0.3.2.1, contravariant 1.5.5, cryptohash-md5 0.11.101.0, cryptohash-sha1 0.11.101.0, cryptonite 0.29, cryptostore 0.2.3.0, data-default 0.7.1.1, data-default-class 0.1.2.0, data-default-instances-containers 0.0.1, data-default-instances-dlist 0.0.1, data-default-instances-old-locale 0.0.1, data-diverse 4.7.0.0, data-fix 0.3.2, dependent-map 0.4.0.0, deriving-aeson 0.2.8, Diff 0.4.1, digest 0.0.1.3, distributive 0.6.2.1, either 5.0.2, ekmett/free 5.1.9, ekmett/profunctors v5.6.2, ekmett/void v0.7.3, entropy 0.4.1.10, extra 1.7.12, fast-logger 3.1.2, filepattern 0.1.3, foldl 1.4.12, GaloisInc/cereal 0.5.8.3, GAX (Google Api eXtensions) 2.90.0, ghc-lib 8.8.1, ghc-lib 9.6.1.20230312, ghc-lib-parser 8.8.1, ghc-lib-parser 9.4.8.20231111, ghc-lib-parser-ex 8.8.5.8, ghc-lib-parser-ex 9.4.0.0, golang.org/x/crypto 20200622-snapshot-75b28801, golang.org/x/lint 20210508-snapshot-6edffad5, golang.org/x/sys 20210917-snapshot-d61c044b, golang.org/x/term 20201126-snapshot-7de9c90e, golang.org/x/xerrors 20200804-snapshot-5ec99f83, golang/net 20201203-snapshot-60bc85c4, golang/oauth2 20210819-snapshot-2bc19b11, golang/sync 20210219-snapshot-036812b2, Google API Common 2.73.0, Google Auth Library for Java 1.57.0, google-re2 2025-11-05, haskell TLS 0.11.9, haskell TLS 1.5.8, haskell TLS 1.6.12, haskell TLS 1.6.7, haskell TLS 1.6.9, haskell TLS 1.7.7, haskell-adjunctions 4.4.2, haskell-foundation/foundation 0.0.15, haskell-lexer 1.1, haskell-parsers 0.12.11, haskell-reflection v2.1.6, haskell-src 1.0.4, haskell-vector 0.12.3.1, haskell/network 3.1.2.7, heaps 0.4, HLint 2.2.11, HLint 3.5, hostname 1.0, hourglass 0.2.12, hpp 0.6.5, hs-aeson 2.0.3.0, hs-connection connection-v0.3.1, hslogger 1.3.1.0, http-conduit 2.3.8, http-types 0.12.3, indexed-profunctors 0.1.1, insert-ordered-containers 0.2.5.1, iproute 1.7.12, jgm/zip-archive 0.4.2.2, jline3 3.21.0, judah/haskeline 0.8.2, kan-extensions 5.2.5, language-c 0.9.1, lsp-test 0.14.0.2, managed 1.0.9, maoe/lifted-async 0.10.2.3, memory 0.16.0, monad-control 1.0.3.1, MonadRandom 0.5.3, network-bsd 2.8.1.0, network-info 0.2.1, network-uri 2.6.4.1, old-locale 1.0.0.7, old-time 1.1.0.3, OneTuple 0.3.1, Only 0.1, optics-core 0.4.1, optics-extra 0.4.2.1, optional-args 1.0.2, optparse-applicative 0.17.1.0, optparse-generic 1.4.8, parallel 3.2.2.0, parameterized 0.5.0.0, parser-combinators 1.3.0, parsers 4.5.3, path-io 1.7.0, pcre-utils 0.1.8.2, pem 0.2.4, phadej/cabal-doctest 1.0.9, primitive 0.7.3.0, Protobuf 35.1, protobuf-java 4.35.1, Protocol Buffer Java Util Package 4.35.1, QuickCheck 2.14.2, quickcheck-instances 0.3.28, random 1.2.1.1, random-shuffle 0.0.4, re2j 1.8, refact 0.3.0.2, regex-pcre-builtin 0.95.2.3.8.44, regex-tdfa 1.3.2, resourcet 1.2.6, rope-utf16-splay 0.3.2.0, safe 0.3.19, scalacheck 1.20.0, scalameta 4.5.3, scalaz-concurrent 7.2.36, scalaz-core 7.2.36, scalaz-effect 7.2.36, scalaz-iteratee 7.2.36, scalaz-scalacheck-binding 7.2.36-scalacheck-1.15, scientific 0.3.7.0, sebfisch's primes 0.2.1.0, semigroups 0.19.2, semirings 0.6, shake 0.19.7, silently 1.2.5.3, simonmar/async 2.2.4, snoyberg's yaml 0.11.8.0, socks 0.6.1, some 1.0.3, Soostone/retry 0.9.3.0, sorted-list 0.2.1.0, spl/dlist 1.0, split 0.2.3.5, splitmix 0.1.0.4, stm-chans 3.0.0.6, stm-conduit 4.0.1, strict 0.4.0.1, syb 0.7.2.2, tagged v0.8.6.1, temporary 1.3, test-interface 1.0, text-short 0.1.5, th-compat 0.1.4, these 1.2.0.1, these v1.1.1.1, ThreeTen backport 1.7.0, ThreeTen-extra 1.8.0, tibbe/hashable 1.3.5.0, time-compat 1.9.6.1, transformers-base 0.4.6, transformers-compat 0.6.6, trees 4.5.3, turtle 1.5.25, type-equality 1, uniplate 1.6.13, unix-compat 0.5.4, unix-time 0.4.8, unordered-containers 0.2.17.0, validation 1.1.2, witherable 0.4.2, xml 1.3.14, zip 1.7.1, zlib 0.6.3.0, zstd 0.1.3.0)
 
 Copyright (c) <YEAR>, <OWNER>
 All rights reserved.
@@ -1790,50 +1756,6 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE
-
----
-
-BSD 3-clause "New" or "Revised" License
-(ieee754 v1.2.1)
-
-Upstream-Contact: https://github.com/feross/ieee754/issues
-Source: https://github.com/feross/ieee754#readme
-
-Files: *
-Copyright: 2008 Fair Oaks Labs, Inc
-License: BSD-3-Clause
-
-Files: debian/*
-Copyright: 2017 Siddhesh Rane <kingsid911@gmail.com>
- 2018 Bastien Roucariès <rouca@debian.org>
- 2020 Xavier Guimard <yadd@debian.org>
-License: BSD-3-Clause
-
-License: BSD-3-Clause
-
-Redistribution and use in source and binary forms, with or without
- modification, are permitted provided that the following conditions
- are met:
- 1. Redistributions of source code must retain the above copyright
-    notice, this list of conditions and the following disclaimer.
- 2. Redistributions in binary form must reproduce the above copyright
-    notice, this list of conditions and the following disclaimer in the
-    documentation and/or other materials provided with the distribution.
- 3. Neither the name of the copyright holder nor the names of its
-    contributors may be used to endorse or promote products derived from
-    this software without specific prior written permission.
- .
- THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE HOLDERS OR
- CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
- EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
- PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
- PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
- LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
- NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
- SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE
 
 ---
 
@@ -2154,27 +2076,6 @@ PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY
 OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE
-
----
-
-BSD Zero Clause License
-(Microsofttslib 1.14.1)
-
-BSD Zero Clause License
-=======================
-
-Copyright (C) 2006 by Rob Landley <rob@landley.net>
-
-Permission to use, copy, modify, and/or distribute this software for any purpose
-with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
-THIS SOFTWARE.
 
 ---
 
@@ -3021,6 +2922,35 @@ exceptions or additional permissions here}.”
   notice.
 
   You may add additional accurate notices of copyright ownership.
+
+---
+
+Expat License
+(c-ares 1.34.5)
+
+Expat License
+=============
+
+Copyright (c) 1998, 1999, 2000 Thai Open Source Software Center Ltd
+                               and Clark Cooper
+Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006 Expat maintainers.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in the
+Software without restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN
+AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
@@ -3889,7 +3819,7 @@ That's all there is to it!
 ---
 
 GNU Lesser General Public License v2.1 or later
-(Javassist 3.28.0)
+(Java Native Access (JNA) 5.9.0, Javassist 3.28.0)
 
 GNU Lesser General Public License
 =================================
@@ -5195,49 +5125,7 @@ definition of the Haskell 2010 Language.
 ---
 
 ISC License
-(isaacs/once 1.4.0)
-
-License: ISC
- The ISC License
- .
-
-Permission to use, copy, modify, and/or distribute this software for any
- purpose with or without fee is hereby granted, provided that the above
- copyright notice and this permission notice appear in all copies.
- .
- THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
- WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
- MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
- ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
- WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
- ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
- IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
-
----
-
-ISC License
-(inflight 1.0.6)
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
-
----
-
-ISC License
-(fs.realpath 1.0.0, isexe 2.0.0, sax-js 1.2.4, which 1.3.1)
+(isexe 2.0.0, sax-js 1.2.4, which 1.3.1)
 
 The ISC License
 
@@ -5258,7 +5146,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
 ---
 
 ISC License
-(minimatch 3.1.5, minimatch 5.1.9, node-glob 7.2.3, node-semver  7.6.3, node-semver  7.7.1, th-abstraction 0.4.5.0)
+(minimatch 5.1.9, node-semver  7.7.1, th-abstraction 0.4.5.0)
 
 ISC License (ISCL)
 ==================
@@ -5276,58 +5164,6 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
-
----
-
-ISC License
-(glob-parent 6.0.2)
-
-The ISC License
-
-Copyright (c) 2015, 2019 Elan Shanker, 2021 Blaine Bublitz <blaine.bublitz@gmail.com>, Eric Schoffstall <yo@contra.io> and other contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR
-IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
-
----
-
-ISC License
-(remove-trailing-separator 1.1.0)
-
-Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
-
----
-
-ISC License
-(tapjs/signal-exit 3.0.7)
-
-The ISC License
-
-Copyright (c) 2015, Contributors
-
-Permission to use, copy, modify, and/or distribute this software
-for any purpose with or without fee is hereby granted, provided
-that the above copyright notice and this permission notice
-appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES
-OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE
-LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES
-OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS,
-WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
-ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
 
 ---
 
@@ -5352,81 +5188,29 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
 
 ---
 
-ISC License
-(inherits v2.0.4)
-
-The ISC License
-
-Copyright (c) Isaac Z. Schlueter
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE
-
----
-
-ISC License
-(wrappy 1.0.2)
-
-Upstream-Contact: https://github.com/npm/wrappy/issues
-Source: https://github.com/npm/wrappy
-
-Files: *
-Copyright: 2015 Isaac Z. Schlueter <i@izs.me> (http://blog.izs.me/)
-License: ISC
-
-Files: debian/*
-Copyright: 2015 Thorsten Alteholz <debian@alteholz.de>
-License: ISC
-
-License: ISC
-
-Permission to use, copy, modify, and/or distribute this software for any
- purpose with or without fee is hereby granted, provided that the above
- copyright notice and this permission notice appear in all copies.
- .
- THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
- WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
- MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
- ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
- WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
- ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
- OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE
-
----
-
 MIT License
-(is-negated-glob 1.0.0)
+(snoyberg/mono-traversable 1.0.15.3)
 
-The MIT License (MIT)
+Copyright (c) 2013 Michael Snoyman, http://www.fpcomplete.com/
 
-Copyright (c) 2016 Jon Schlinkert
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 
 ---
 
@@ -5470,50 +5254,37 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 ---
 
 MIT License
-(safe-buffer 5.1.2)
+(system-filepath 0.4.14, xml-types 0.3.8)
 
-Upstream-Contact: https://github.com/feross/safe-buffer/issues
-Source: https://github.com/feross/safe-buffer
-
-Files: *
-Copyright: 2017-2018 Feross Aboukhadijeh <feross@feross.org> (http://feross.org)
-License: Expat
-
-Files: debian/*
-Copyright: 2017 Shirish Togarla <shirishtogarla533@gmail.com>
- 2018 Bastien Roucariès <rouca@debian.org>
-License: Expat
-
-License: Expat
+Copyright (c) 2010 John Millikin
 
 Permission is hereby granted, free of charge, to any person
- obtaining a copy of this software and associated documentation files
- (the "Software"), to deal in the Software without restriction,
- including without limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of the Software,
- and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be
- included in all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
- BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
- ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE
 
 ---
 
 MIT License
-(to-absolute-glob 2.0.2)
+(hs-tasty 0.10.0.3)
 
-The MIT License (MIT)
-
-Copyright (c) 2015-2016, Jon Schlinkert
+Copyright (c) 2013 Roman Cheplyaka
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -5532,6 +5303,32 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE
+
+---
+
+MIT License
+(tar-conduit 0.3.2)
+
+Copyright (c) 2016 Michael Snoyman
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 
 ---
 
@@ -5562,6 +5359,60 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 ---
 
 MIT License
+(nikita-volkov/neat-interpolation 0.5.1.3)
+
+Copyright (c) 2013, Nikita Volkov
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE
+
+---
+
+MIT License
+(wai 0.1.1.0)
+
+Copyright (c) 2014 Michael Snoyman
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
+
+---
+
+MIT License
 (wai 0.1.6)
 
 Copyright (c) 2012-2017 Michael Snoyman, http://www.yesodweb.com/
@@ -5588,11 +5439,67 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 ---
 
 MIT License
-(is-windows 1.0.2)
+(@types/which 1.3.1)
+
+MIT License
+
+    Copyright (c) Microsoft Corporation. All rights reserved.
+
+   
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE
+
+---
+
+MIT License
+(lsp 1.4.0.0, lsp-types 1.4.0.0)
+
+Copyright (c) 2016 Alan Zimmerman
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be included
+in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
+
+---
+
+MIT License
+(js-dgtable 0.5.2)
+
+Copyright Neil Mitchell 2019.
+Copyright (c) 2014 Daniel Cohen Gindi (danielgindi@gmail.com)
 
 The MIT License (MIT)
-
-Copyright (c) 2015-2018, Jon Schlinkert.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -5601,16 +5508,16 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
 
 ---
 
@@ -5716,6 +5623,34 @@ THE SOFTWARE
 ---
 
 MIT License
+(system-fileio 0.3.16.4)
+
+Copyright (c) 2011 John Millikin
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE
+
+---
+
+MIT License
 (whatwg-url 5.0.0)
 
 The MIT License (MIT)
@@ -5768,11 +5703,34 @@ SOFTWARE
 ---
 
 MIT License
-(safe-buffer 5.2.1)
+(node-fetch 2.6.7)
 
 The MIT License (MIT)
 
-Copyright (c) Feross Aboukhadijeh
+Copyright (c) 2016 David Frank
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+
+---
+
+MIT License
+(colour 2.3.6)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -5791,31 +5749,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE
-
----
-
-MIT License
-(core-util-is 1.0.3)
-
-Copyright Node.js contributors. All rights reserved.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to
-deal in the Software without restriction, including without limitation the
-rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-IN THE SOFTWARE
 
 ---
 
@@ -5861,127 +5794,57 @@ SOFTWARE
 ---
 
 MIT License
-(restore-cursor v3.1.0)
-
-Upstream-Contact: https://github.com/sindresorhus/restore-cursor/issues
-Source: https://github.com/sindresorhus/restore-cursor#readme
-
-Files: *
-Copyright: Sindre Sorhus <sindresorhus@gmail.com>
-License: Expat
-
-License: Expat
-
-Permission is hereby granted, free of charge, to any person
- obtaining a copy of this software and associated documentation files
- (the "Software"), to deal in the Software without restriction,
- including without limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of the Software,
- and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be
- included in all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
- BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
- ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE
-
----
-
-MIT License
-(ansi-regex 5.0.1)
-
-Upstream-Contact: https://github.com/sindresorhus/ansi-regex/issues
-Source: https://github.com/sindresorhus/ansi-regex
-
-Files: *
-Copyright: 2016 Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-License: Expat
-
-Files: debian/*
-Copyright: 2016 Thorsten Alteholz <debian@alteholz.de>
-License: Expat
-
-License: Expat
-
-Permission is hereby granted, free of charge, to any person
- obtaining a copy of this software and associated documentation files
- (the "Software"), to deal in the Software without restriction,
- including without limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of the Software,
- and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be
- included in all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
- BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
- ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE
-
----
-
-MIT License
-(color-name 1.1.4)
+(iancoleman/strcase v0.2.0)
 
 The MIT License (MIT)
 
-Copyright (c) 2015 Dmitry Ivanov
+Copyright (c) 2015 Ian Coleman
+Copyright (c) 2018 Ma_124, <github.com/Ma124>
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, Subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in all
+copies or Substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
 
 ---
 
 MIT License
-(Strip ANSI 6.0.1)
+(github.com/pseudomuto/protokit 0.2.0)
 
-Upstream-Contact: https://github.com/chalk/strip-ansi/issues
-Source: https://github.com/chalk/strip-ansi
+MIT License
 
-Files: *
-Copyright: Sindre Sorhus <sindresorhus@gmail.com>
-License: Expat
+Copyright (c) 2018 David Muto (pseudomuto)
 
-Files: debian/*
-Copyright: 2016, Thorsten Alteholz <debian@alteholz.de>
-License: Expat
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-License: Expat
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Permission is hereby granted, free of charge, to any person
- obtaining a copy of this software and associated documentation files
- (the "Software"), to deal in the Software without restriction,
- including without limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of the Software,
- and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be
- included in all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
- BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
- ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
 
 ---
 
@@ -6014,7 +5877,7 @@ Permission is hereby granted, free of charge, to any person obtaining a copy
 ---
 
 MIT License
-(node-concat-map 0.0.1, stable-stringify 1.0.1)
+(node-concat-map 0.0.1)
 
 This software is released under the MIT license:
 
@@ -6064,56 +5927,29 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 ---
 
 MIT License
-(Qix-/color-convert 2.0.1)
+(xmlbuilder-js v11.0.1)
 
-Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>
+The MIT License (MIT)
 
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
+Copyright (c) 2013 Ozgur Ozcitak
 
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
----
-
-MIT License
-(Commander.js 7.2.0)
-
-(The MIT License)
-
-Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE
 
 ---
 
@@ -6143,72 +5979,7 @@ THE SOFTWARE
 ---
 
 MIT License
-(glob-stream 7.0.0)
-
-The MIT License (MIT)
-
-Copyright (c) 2015-2021 Blaine Bublitz <blaine.bublitz@gmail.com>, Eric Schoffstall <yo@contra.io>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
-
----
-
-MIT License
-(ordered-read-streams 1.0.1)
-
-Upstream-Contact: https://github.com/armed/ordered-read-streams/issues
-Source: https://github.com/armed/ordered-read-streams#readme
-
-Files: *
-Copyright: 2016 Artem Medeusheyev <artem.medeusheyev@gmail.com>
-License: Expat
-
-Files: debian/*
-Copyright: 2016 Pirate Praveen <praveen@debian.org>
-License: Expat
-
-License: Expat
-
-Permission is hereby granted, free of charge, to any person
- obtaining a copy of this software and associated documentation files
- (the "Software"), to deal in the Software without restriction,
- including without limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of the Software,
- and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be
- included in all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
- BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
- ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE
-
----
-
-MIT License
-(@types/node 15.12.2, @types/xml2js 0.4.8)
+(@types/xml2js 0.4.8)
 
 MIT License
 
@@ -6262,33 +6033,6 @@ THE SOFTWARE
 ---
 
 MIT License
-(is-unc-path 1.0.0)
-
-The MIT License (MIT)
-
-Copyright (c) 2015-2017, Jon Schlinkert.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
 (call-stack 0.4.0)
 
 Copyright (c) 2016-2021 Simon Hengel <sol@typeful.net>
@@ -6310,32 +6054,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE
-
----
-
-MIT License
-(nodejs/string_decoder 1.1.1, nodejs/string_decoder 1.3.0)
-
-"""
-Copyright Node.js contributors. All rights reserved.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to
-deal in the Software without restriction, including without limitation the
-rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-sell copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-IN THE SOFTWARE
 
 ---
 
@@ -6423,33 +6141,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 ---
 
 MIT License
-(path-is-absolute 1.0.1)
-
-The MIT License (MIT)
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
 (yuin/goldmark v1.3.5)
 
 MIT License
@@ -6477,7 +6168,7 @@ SOFTWARE
 ---
 
 MIT License
-(@mixer/parallel-prettier 2.0.3, @types/semver 7.5.8, Animal Sniffer Annotations 1.27, base-orphans 0.8.7, better-files 3.9.2, Bouncy Castle 1.87, Bouncy Castle ASN.1 Extension and Utility APIs 1.87, Bouncy Castle PKIX, CMS, EAC, TSP, PKCS, OCSP, CMP, and CRMF APIs 1.87, brace-expansion 1.1.21, brace-expansion 2.1.7, Cats core 2.13.0, Cats Free 2.12.0, Cats kernel 2.13.0, Checker Qual 4.3.1, cli-spinners 2.9.2, Clone 1.0.4, conduit-extra 1.3.6, cookie 0.4.5, core 3.3.0, defaults 1.0.4, duplexify 4.1.3, fansi_2.13 0.5.1, haskell-conduit 1.3.4.3, hs-tasty 0.10.2, hs-tasty 1.5.3, http-client 0.7.13.1, integer-logarithms 1.0.3.1, java-jwt 4.2.1, JUL to SLF4J bridge 2.0.20, jwt 0.11.0, kind-projector 0.13.4, macros 3.3.0, mafintosh/pump 3.0.2, mod 0.1.2.2, monad-logger 0.3.37, node-ignore 5.3.2, node-xml2js 0.5.0, parser 1.8.0, pprint_2.13 0.9.6, Prettier IO 2.8.8, pseudomuto/protoc-gen-doc 20211018-snapshot-2dde0190, readable-stream 2.3.8, readable-stream 3.6.2, repline 0.4.2.0, safe-exceptions 0.1.7.3, SLF4J API Module 2.0.20, sourcecode 0.3.0, stache 2.3.3, stream-shift 1.0.3, streaming-commons 0.2.2.5, through2-filter 3.1.0, tr46 0.0.3, typed-process 0.2.10.1, unliftio 0.2.23.0, vscode-jsonrpc 8.2.0, vscode-languageclient 9.0.1, vscode-languageserver-node 3.17.5, vscode-languageserver-types 3.17.5, wcwidth 1.0.1)
+(@types/node 22.13.9, @types/semver 7.5.8, Animal Sniffer Annotations 1.27, base-orphans 0.8.7, better-files 3.9.2, Bouncy Castle 1.87, Bouncy Castle ASN.1 Extension and Utility APIs 1.87, Bouncy Castle PKIX, CMS, EAC, TSP, PKCS, OCSP, CMP, and CRMF APIs 1.87, brace-expansion 2.1.7, Cats core 2.13.0, Cats Free 2.12.0, Cats kernel 2.13.0, Checker Qual 4.3.1, conduit-extra 1.3.6, conduit-zstd 0.0.2.0, cookie 0.4.5, core 3.3.0, fansi_2.13 0.3.0, fansi_2.13 0.5.1, fastparse-v2_2.13 2.3.1, geny_2.13 0.6.5, haskell-conduit 1.3.4.3, hs-tasty 0.10.2, hs-tasty 1.5.3, http-client 0.7.13.1, integer-logarithms 1.0.3.1, java-jwt 4.2.1, JUL to SLF4J bridge 2.0.6, jwt 0.11.0, kind-projector 0.13.4, macros 3.3.0, mod 0.1.2.2, monad-logger 0.3.37, node-xml2js 0.5.0, parser 1.8.0, pprint_2.13 0.9.6, pseudomuto/protoc-gen-doc 20211018-snapshot-2dde0190, repline 0.4.2.0, safe-exceptions 0.1.7.3, scopt 4.0.1, SLF4J API Module 2.0.20, sourcecode 0.2.7, sourcecode 0.4.3-M5, stache 2.3.3, streaming-commons 0.2.2.5, tr46 0.0.3, typed-process 0.2.10.1, undici-types 6.20.0, unliftio 0.2.23.0, vscode-jsonrpc 8.2.0, vscode-languageclient 9.0.1, vscode-languageserver-node 3.17.5, vscode-languageserver-types 3.17.5)
 
 The MIT License
 ===============
@@ -6531,33 +6222,6 @@ THE SOFTWARE
 ---
 
 MIT License
-(base64-js 1.5.1)
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Jameson Little
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
 (huandu/xstrings v1.0.0)
 
 The MIT License (MIT)
@@ -6581,773 +6245,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
-
----
-
-MIT License
-(unique-stream 2.3.1)
-
-Copyright 2014 Eugene Ware
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(snoyberg/mono-traversable 1.0.15.3)
-
-Copyright (c) 2013 Michael Snoyman, http://www.fpcomplete.com/
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(process-nextick-args v2.0.1)
-
-# Copyright (c) 2015 Calvin Metcalf
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-**THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
-
----
-
-MIT License
-(system-filepath 0.4.14, xml-types 0.3.8)
-
-Copyright (c) 2010 John Millikin
-
-Permission is hereby granted, free of charge, to any person
-obtaining a copy of this software and associated documentation
-files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(feross/buffer v5.7.1)
-
-The MIT License (MIT)
-
-Copyright (c) Feross Aboukhadijeh, and other contributors.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(hs-tasty 0.10.0.3)
-
-Copyright (c) 2013 Roman Cheplyaka
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(tar-conduit 0.3.2)
-
-Copyright (c) 2016 Michael Snoyman
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(unc-path-regex 0.1.2)
-
-The MIT License (MIT)
-
-Copyright (c) 2015, Jon Schlinkert.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(nikita-volkov/neat-interpolation 0.5.1.3)
-
-Copyright (c) 2013, Nikita Volkov
-
-Permission is hereby granted, free of charge, to any person
-obtaining a copy of this software and associated documentation
-files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(bl 4.1.0)
-
-The MIT License (MIT)
-=====================
-
-Copyright (c) 2013-2019 bl contributors
-----------------------------------
-
-*bl contributors listed at <https://github.com/rvagg/bl#contributors>*
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(wai 0.1.1.0)
-
-Copyright (c) 2014 Michael Snoyman
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be included
-in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(@types/which 1.3.1)
-
-MIT License
-
-    Copyright (c) Microsoft Corporation. All rights reserved.
-
-   
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-    of this software and associated documentation files (the "Software"), to deal
-    in the Software without restriction, including without limitation the rights
-    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-    copies of the Software, and to permit persons to whom the Software is
-    furnished to do so, subject to the following conditions:
-
-    The above copyright notice and this permission notice shall be included in all
-    copies or substantial portions of the Software.
-
-    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-    SOFTWARE
-
----
-
-MIT License
-(lsp 1.4.0.0, lsp-types 1.4.0.0)
-
-Copyright (c) 2016 Alan Zimmerman
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be included
-in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(is-extglob 2.1.1)
-
-The MIT License (MIT)
-
-Copyright (c) 2014-2016, Jon Schlinkert
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(js-dgtable 0.5.2)
-
-Copyright Neil Mitchell 2019.
-Copyright (c) 2014 Daniel Cohen Gindi (danielgindi@gmail.com)
-
-The MIT License (MIT)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
-
----
-
-MIT License
-(is-glob 4.0.3, is-relative 1.0.0)
-
-The MIT License (MIT)
-
-Copyright (c) 2014-2017, Jon Schlinkert.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(system-fileio 0.3.16.4)
-
-Copyright (c) 2011 John Millikin
-
-Permission is hereby granted, free of charge, to any person
-obtaining a copy of this software and associated documentation
-files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(end-of-stream 1.4.4, pumpify 2.0.1)
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Mathias Buus
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(is-absolute 1.0.0)
-
-The MIT License (MIT)
-
-Copyright (c) 2014-2017, Jon Schlinkert.
-Copyright (c) 2009-2014, TJ Holowaychuk
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(node-fetch 2.6.7)
-
-The MIT License (MIT)
-
-Copyright (c) 2016 David Frank
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
-
----
-
-MIT License
-(colour 2.3.6)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(through2 v4.0.2)
-
-# The MIT License (MIT)
-
-**Copyright (c) Rod Vagg (the "Original Author") and additional contributors**
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(iancoleman/strcase v0.2.0)
-
-The MIT License (MIT)
-
-Copyright (c) 2015 Ian Coleman
-Copyright (c) 2018 Ma_124, <github.com/Ma124>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, Subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or Substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
-
----
-
-MIT License
-(ansi-styles v4.3.0, Chalk 4.1.2, cli-cursor v3.1.0, has-flag 4.0.0, is-interactive 1.0.0, mimic-fn 2.1.0, sindresorhus/supports-color v7.2.0)
-
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(github.com/pseudomuto/protokit 0.2.0)
-
-MIT License
-
-Copyright (c) 2018 David Muto (pseudomuto)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE
-
----
-
-MIT License
-(isarray 1.0.0)
-
-License: Expat
-
-License: Expat
-
-Permission is hereby granted, free of charge, to any person
- obtaining a copy of this software and associated documentation files
- (the "Software"), to deal in the Software without restriction,
- including without limitation the rights to use, copy, modify, merge,
- publish, distribute, sublicense, and/or sell copies of the Software,
- and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
- .
- The above copyright notice and this permission notice shall be
- included in all copies or substantial portions of the Software.
- .
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
- BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
- ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- SOFTWARE
-
----
-
-MIT License
-(is-unicode-supported 0.1.0, log-symbols 4.1.0, ora 5.4.1, sindresorhus/onetime v5.1.2)
-
-MIT License
-
-Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(xmlbuilder-js v11.0.1)
-
-The MIT License (MIT)
-
-Copyright (c) 2013 Ozgur Ozcitak
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE
-
----
-
-MIT License
-(util-deprecate 1.0.2)
-
-(The MIT License)
-
-Copyright (c) 2014 Nathan Rajlich <nathan@tootallnate.net>
-
-Permission is hereby granted, free of charge, to any person
-obtaining a copy of this software and associated documentation
-files (the "Software"), to deal in the Software without
-restriction, including without limitation the rights to use,
-copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the
-Software is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
-OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
-HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
-OTHER DEALINGS IN THE SOFTWARE
-
----
-
-MIT License
-(extend 3.0.2)
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Stefan Thomas
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-"Software"), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE
 
 ---
 
@@ -8214,7 +7111,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 ---
 
 OpenSSL License
-(BoringSSL 20230818-snapshot-2ff4b968)
+(BoringSSL 0.20241024.0)
 
 OpenSSL Project License
 =======================
@@ -8280,7 +7177,7 @@ Public domain code is not subject to any license.
 ---
 
 SSLeay License - standalone
-(BoringSSL 20230818-snapshot-2ff4b968)
+(BoringSSL 0.20241024.0)
 
 SSLeay License
 ==============
@@ -8699,7 +7596,7 @@ of this License.
 ---
 
 zlib License
-(zlib 1.2.11, zlib 1.3.1)
+(zlib 1.3.1)
 
 The zlib/libpng License
 =======================
