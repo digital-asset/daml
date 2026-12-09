@@ -211,7 +211,6 @@ roundMap = M.fromList
     , roundMapEntry @35
     , roundMapEntry @36
     ]
-  where
 
 -- | Round a `Numeric` number. The value of `round n r a` is the value
 -- of `a` rounded to `n` decimal places (i.e. scale), according to the rounding
