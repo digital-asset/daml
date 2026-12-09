@@ -212,19 +212,19 @@ roundMap = M.fromList
     , roundMapEntry @36
     ]
 
--- | Round a `Numeric` number. The value of `round n r a` is the value
--- of `a` rounded to `n` decimal places (i.e. scale), according to the rounding
--- mode `r`.
+-- | Round a `Numeric` number. The value of `roundNumeric i m x` is the value
+-- of `x` rounded to `i` decimal places, according to the rounding mode `m`.
 --
 -- This will fail when using the `RoundingUnnecessary` mode for a number that cannot
--- be represented exactly with at most `n` decimal places.
+-- be represented exactly with at most `i` decimal places.
 --
--- If `n` is at least the scale of `a`, this returns `a` unchanged.
--- If `n` is so small that `10^(-n)` is larger than every number of this scale,
--- this returns 0 for a zero input and throws an `ArithmeticError` otherwise.
+-- If `i` is at least the scale of `x`, this returns `x` unchanged.
+-- Rounding to `i` decimal places rounds to a multiple of `10^(-i)`.
+-- If this unit is larger than every value of the type of `x`, this returns 0
+-- for a zero input and throws an `ArithmeticError` otherwise.
 --
--- Rounding throws an `ArithmeticError` when the result does not fit in the type.
--- It can also throw for values close to the minimum or maximum value, even when
+-- Rounding also throws an `ArithmeticError` when the result does not fit in the
+-- type. It can throw for values close to the minimum or maximum value, even when
 -- the exact result would fit.
 roundNumeric: forall n. NumericScale n => Int -> RoundingMode -> Numeric n -> Numeric n
 roundNumeric i m x
