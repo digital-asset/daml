@@ -14,6 +14,7 @@ module DA.Cli.Damlc (main, Command (..), MultiPackageManifestEntry (..), fullPar
 
 import qualified "zip-archive" Codec.Archive.Zip as ZipArchive
 import Control.Exception (bracket, catch, displayException, throwIO, handle)
+import Control.Exception.Safe (tryAny)
 import Control.Monad (forM, forM_, msum, unless, void, when)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Extra (allM, mapMaybeM, whenM, whenJust)
@@ -67,10 +68,17 @@ import DA.Cli.Options (CliOptions(..),
                        telemetryOpt)
 import DA.Cli.Damlc.BuildInfo (buildInfo)
 import DA.Cli.Damlc.Command.MultiIde (runMultiIde)
+import DA.Cli.Damlc.Dpm (installPackage, projectEnvironmentVariables, runDpm)
 import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
 import DA.Cli.Damlc.Packaging (setupPackageDb, setupPackageDbFromPackageConfig, mbErr)
+import DA.Cli.Damlc.SafeBuild (SafeBuild (..),
+                              VerificationWarning (..),
+                              checkSafeBuildOptions,
+                              safeBuildOpt,
+                              verificationWarningOpt,
+                              warnUnsafeBuildOptions)
 import DA.Cli.Damlc.Test (CoveragePaths(..),
                           LoadCoverageOnly(..),
                           RunAllOption(..),
@@ -100,6 +108,21 @@ import DA.Daml.Desugar (desugar)
 import DA.Cli.Studio (runDamlStudio)
 import DA.Daml.LF.ScriptServiceClient (readScriptServiceConfig, withScriptService')
 import DA.Daml.Compiler.Validate (validateDar)
+import DA.Daml.Compiler.DarFormat (AllowSnapshotDamlc (..), allowSnapshotDamlcFlag)
+import DA.Daml.Compiler.UnpackDar
+    ( UnpackedDar (..)
+    , embeddedDamlYamlBytes
+    , recordedDamlcVersion
+    , unpackDar
+    )
+import DA.Daml.Compiler.VerifyDar
+    ( errorExitCode
+    , rebuiltDarName
+    , unpackedSubdirectory
+    , verifyDar
+    , verifyDetail
+    , verifyExitCode
+    )
 import qualified DA.Daml.LF.Ast as LF
 import qualified DA.Daml.LF.Proto3.Archive as Archive
 import DA.Daml.LF.Reader (mainDalf,
@@ -159,8 +182,6 @@ import DA.Daml.Project.Consts (PackageLocationCheck(..),
                                getVersionInfo,
                                multiPackageConfigName,
                                packageConfigName,
-                               packagePathEnvVar,
-                               projectPathEnvVar,
                                sdkVersionDpmEnvVar,
                                withExpectPackageRoot,
                                withPackageRoot)
@@ -182,7 +203,7 @@ import Data.Either (partitionEithers)
 import Data.FileEmbed (embedFile)
 import qualified Data.HashSet as HashSet
 import Data.List (isPrefixOf, isInfixOf)
-import Data.List.Extra (elemIndices, nubOrd, nubSort)
+import Data.List.Extra (elemIndices, intercalate, nubOrd, nubSort)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (catMaybes, fromMaybe, isJust, isNothing, listToMaybe, mapMaybe, maybeToList)
 import qualified Data.Text.Extended as T
@@ -234,6 +255,7 @@ import Options.Applicative ((<|>),
                             flag,
                             flag',
                             forwardOptions,
+                            footer,
                             fullDesc,
                             getParseResult,
                             handleParseResult,
@@ -304,6 +326,8 @@ data CommandName =
   | Inspect
   | InspectDar
   | ValidateDar
+  | UnpackDar
+  | Verify
   | License
   | Lint
   | Test
@@ -555,9 +579,14 @@ cmdBuild numProcessors buildOptions =
     info (helper <*> cmd) $
     progDesc "Initialize, build and package the Daml package" <> fullDesc
   where
+    -- safeBuildOpt sits here and not in parseCmdBuildArguments, because
+    -- parseCmdBuildArguments also parses the build-options of a daml.yaml and
+    -- --safe is a flag of the command line only.
     cmd = do
       buildArgs <- parseCmdBuildArguments "daml build" numProcessors
-      pure $ execBuild buildOptions buildArgs
+      safeBuild <- safeBuildOpt
+      warning <- verificationWarningOpt
+      pure $ execBuild safeBuild warning buildOptions buildArgs
 
 cmdClean :: Mod CommandFields Command
 cmdClean =
@@ -603,6 +632,65 @@ cmdValidateDar =
     info (helper <*> cmd) $ progDesc "Validate a DAR archive" <> fullDesc
   where
     cmd = execValidateDar <$> inputDarOpt
+
+cmdUnpackDar :: Mod CommandFields Command
+cmdUnpackDar =
+    command "unpack-dar" $
+    info (helper <*> cmd) $
+       progDesc "Unpack a DAR into a directory that damlc build rebuilds it from"
+    <> fullDesc
+  where
+    cmd = execUnpackDar <$> inputDarOpt <*> outputDirArgument <*> allowSnapshotDamlcOpt
+    outputDirArgument = strArgument $
+           metavar "OUTPUT-DIR"
+        <> help "Directory to unpack into. It must be empty or not exist"
+
+cmdVerify :: ComponentVersion.Class.ComponentVersioned => Mod CommandFields Command
+cmdVerify =
+    command "verify" $
+    info (helper <*> cmd) $
+       progDesc "Rebuild a DAR from the daml.yaml it carries and compare the package id"
+    <> footer (unwords
+         [ "Exit codes: 0 the DAR was verified,"
+         , "1 the source of the DAR did not rebuild to the same package id,"
+         , "2 the source of the DAR failed to build,"
+         , "3 the DAR is missing information that a verification needs,"
+         , "4 verify could not run."
+         ])
+    <> fullDesc
+  where
+    cmd = execVerify
+        <$> inputDarOpt
+        <*> workDirectoryOpt
+        <*> installRecordedDamlcOpt
+        <*> allowSnapshotDamlcOpt
+    installRecordedDamlcOpt =
+        fmap InstallRecordedDamlc $
+        switch $
+           long "install-recorded-damlc"
+        <> help ("Install the damlc the DAR records, with dpm, when the operator does not"
+                   <> " have it. Without this the rebuild runs in the damlc that is already"
+                   <> " installed, and fails when that is not the one the DAR records")
+    workDirectoryOpt = optional $ strOptionOnce $
+           long "work-directory"
+        <> metavar "DIR"
+        <> help ("Directory to unpack and rebuild in, which is kept, with the unpacked tree in "
+                   <> unpackedSubdirectory <> " and the rebuilt DAR at " <> rebuiltDarName
+                   <> ", both of which a run replaces."
+                   <> " Without it a temporary directory is used and removed")
+
+-- | The flag of @unpack-dar@ and @verify@ that accepts a DAR whose recorded
+-- damlc version is not a release version. A DAR that a snapshot of damlc
+-- builds records that snapshot version, and this verifies such a DAR before
+-- the release.
+allowSnapshotDamlcOpt :: Parser AllowSnapshotDamlc
+allowSnapshotDamlcOpt =
+    fmap AllowSnapshotDamlc $
+    switch $
+       long allowSnapshotDamlcFlag
+    <> help ("Accept a DAR whose components: record a damlc version that is not a"
+               <> " release version, such as a snapshot. Without this such a DAR is"
+               <> " refused, because the version does not name a released damlc")
 
 cmdDocTest :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CliOptions -> Mod CommandFields Command
 cmdDocTest numProcessors cliOptions =
@@ -868,12 +956,26 @@ getMultiPackagePath multiPackageLocation searchPath =
 
 execBuild
   :: ComponentVersion.Class.ComponentVersioned
-  => OrParserFailure CmdBuildArguments
+  => SafeBuild
+  -> VerificationWarning
+  -> OrParserFailure CmdBuildArguments
   -> CmdBuildArguments
   -> Command
-execBuild parsedBuildOptions buildArgs =
+execBuild safeBuild warning parsedBuildOptions buildArgs =
   Command Build (Just packageOpts) $ do
     buildOptions <- handleBuildOptionsParserFailure parsedBuildOptions
+    -- buildOptions are the build-options of the daml.yaml, so the check runs
+    -- before the merge with buildArgs. damlc verify passes --jobs, --output
+    -- and --enable-multi-package of its own on the command line, and those
+    -- stay allowed.
+    if getSafeBuild safeBuild
+      then checkSafeBuildOptions (cbCliOptions buildOptions)
+      -- A build that is not a verification reports the same options and runs,
+      -- so that an author of the package learns before anyone verifies a DAR
+      -- of it. --no-verification-warning is for a build system that cannot
+      -- take the new output.
+      else when (getVerificationWarning warning) $
+        warnUnsafeBuildOptions (cbCliOptions buildOptions)
     let CmdBuildArguments {..} = buildOptions <> buildArgs
     execBuildIO
       packageOpts
@@ -1136,7 +1238,7 @@ multiPackageBuildEffect relativize pkgPath mPkgConfig multiPackageConfig opts mb
           error "Couldn't find DPM. Please run damlc via DPM."
 
   -- Must drop DAML_PACKAGE + DAML_PROJECT from env var so it can be repopulated based on `cwd`
-  damlcEnv <- filter (flip notElem [projectPathEnvVar, packagePathEnvVar, "DAML_SDK_VERSION", "DAML_SDK", "DPM_SDK_VERSION"] . fst) <$> getEnvironment
+  damlcEnv <- filter (flip notElem projectEnvironmentVariables . fst) <$> getEnvironment
 
   let damlcRunner = DamlcRunner $ \location args -> do
         (damlcPath, mAssemblyVersion) <- getDamlcPathAndVer location
@@ -1457,6 +1559,162 @@ execValidateDar inFile =
       n <- validateDar inFile -- errors if validation fails
       putStrLn $ "DAR is valid; contains " <> show n <> " packages."
 
+execUnpackDar :: FilePath -> FilePath -> AllowSnapshotDamlc -> Command
+execUnpackDar inFile outputDir allowSnapshot =
+  Command UnpackDar Nothing effect
+  where
+    effect = unpackDar allowSnapshot inFile outputDir >>= \case
+      Left reason -> do
+        hPutStrLn stderr $ "damlc unpack-dar: " <> inFile <> ": " <> DA.Pretty.renderPretty reason
+        exitWith (ExitFailure 1)
+      Right UnpackedDar {..} -> do
+        putStrLn $ "Unpacked " <> inFile <> " into " <> unpackedRoot <> "."
+        putStrLn $ "The DAR holds package id " <> T.unpack (LF.unPackageId unpackedMainPackageId) <> "."
+
+        -- source: can name a file, and the modules then sit above it, so the directory they were moved to is not one the reader can derive.
+        putStrLn $ "Its modules are under " <> (unpackedRoot </> unpackedSourceRoot) <> "."
+        hFlush stdout
+        -- unpack-dar writes the tree the DAR describes and says what a build
+        -- in it does. verify is the command that decides whether the DAR
+        -- reproduces its package id.
+        unless (null unpackedNotReproducible) $
+          hPutStrLn stderr $ intercalate "\n" $
+            [ "damlc build in that directory does not reproduce the package id the DAR holds:" ]
+            <> [ "  " <> DA.Pretty.renderPretty finding <> "."
+               | finding <- unpackedNotReproducible
+               ]
+        -- Both reports predict a build failure rather than impose a policy.
+        unless (null unpackedMissingModules) $
+          hPutStrLn stderr $ intercalate "\n"
+            [ "The DAR carries no source for "
+                <> intercalate ", " (map moduleNameString unpackedMissingModules) <> "."
+            , "The build fails with Could not find module until you add it."
+            ]
+
+execVerify
+  :: ComponentVersion.Class.ComponentVersioned
+  => FilePath -> Maybe FilePath -> InstallRecordedDamlc -> AllowSnapshotDamlc -> Command
+execVerify inFile workDirectory install allowSnapshot =
+  Command Verify Nothing effect
+  where
+    unpack = unpackThroughDpm install allowSnapshot
+    effect = tryAny (verifyDar unpack rebuildUnpackedDar workDirectory inFile) >>= \case
+      -- Reading the DAR, writing the work directory and reading the rebuilt
+      -- DAR all throw, and an exception that reaches main exits 1, which is
+      -- the code of a DAR that does not reproduce its package id.
+      Left err -> do
+        hPutStrLn stderr $ "damlc verify: " <> inFile <> ": " <> displayException err
+        exitWith errorExitCode
+      Right result -> do
+        putStrLn $ inFile <> ": " <> DA.Pretty.renderPretty result
+        hFlush stdout
+        forM_ (verifyDetail result) $ hPutStr stderr
+        exitWith (verifyExitCode result)
+
+-- | Unpack a DAR through dpm, so that the damlc the embedded daml.yaml names
+-- is the compiler that reads the archive. dpm resolves that damlc from the
+-- project of the directory it runs in, and no tree exists yet, so the
+-- daml.yaml the DAR carries is written into a directory of its own and dpm
+-- runs there.
+unpackThroughDpm
+  :: InstallRecordedDamlc -> AllowSnapshotDamlc -> FilePath -> FilePath -> IO (Either String ())
+unpackThroughDpm
+  (InstallRecordedDamlc install)
+  snapshotFlag@(AllowSnapshotDamlc allowSnapshot)
+  darPath
+  outputDir = do
+    embedded <- embeddedDamlYamlBytes darPath
+    case embedded of
+      Left reason -> pure (Left (DA.Pretty.renderPretty reason))
+      -- The components: entry is checked before the daml.yaml is written,
+      -- because dpm resolves whatever that entry names as soon as it runs in
+      -- the directory. An entry that breaks the format rule is refused here
+      -- with the rule it breaks, instead of reaching dpm as a component to
+      -- resolve.
+      Right bytes -> case recordedDamlcVersion snapshotFlag bytes of
+        Left reason -> pure (Left (DA.Pretty.renderPretty reason))
+        Right damlcVersion -> do
+          let compilerDir = takeDirectory outputDir </> "compiler"
+          createDirectoryIfMissing True compilerDir
+          BSL.writeFile (compilerDir </> "daml.yaml") bytes
+          installRecordedDamlc install compilerDir
+          checkRecordedDamlcRuns damlcVersion compilerDir
+          -- The child damlc reads the DAR, so the flag that relaxes what it
+          -- accepts has to reach it.
+          unpacked <- runDpm compilerDir $
+            ["unpack-dar", darPath, outputDir]
+              <> ["--" <> allowSnapshotDamlcFlag | allowSnapshot]
+          case unpacked of
+            Left err -> pure (Left err)
+            -- unpack-dar reports what a build in the tree does, which it does
+            -- not refuse the DAR for. verify decides nothing from it, and the
+            -- operator reads it beside whatever the rebuild says next.
+            Right report -> do
+              unless (null report) $ hPutStr stderr report
+              pure (Right ())
+
+-- | Install the damlc that the project in @compilerDir@ names, when the
+-- operator asked for it.
+--
+-- An install that fails leaves this machine without the compiler the DAR
+-- records, which says nothing about the DAR, so it throws and @verify@ exits
+-- as a run that compared nothing.
+installRecordedDamlc :: Bool -> FilePath -> IO ()
+installRecordedDamlc install compilerDir =
+  when install $
+    installPackage compilerDir >>= \case
+      Left err ->
+        throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
+      Right () -> pure ()
+
+-- | Check that dpm can run the damlc that the project in @compilerDir@ names.
+--
+-- dpm resolves that component before it runs the command, so @damlc --help@
+-- reports whether this machine holds the damlc the DAR records without
+-- reading the DAR or writing anything. Its absence is a failure of the
+-- machine, and an unpack that runs without this check reports it as a DAR
+-- that is not verifiable.
+checkRecordedDamlcRuns :: T.Text -> FilePath -> IO ()
+checkRecordedDamlcRuns damlcVersion compilerDir =
+  runDpm compilerDir ["damlc", "--help"] >>= \case
+    Left err ->
+      throwIO $ userError $
+        "dpm cannot run the damlc " <> T.unpack damlcVersion
+          <> " the DAR records: " <> err
+    Right _ -> pure ()
+
+-- | Build the tree `damlc verify` unpacked, through dpm, so that the damlc the
+-- embedded daml.yaml names is the compiler that rebuilds the DAR.
+-- The build runs at one job, because a parallel build permutes unique
+-- allocation and gives a fresh package id per run on a package whose module
+-- structure parallelises.
+rebuildUnpackedDar :: FilePath -> FilePath -> IO (Either String ())
+rebuildUnpackedDar unpackedDir outputDar =
+  -- The unpack installed the damlc this tree names, so the build resolves it.
+  fmap void (runDpm unpackedDir buildArgs)
+  where
+    -- Multi-package support is on by default and searches upward from the
+    -- package for a multi-package.yaml, so one above the work directory would
+    -- add packages that the DAR does not carry to the rebuild.
+    --
+    -- --safe refuses a build option of the embedded daml.yaml that names a
+    -- program for the build to run, reads a file the DAR does not carry, or
+    -- makes the package id depend on how the build ran. Without it such a
+    -- build runs and the package ids it compares say nothing about the DAR.
+    buildArgs =
+      [ "build"
+      , "--safe"
+      , "--jobs"
+      , "1"
+      , "--enable-multi-package"
+      , "no"
+      , "--output"
+      , outputDar
+      ]
+
+-- | Whether `damlc verify` installs the damlc the DAR records.
+newtype InstallRecordedDamlc = InstallRecordedDamlc Bool
+
 -- | Should source files for doc test be imported into the test package (default yes)
 newtype ImportSource = ImportSource Bool
 
@@ -1605,6 +1863,8 @@ options numProcessors buildOptions =
       <> Damldoc.cmd numProcessors cliOptions (\cli -> Command DamlDoc Nothing $ Damldoc.exec cli)
       <> cmdInspectDar
       <> cmdValidateDar
+      <> cmdUnpackDar
+      <> cmdVerify
       <> cmdDocTest numProcessors cliOptions
       <> cmdLint numProcessors cliOptions
       <> cmdStudio

@@ -33,6 +33,10 @@ spec:
       desc: Validate a DAR archive
       exec-args: ["validate-dar"]
     - path: damlc-dist-dpm/damlc${EXE}
+      name: unpack-dar
+      desc: Unpack a DAR into a directory
+      exec-args: ["unpack-dar"]
+    - path: damlc-dist-dpm/damlc${EXE}
       name: studio
       desc: Launch Daml Studio
       exec-args: ["studio"]
