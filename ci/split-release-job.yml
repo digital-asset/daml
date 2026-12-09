@@ -4,6 +4,9 @@
 jobs:
 - job: split_release
   displayName: "Split Release Artifacts"
+  # The default of 60 minutes is too short: publishing to Maven Central can
+  # take a long time, and the release tool polls its status for up to 2 hours.
+  timeoutInMinutes: 180
   dependsOn: [ "check_for_release", "Linux", "macOS", "Windows" ]
   condition: and(succeeded(),
                  eq(dependencies.check_for_release.outputs['out.is_release'], 'true'),
@@ -178,15 +181,28 @@ jobs:
         # Authorize in GCLOUD and get a token
         gcloud beta auth activate-service-account --key-file=<(echo "${GOOGLE_APPLICATION_CREDENTIALS_CONTENT}")
         export GOOGLE_ARTIFACT_REGISTRY_KEY=$(gcloud auth print-access-token)
+
+        # Official releases go to public, everything else (snapshots, adhoc) to
+        # public-unstable.
+        if [[ "$(release_tag)" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          export GOOGLE_ARTIFACT_REGISTRY_URL="https://europe-maven.pkg.dev/da-images-dev/public-maven"
+        else
+          export GOOGLE_ARTIFACT_REGISTRY_URL="https://europe-maven.pkg.dev/da-images-dev/public-maven-unstable"
+        fi
+
         bazel build //release:release
-        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload
+        if ./bazel-bin/release/release --help 2>/dev/null | grep -q google-artifact-registry; then
+          EXTRA_RELEASE_FLAG="--google-artifact-registry"
+        else
+          EXTRA_RELEASE_FLAG=""
+        fi
+        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload $EXTRA_RELEASE_FLAG
       env:
         DAML_SDK_RELEASE_VERSION: $(release_tag)
         GPG_KEY: $(gpg-code-signing)
         MAVEN_USERNAME: $(MAVEN_USERNAME)
         MAVEN_PASSWORD: $(MAVEN_PASSWORD)
         MAVEN_URL: "https://central.sonatype.com"
-        GOOGLE_ARTIFACT_REGISTRY_URL: "https://europe-maven.pkg.dev/da-images-dev/playground-maven"
         GOOGLE_APPLICATION_CREDENTIALS_CONTENT: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
         NPM_TOKEN: $(NPM_TOKEN)
       name: publish_npm_mvn
