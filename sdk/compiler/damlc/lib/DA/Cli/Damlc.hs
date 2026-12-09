@@ -1624,7 +1624,10 @@ unpackThroughDpm
   snapshotFlag@(AllowSnapshotDamlc allowSnapshot)
   darPath
   outputDir = do
-    embedded <- embeddedDamlYamlBytes darPath
+    -- dpm runs in the project of the compiler the DAR records, so a relative
+    -- path would name a file of that directory rather than the caller's.
+    darFile <- makeAbsolute darPath
+    embedded <- embeddedDamlYamlBytes darFile
     case embedded of
       Left reason -> pure (Left (DA.Pretty.renderPretty reason))
       -- The components: entry is checked before the daml.yaml is written,
@@ -1643,7 +1646,7 @@ unpackThroughDpm
           -- The child damlc reads the DAR, so the flag that relaxes what it
           -- accepts has to reach it.
           unpacked <- runDpm compilerDir $
-            ["unpack-dar", darPath, outputDir]
+            ["unpack-dar", darFile, outputDir]
               <> ["--" <> allowSnapshotDamlcFlag | allowSnapshot]
           case unpacked of
             Left err -> pure (Left err)
