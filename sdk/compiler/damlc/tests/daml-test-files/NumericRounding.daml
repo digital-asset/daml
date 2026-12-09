@@ -8,10 +8,11 @@ module NumericRounding where
 import Daml.Script
 import DA.Assert
 import DA.Exception
+import DA.Foldable (forA_)
 import qualified DA.Numeric as N
 
 inputDecimal : [Decimal]
-inputDecimal = [0.055, 0.025, 0.016, 0.011, 0.010, -0.010, -0.011, -0.016, -0.025, -0.055]
+inputDecimal = [0.055, 0.025, 0.016, 0.011, 0.010, -0.010, -0.011, -0.016, -0.025, -0.055, 0.0149999999, 0.0250000001, -0.0149999999, -0.0250000001]
 
 inputModes : [N.RoundingMode]
 inputModes =
@@ -27,32 +28,19 @@ inputModes =
 
 expectedOutput : [[Optional Decimal]]
 expectedOutput =
-  [ [ Some $ 0.060, Some $ 0.030, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.030, Some $ -0.060 ]
-  , [ Some $ 0.050, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.050 ]
-  , [ Some $ 0.060, Some $ 0.030, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.050 ]
-  , [ Some $ 0.050, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.030, Some $ -0.060 ]
-  , [ Some $ 0.060, Some $ 0.030, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.030, Some $ -0.060 ]
-  , [ Some $ 0.050, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.050 ]
-  , [ Some $ 0.060, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.060 ]
-  , [         None,         None,         None,         None, Some $ 0.010, Some $ -0.010,          None,          None,          None,          None ]
+  [ [ Some $ 0.060, Some $ 0.030, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.030, Some $ -0.060, Some $ 0.020, Some $ 0.030, Some $ -0.020, Some $ -0.030 ]
+  , [ Some $ 0.050, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.050, Some $ 0.010, Some $ 0.020, Some $ -0.010, Some $ -0.020 ]
+  , [ Some $ 0.060, Some $ 0.030, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.050, Some $ 0.020, Some $ 0.030, Some $ -0.010, Some $ -0.020 ]
+  , [ Some $ 0.050, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.030, Some $ -0.060, Some $ 0.010, Some $ 0.020, Some $ -0.020, Some $ -0.030 ]
+  , [ Some $ 0.060, Some $ 0.030, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.030, Some $ -0.060, Some $ 0.010, Some $ 0.030, Some $ -0.010, Some $ -0.030 ]
+  , [ Some $ 0.050, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.050, Some $ 0.010, Some $ 0.030, Some $ -0.010, Some $ -0.030 ]
+  , [ Some $ 0.060, Some $ 0.020, Some $ 0.020, Some $ 0.010, Some $ 0.010, Some $ -0.010, Some $ -0.010, Some $ -0.020, Some $ -0.020, Some $ -0.060, Some $ 0.010, Some $ 0.030, Some $ -0.010, Some $ -0.030 ]
+  , [         None,         None,         None,         None, Some $ 0.010, Some $ -0.010,          None,          None,          None,          None,         None,         None,          None,          None ]
   ]
 
 -- The largest rounding unit that a `Decimal` can hold is 10^27.
 unit27 : Decimal
 unit27 = 1000000000000000000000000000.0
-
--- Expected output for precision -27. The unit is 10^27.
-expectedAtUnit27 : [[Optional Decimal]]
-expectedAtUnit27 =
-  [ replicate 5 (Some unit27) ++ replicate 5 (Some (-unit27))
-  , replicate 10 (Some 0.0)
-  , replicate 5 (Some unit27) ++ replicate 5 (Some 0.0)
-  , replicate 5 (Some 0.0) ++ replicate 5 (Some (-unit27))
-  , replicate 10 (Some 0.0)
-  , replicate 10 (Some 0.0)
-  , replicate 10 (Some 0.0)
-  , replicate 10 None
-  ]
 
 safeRound i m x = script do
     try
@@ -60,28 +48,54 @@ safeRound i m x = script do
     catch
       (_: ArithmeticError) -> pure None
 
-test = script do
-  -- Round to 2 decimal places.
+-- Round to 2 decimal places.
+testTwoDecimals = script do
   result <- mapA (\m -> mapA (safeRound 2 m) inputDecimal) inputModes
   result === expectedOutput
 
-  -- Rounding to the scale or more decimal places returns the value unchanged.
-  let unchanged = map (const (map Some inputDecimal)) inputModes
-  beyondScale <- mapA (\i -> mapA (\m -> mapA (safeRound i m) inputDecimal) inputModes) [10, 11, 37]
-  beyondScale === replicate 3 unchanged
+-- Rounding to the scale or more decimal places returns the value unchanged,
+-- whatever the mode (even `RoundingUnnecessary`).
+testBeyondScale = script do
+  forA_ [10, 11, 37] $ \i ->
+    forA_ inputModes $ \m -> do
+      r <- safeRound i m (0.0149999999 : Decimal)
+      r === Some 0.0149999999
   N.roundNumeric 2 N.RoundingHalfEven (5.0 : Numeric 0) === 5.0
 
-  -- The unit 10^27 is the largest that a `Decimal` can hold.
-  atUnit27 <- mapA (\m -> mapA (safeRound (-27) m) inputDecimal) inputModes
-  atUnit27 === expectedAtUnit27
+-- The unit 10^27 is the largest that a `Decimal` can hold.
+testLargestUnit = script do
+  let up = Some unit27
+      down = Some (-unit27)
+      zero = Some (0.0 : Decimal)
+      check x expected = do
+        length expected === length inputModes
+        forA_ (zip inputModes expected) $ \(m, e) -> do
+          r <- safeRound (-27) m x
+          r === e
+  -- Each row lists the results in the order of `inputModes`:
+  --                   Up,   Down, Ceiling, Floor, HalfUp, HalfDown, HalfEven, Unnecessary
+  check 1.0           [up,   zero, up,      zero,  zero,   zero,     zero,     None]
+  check (-1.0)        [down, zero, zero,    down,  zero,   zero,     zero,     None]
+  -- Exact ties (5 * 10^26): HalfUp goes away from zero, HalfDown and HalfEven to 0.
+  check 500000000000000000000000000.0
+                      [up,   zero, up,      zero,  up,     zero,     zero,     None]
+  check (-500000000000000000000000000.0)
+                      [down, zero, zero,    down,  down,   zero,     zero,     None]
+  check 0.0 (replicate 8 zero)
 
-  -- Larger units throw an `ArithmeticError`, unless the input is 0.
-  belowUnit27 <- mapA (\i -> mapA (\m -> mapA (safeRound i m) inputDecimal) inputModes) [-28, -29, -40]
-  belowUnit27 === replicate 3 (replicate 8 (replicate 10 None))
-  zeros <- mapA (\m -> safeRound (-28) m (0.0 : Decimal)) inputModes
-  zeros === replicate 8 (Some 0.0)
+-- Larger units throw an `ArithmeticError`, unless the input is 0.
+testTooCoarse = script do
+  forA_ [-28, -29, -40] $ \i ->
+    forA_ inputModes $ \m -> do
+      pos <- safeRound i m (1.0 : Decimal)
+      pos === None
+      neg <- safeRound i m (-1.0 : Decimal)
+      neg === None
+      zero <- safeRound i m (0.0 : Decimal)
+      zero === Some 0.0
 
-  -- The same limits for `Numeric 0`, where the largest unit is 10^37.
+-- The same limits for `Numeric 0`, where the largest unit is 10^37.
+testNumeric0Limits = script do
   largestUnit <- safeRound (-37) N.RoundingUp (5.0 : Numeric 0)
   largestUnit === Some 10000000000000000000000000000000000000.0
   tooLarge <- safeRound (-38) N.RoundingHalfUp (5.0 : Numeric 0)
