@@ -30,7 +30,7 @@ import DA.Daml.Options.Types (getIncrementalBuild)
 import Data.List (isPrefixOf, stripPrefix)
 import Data.Maybe (mapMaybe, maybeToList)
 import Options.Applicative (Parser, help, long, switch)
-import Options.Applicative.Extended (getFlagResult)
+import Options.Applicative.Extended (OverwritableFlagResult (..), getFlagResult)
 import System.Exit (exitFailure)
 import System.FilePath (isAbsolute, splitDirectories)
 import System.IO (hPutStrLn, stderr)
@@ -65,7 +65,7 @@ data UnsafeOption = UnsafeOption
 data UnsafeReason
   = OptionNamesProgram
   | OptionOutsidePackage
-  | OptionMoreThanOneJob
+  | OptionJobs
   | OptionIncremental
   deriving (Eq, Show)
 
@@ -81,8 +81,8 @@ unsafeOptions options = concat
       | ghcOption <- cliOptGhcCustomOpts options
       , reason <- maybeToList (ghcOptionReason ghcOption)
       ]
-    , [ UnsafeOption "--jobs" (Just (show threads)) OptionMoreThanOneJob
-      | threads /= 1
+    , [ UnsafeOption "--jobs" (Just (show threads)) OptionJobs
+      | Provided threads <- [cliOptThreads options]
       ]
     , [ UnsafeOption "--incremental" (Just "yes") OptionIncremental
       | getIncrementalBuild (getFlagResult (cliOptIncrementalBuild options))
@@ -94,8 +94,6 @@ unsafeOptions options = concat
       ]
     ]
   where
-    threads = getFlagResult (cliOptThreads options)
-
     pathOptions =
       [ ("--include", cliOptImportPath options)
       , ("--package-db", cliOptPackageDbs options)
@@ -120,7 +118,8 @@ renderUnsafeOption unsafe = rendered <> ", which " <> reason
     reason = case unsafeOptionReason unsafe of
         OptionNamesProgram -> "names a program that the build runs instead of the compiler"
         OptionOutsidePackage -> "makes the build read a file outside of the package"
-        OptionMoreThanOneJob -> "builds at more than one job, and the package id of such a build is not reproducible"
+        OptionJobs ->
+            "sets the number of jobs, and the package id of a build at more than one job is not reproducible"
         OptionIncremental ->
             "reuses the artifacts of an earlier build, and the package id of such a build is not reproducible"
 

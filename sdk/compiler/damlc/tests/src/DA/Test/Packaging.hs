@@ -1527,7 +1527,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             assertInfixOf "--ghc-option -i/absolute/path" err
             assertInfixOf "makes the build read a file outside of the package" err
 
-      , testCase "refuses more than one job" $ withTempDir $ \projDir -> do
+      , testCase "refuses --jobs" $ withTempDir $ \projDir -> do
             writeSafeProject projDir ["--jobs=2"]
             err <- buildSafeError projDir
             assertInfixOf "--jobs 2" err
