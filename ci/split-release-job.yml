@@ -185,9 +185,9 @@ jobs:
         # Official releases go to public, everything else (snapshots, adhoc) to
         # public-unstable.
         if [[ "$(release_tag)" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          export GOOGLE_ARTIFACT_REGISTRY_URL="https://europe-maven.pkg.dev/da-images-dev/public-maven"
+          export GOOGLE_ARTIFACT_REGISTRY_URL="https://europe-maven.pkg.dev/da-images/public-maven"
         else
-          export GOOGLE_ARTIFACT_REGISTRY_URL="https://europe-maven.pkg.dev/da-images-dev/public-maven-unstable"
+          export GOOGLE_ARTIFACT_REGISTRY_URL="https://europe-maven.pkg.dev/da-images/public-maven-unstable"
         fi
 
         bazel build //release:release
