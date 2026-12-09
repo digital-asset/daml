@@ -27,6 +27,12 @@ damlcVersionTests = testGroup "damlcVersionOf"
     , testCase "an oci:// reference" $
         damlcVersionIn ["components:", "- oci://example.invalid/damlc:3.5.2"]
             >>= (@?= Left (NamesNonDAComponent (A.String "oci://example.invalid/damlc:3.5.2")))
+    , testCase "a reference of a registry other than DA's" $
+        damlcVersionIn ["components:", "- 'registry.invalid:5000/damlc:3.5.2'"]
+            >>= (@?= Left (NamesNonDAComponent (A.String "registry.invalid:5000/damlc:3.5.2")))
+    , testCase "a dpm alias" $
+        damlcVersionIn ["components:", "- '@damlc-of-mine'"]
+            >>= (@?= Left (NamesNonDAComponent (A.String "@damlc-of-mine")))
     , testCase "a mapping that names a directory with a component.yaml" $ do
         refused <- damlcVersionIn ["components:", "- name: damlc", "  path: ./tool"]
         case refused of
