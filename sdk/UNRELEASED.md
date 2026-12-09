@@ -12,6 +12,12 @@ Wednesday after your change.
   It now returns the value unchanged. When the rounding unit `10^(-n)` is
   larger than every number of that scale, it now throws an `ArithmeticError`
   (or returns 0 for a zero input). (Issue #23538)
+- Daml Stdlib: `roundNumeric` in `DA.Numeric` now rounds correctly with
+  `RoundingHalfUp` and `RoundingHalfDown`. Before, it gave the wrong result
+  for inputs that are one unit of their own scale away from a tie. For
+  example, `roundNumeric 0 RoundingHalfUp (1.49 : Numeric 2)` returned `2.0`.
+  It now returns `1.0`. This change can alter results in code that relied on
+  the old behavior. (Issue #23710)
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.

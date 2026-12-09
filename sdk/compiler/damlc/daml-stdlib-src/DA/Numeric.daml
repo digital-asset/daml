@@ -104,23 +104,16 @@ roundDown x =
     else
       roundCeiling x
 
-roundHalfCeiling : NumericScale n => Numeric 37 -> Numeric n
-roundHalfCeiling x =
-    if (x <= cast r) then
-      r
-    else
-      roundHalfEven (x + epsilon)
-    where
-      r = roundHalfEven x
+-- It is exact when `n <= 36`. For `n = 37` it would round to 0, but since
+-- `roundMap` has no entry for 37, `halfEpsilon @37` is never used.
+halfEpsilon : forall n. NumericScale n => Numeric 37
+halfEpsilon = cast (epsilon @n) / 2.0
 
-roundHalfFloor : NumericScale n => Numeric 37 -> Numeric n
-roundHalfFloor x =
-    if (cast r <= x) then
-      r
-    else
-      roundHalfEven (x - epsilon)
-    where
-      r = roundHalfEven x
+roundHalfCeiling : forall n. NumericScale n => Numeric 37 -> Numeric n
+roundHalfCeiling x = roundFloor (x + halfEpsilon @n)
+
+roundHalfFloor : forall n. NumericScale n => Numeric 37 -> Numeric n
+roundHalfFloor x = roundCeiling (x - halfEpsilon @n)
 
 roundHalfUp : NumericScale n => Numeric 37 -> Numeric n
 roundHalfUp x =
