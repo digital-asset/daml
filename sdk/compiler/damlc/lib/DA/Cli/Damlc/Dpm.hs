@@ -14,7 +14,7 @@ import System.Environment (getEnv, getEnvironment)
 import System.Exit (ExitCode (..))
 import System.Process (CreateProcess (..), proc, readCreateProcessWithExitCode)
 
--- | The variables that tell damlc which project it is building.
+-- | The variables that a dpm this process runs must not inherit.
 projectEnvironmentVariables :: [String]
 projectEnvironmentVariables =
     [ projectPathEnvVar
@@ -22,6 +22,7 @@ projectEnvironmentVariables =
     , "DAML_SDK_VERSION"
     , "DAML_SDK"
     , "DPM_SDK_VERSION"
+    , "DPM_RESOLUTION_FILE"
     ]
 
 -- | Run dpm in @directory@, so that it resolves the project there. Fails with
