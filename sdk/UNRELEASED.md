@@ -7,14 +7,20 @@ header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
 ## Until 2026-12-15 (Exclusive)
-- Daml Stdlib: `roundNumeric` in `DA.Numeric` no longer fails with
-  `fromSome: None` when asked to round to at least the scale of its argument.
-  It now returns the value unchanged. When the rounding unit `10^(-n)` is
-  larger than every number of that scale, it now throws an `ArithmeticError`
-  (or returns 0 for a zero input). (Issue #23538)
+
 - JavaScript codegen: `@daml/types` now imports the lodash functions it uses
   individually, so bundlers no longer include all of lodash. The lodash part
   of a minified bundle shrinks from 71 kB to 31 kB.
+
+### Daml Stdlib
+- `roundNumeric` in `DA.Numeric` no longer fails with `fromSome: None` when
+  asked to round to at least the scale of its argument. It now returns the value
+  unchanged. When the rounding unit `10^(-n)` is larger than every number of
+  that scale, it now throws an `ArithmeticError` (or returns 0 for a zero
+  input). (Issue #23538)
+- `zipFormulas` in `DA.Logic` now fails if two matching conjunctions or
+  disjunctions have a different number of elements. Before, it dropped the extra
+  elements.
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.

@@ -106,3 +106,60 @@ nnfTest = script do
   toNNF (Negation (Disjunction [Negation p, q])) === Conjunction [p, Negation q]
   toNNF (Negation (Conjunction [Negation p, Negation q])) === Disjunction [p, q]
   toNNF (Negation (Disjunction [Negation p, Negation q])) === Conjunction [p, q]
+
+zipFormulasTest = script do
+  let
+    p = Proposition 1
+    q = Proposition 2
+    r = Proposition 3
+  zipFormulas (p &&& neg q) (Proposition "a" &&& neg (Proposition "b")) ===
+    Conjunction [Proposition (1, "a"), Negation (Proposition (2, "b"))]
+  zipFormulas (Disjunction [p, Conjunction [q, r]]) (Disjunction [p, Conjunction [q, r]]) ===
+    Disjunction [Proposition (1, 1), Conjunction [Proposition (2, 2), Proposition (3, 3)]]
+  zipFormulas (true : Formula Int) (true : Formula Int) === true
+  zipFormulas (false : Formula Int) (false : Formula Int) === false
+
+prop : Int -> Formula Int
+prop = Proposition
+
+-- @ERROR range=127:1-127:31; Formula structures do not match.
+zipFormulasMismatchConstructor : Script ()
+zipFormulasMismatchConstructor = script do
+  let _ = zipFormulas (prop 1) (neg (prop 1))
+  pure ()
+
+-- @ERROR range=133:1-133:28; Formula structures do not match.
+zipFormulasMismatchConjDisj : Script ()
+zipFormulasMismatchConjDisj = script do
+  let _ = zipFormulas (prop 1 &&& prop 2) (prop 1 ||| prop 2)
+  pure ()
+
+-- @ERROR range=139:1-139:30; Formula structures do not match.
+zipFormulasMismatchLongerLeft : Script ()
+zipFormulasMismatchLongerLeft = script do
+  let _ = zipFormulas (conj [prop 1, prop 2, prop 3]) (conj [prop 1])
+  pure ()
+
+-- @ERROR range=145:1-145:31; Formula structures do not match.
+zipFormulasMismatchLongerRight : Script ()
+zipFormulasMismatchLongerRight = script do
+  let _ = zipFormulas (disj [prop 1]) (disj [prop 1, prop 2])
+  pure ()
+
+-- @ERROR range=151:1-151:30; Formula structures do not match.
+zipFormulasMismatchEmptyRight : Script ()
+zipFormulasMismatchEmptyRight = script do
+  let _ = zipFormulas (conj [prop 1, prop 2]) true
+  pure ()
+
+-- @ERROR range=157:1-157:29; Formula structures do not match.
+zipFormulasMismatchEmptyLeft : Script ()
+zipFormulasMismatchEmptyLeft = script do
+  let _ = zipFormulas true (conj [prop 1, prop 2])
+  pure ()
+
+-- @ERROR range=163:1-163:26; Formula structures do not match.
+zipFormulasMismatchNested : Script ()
+zipFormulasMismatchNested = script do
+  let _ = zipFormulas (conj [conj [prop 1, prop 2], prop 3]) (conj [conj [prop 1], prop 3])
+  pure ()
