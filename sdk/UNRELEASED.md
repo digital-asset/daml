@@ -6,6 +6,13 @@ schedule, i.e. if you add an entry effective at or after the first
 header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
+## Until 2026-12-15 (Exclusive)
+- Daml Stdlib: `roundNumeric` in `DA.Numeric` no longer fails with
+  `fromSome: None` when asked to round to at least the scale of its argument.
+  It now returns the value unchanged. When the rounding unit `10^(-n)` is
+  larger than every number of that scale, it now throws an `ArithmeticError`
+  (or returns 0 for a zero input). (Issue #23538)
+
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.
 - Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
