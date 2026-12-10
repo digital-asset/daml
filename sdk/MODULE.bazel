@@ -960,6 +960,10 @@ maven_ext.install(
     repositories = [
         "https://repo1.maven.org/maven2",
         "https://europe-maven.pkg.dev/da-images/public-maven-unstable",
+        # searching this one last to minimize misses: snapshots are hosted by
+        # public-maven-unstable so we'll only fall back to public-maven on
+        # release branches
+        "https://europe-maven.pkg.dev/da-images/public-maven",
     ],
 )
 maven_ext.override(
