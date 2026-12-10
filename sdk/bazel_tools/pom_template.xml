@@ -9,7 +9,7 @@
   <packaging>jar</packaging>
 
   <name>{artifactId}</name>
-  <description>TBD</description>
+  <description>{description}</description>
   <url>https://github.com/digital-asset/daml</url>
 
   <licenses>
