@@ -66,7 +66,7 @@ basvandijk/case-insensitive 1.2.1.0: https://github.com/basvandijk/case-insensit
 basvandijk/lifted-base 0.2.3.12: https://github.com/basvandijk/lifted-base : BSD 3-clause "New" or "Revised" License
 bazelbuild/bazel-skylib 1.9.0: https://bazel.build/ : Apache License 2.0
 bazelbuild/rules_cc 0.2.22: https://bazel.build : Apache License 2.0
-bazelbuild/rules_java 9.5.0: https://github.com/bazelbuild/rules_java : Apache License 2.0
+bazelbuild/rules_java 9.5.0 : Apache License 2.0
 bazelbuild/rules_pkg 1.2.0: https://github.com/bazelbuild/rules_pkg : Apache License 2.0
 bazel-contrib/rules_jvm_external 6.10 : Apache License 2.0
 bazel-contrib/rules_scala v7.1.2 : Apache License 2.0
@@ -429,6 +429,7 @@ phadej/cabal-doctest 1.0.9: https://github.com/phadej/cabal-doctest : BSD 3-clau
 pkg/errors v0.8.1: https://github.com/pkg/errors : BSD 2-clause "Simplified" License
 pmezard-go-difflib 1.0.0: https://github.com/pmezard/go-difflib : BSD 3-clause "New" or "Revised" License
 polyparse 1.13: http://code.haskell.org/~malcolm/polyparse/ : GNU Lesser General Public License v3.0 or later
+PostgreSQL JDBC Driver (pgjdbc) 42.7.15: https://github.com/pgjdbc/pgjdbc : BSD 2-clause "Simplified" License
 pprint 0.10.0 : Apache License 2.0
 pprint_2.13 0.9.6 : MIT License
 prettyprinter 1.7.1: http://github.com/quchen/prettyprinter : BSD 2-clause "Simplified" License
@@ -1036,7 +1037,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE
 ---
 
 BSD 2-clause "Simplified" License
-(constraints 0.13.4, indexed-traversable-instances 0.1.1.1, invariant 0.5.6, luben/zstd-jni v1.6.0-1, mrkkrp/megaparsec 9.2.2, Slick 3.5.2, Slick-HikariCP 3.5.2)
+(constraints 0.13.4, indexed-traversable-instances 0.1.1.1, invariant 0.5.6, luben/zstd-jni v1.6.0-1, mrkkrp/megaparsec 9.2.2, PostgreSQL JDBC Driver (pgjdbc) 42.7.15, Slick 3.5.2, Slick-HikariCP 3.5.2)
 
 BSD Two Clause License
 ======================
