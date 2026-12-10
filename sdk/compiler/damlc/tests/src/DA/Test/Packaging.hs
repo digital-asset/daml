@@ -1527,11 +1527,16 @@ tests Tools{damlc} = testGroup "Packaging" $
             assertInfixOf "--ghc-option -i/absolute/path" err
             assertInfixOf "makes the build read a file outside of the package" err
 
-      , testCase "refuses --jobs" $ withTempDir $ \projDir -> do
+      , testCase "refuses --jobs at more than one job" $ withTempDir $ \projDir -> do
             writeSafeProject projDir ["--jobs=2"]
             err <- buildSafeError projDir
             assertInfixOf "--jobs 2" err
-            assertInfixOf "the package id of such a build is not reproducible" err
+            assertInfixOf "the package id of a build at more than one job is not reproducible" err
+
+      , testCase "refuses --jobs at one job" $ withTempDir $ \projDir -> do
+            writeSafeProject projDir ["--jobs=1"]
+            err <- buildSafeError projDir
+            assertInfixOf "--jobs 1" err
 
       , testCase "accepts a package without such build-options" $ withTempDir $ \projDir -> do
             writeSafeProject projDir ["--target=2.1"]
