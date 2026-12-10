@@ -12,6 +12,8 @@ Wednesday after your change.
   It now returns the value unchanged. When the rounding unit `10^(-n)` is
   larger than every number of that scale, it now throws an `ArithmeticError`
   (or returns 0 for a zero input). (Issue #23538)
+- Daml Stdlib: `minstd_uniform_rand` in `DA.Random` implements uniform random sampling 
+  using a rejection sampling algorithm.
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.
