@@ -12,6 +12,9 @@ Wednesday after your change.
   It now returns the value unchanged. When the rounding unit `10^(-n)` is
   larger than every number of that scale, it now throws an `ArithmeticError`
   (or returns 0 for a zero input). (Issue #23538)
+- JavaScript codegen: `@daml/types` now imports the lodash functions it uses
+  individually, so bundlers no longer include all of lodash. The lodash part
+  of a minified bundle shrinks from 71 kB to 31 kB.
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.
