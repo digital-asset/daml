@@ -18,6 +18,9 @@ Wednesday after your change.
   example, `roundNumeric 0 RoundingHalfUp (1.49 : Numeric 2)` returned `2.0`.
   It now returns `1.0`. This change can alter results in code that relied on
   the old behavior. (Issue #23710)
+- JavaScript codegen: `@daml/types` now imports the lodash functions it uses
+  individually, so bundlers no longer include all of lodash. The lodash part
+  of a minified bundle shrinks from 71 kB to 31 kB.
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.

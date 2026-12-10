@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 import * as jtv from "@mojotech/json-type-validation";
-import _ from "lodash";
+import isEqual from "lodash/isEqual.js";
+import cloneDeep from "lodash/cloneDeep.js";
+import sortBy from "lodash/sortBy.js";
 
 /**
  * Interface for companion objects of serializable types. Its main purpose is
@@ -627,7 +629,7 @@ export interface Map<K, V> {
 
 function* it<T>(arr: T[]): Iterator<T, undefined, undefined> {
   for (let i = 0; i < arr.length; i++) {
-    yield _.cloneDeep(arr[i]);
+    yield cloneDeep(arr[i]);
   }
   return undefined;
 }
@@ -647,26 +649,26 @@ class MapImpl<K, V> implements Map<K, V> {
   constructor(kvs: [K, V][]) {
     // sorting done so that generic object deep comparison would find equal
     // maps equal (as defined by jest's expect().toEqual())
-    this._kvs = _.sortBy(kvs, kv => JSON.stringify(kv[0]));
+    this._kvs = sortBy(kvs, kv => JSON.stringify(kv[0]));
     this._keys = this._kvs.map(e => e[0]);
     this._values = this._kvs.map(e => e[1]);
   }
   private _idx(k: K): number {
-    return this._keys.findIndex(l => _.isEqual(k, l));
+    return this._keys.findIndex(l => isEqual(k, l));
   }
   has(k: K): boolean {
     return this._idx(k) !== -1;
   }
   get(k: K): V | undefined {
-    return _.cloneDeep(this._values[this._idx(k)]);
+    return cloneDeep(this._values[this._idx(k)]);
   }
   set(k: K, v: V): Map<K, V> {
     if (this.has(k)) {
       const cpy = this._kvs.slice();
-      cpy[this._idx(k)] = _.cloneDeep([k, v]);
+      cpy[this._idx(k)] = cloneDeep([k, v]);
       return new MapImpl(cpy);
     } else {
-      const head: [K, V][] = _.cloneDeep([[k, v]]);
+      const head: [K, V][] = cloneDeep([[k, v]]);
       return new MapImpl(head.concat(this._kvs));
     }
   }
@@ -688,7 +690,7 @@ class MapImpl<K, V> implements Map<K, V> {
     return it(this._kvs);
   }
   entriesArray(): [K, V][] {
-    return _.cloneDeep(this._kvs);
+    return cloneDeep(this._kvs);
   }
   forEach<T, U>(f: (v: V, k: K, m: Map<K, V>) => T, u?: U): void {
     const g = u ? f.bind(u) : f;
