@@ -9,14 +9,16 @@ dpm_versions = [
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.5",
+    "3.7.6",
+    "3.8.0",
 ]
 sdk_versions = [
     "3.3.0-snapshot.20250930.0",
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.5",
+    "3.7.6",
+    "3.8.0",
     "0.0.0",
 ]
 platform_versions = [
@@ -24,17 +26,19 @@ platform_versions = [
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.5",
+    "3.7.6",
+    "3.8.0",
     "0.0.0",
 ]
 stable_versions = [
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.5",
+    "3.7.6",
+    "3.8.0",
     "0.0.0",
 ]
-latest_stable_version = "3.7.5"
+latest_stable_version = "3.8.0"
 version_sha256s = {
     "3.3.0-snapshot.20250930.0": {
         "linux": "aac8d2cf931af2122287e0a1a79488fcc2daa2181e5d562cab72d72350a5834e",
@@ -60,11 +64,17 @@ version_sha256s = {
         "windows": "9310a02c5d646786484cee94a67bd7fa73890aab46ec396b2af9fc7ce0c45580",
         "daml_types": "333e01001c438c03c5864490dab4e9026505d4ea25db611c29fd008dbad7af4c",
     },
-    "3.7.5": {
-        "linux": "4487b3de01fc74066a71920f3dcca0e2918099e24196787e5a0378a6c10710bd",
-        "macos": "9c605c80527637d56695efe55fe48b76e87da2e3728b82e3aef5c4083cc8b03a",
-        "windows": "fdfe2b574fb76414d15ec18023694d6d82e28253c1c76ef741e3a0c9d8177d0e",
+    "3.7.6": {
+        "linux": "dab89a466401cdff5586856a008e594097f59e29139a0a4527023a59fceb5ac8",
+        "macos": "b2a9185eedda9dd5d554917708ee9ed3d0eef2c99ebb5d4ad9fca505d4c4338e",
+        "windows": "aa68b6a10de7a8b143be187d0f97be611fecde677b6c07759fe3a7f8b20647e8",
         "daml_types": "a32727cd3ed4d6b6f9883a57d0f33b734676aab3728c584ecb2d7dd3c0070cf2",
+    },
+    "3.8.0": {
+        "linux": "9732d1fb66360530cefbf972fe5e7c3d5357250ca5117d556221980bcfba9b33",
+        "macos": "6f6b1b0ef73f9b255da9e068bd7d3663e2a73ac93f121ec775fe4f2c13207e82",
+        "windows": "925332d6c516c1562c856141d91b03daadb955555d05f27d2d2ab444f078030c",
+        "daml_types": "b21ea4cae1cea6cb799bbaaf5290164e0dce95ca4fe603baac3ed363406b54df",
     },
 }
 internal_sdk_versions = {
@@ -72,5 +82,6 @@ internal_sdk_versions = {
     "3.4.11": "3.4.11",
     "3.5.12": "3.5.3",
     "3.6.4": "3.6.2",
-    "3.7.5": "3.7.4",
+    "3.7.6": "3.7.4",
+    "3.8.0": "3.8.1",
 }
