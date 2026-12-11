@@ -9,6 +9,9 @@ schedule, i.e. if you add an entry effective at or after the first
 header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
+## Until 2026-12-15 (Exclusive)
+- Drop incremental build flag
+
 ## Until 2026-12-08 (Exclusive)
 - Daml Stdlib: `0.0 ** y` in `DA.Math` now fails with a `GeneralError` for a
   negative `y`. Before, it returned `0.0`. This change can break code that
