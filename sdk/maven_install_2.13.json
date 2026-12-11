@@ -43,7 +43,6 @@
     "com.daml:rs-grpc-pekko_2.13": 1161089199,
     "com.daml:scala-utils_2.13": -1496889214,
     "com.daml:testing-utils_2.13": 641875724,
-    "com.daml:timer-utils_2.13": 1536219393,
     "com.daml:util-observability_2.13": 750913316,
     "com.eed3si9n.jarjarabrams:jarjar-abrams-assembly_2.12": -80051761,
     "com.github.scopt:scopt_2.13": -1045082748,
