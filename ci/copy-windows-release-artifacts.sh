@@ -23,7 +23,7 @@ else
   makedir="mkdir -p"
 fi
 
-for item in "github" "artifactory" "split-release" "oci/${RELEASE_TAG}/windows"; do
+for item in "github" "split-release" "oci/${RELEASE_TAG}/windows"; do
   ${makedir} "${OUTPUT_DIR}/${item}"
 done
 
@@ -31,9 +31,6 @@ SDK_CE_TARBALL="daml-sdk-${RELEASE_TAG}-windows.tar.gz"
 SDK_EE_TARBALL="daml-sdk-${RELEASE_TAG}-windows-ee.tar.gz"
 echo "Copyring SDK tarball CE to ${OUTPUT_DIR}/github/${SDK_CE_TARBALL}"
 ${copy} bazel-bin/release/sdk-release-tarball-ce.tar.gz "${OUTPUT_DIR}/github/${SDK_CE_TARBALL}"
-# Used for the non-split release process.
-echo "Copying SDK tarball EE to ${OUTPUT_DIR}/artifactory/${SDK_EE_TARBALL}"
-${copy} bazel-bin/release/sdk-release-tarball-ee.tar.gz "${OUTPUT_DIR}/artifactory/${SDK_EE_TARBALL}"
 # Used for the split release process.
 echo "Copying SDK tarball EE to ${OUTPUT_DIR}/split-release/${SDK_EE_TARBALL}"
 ${copy} bazel-bin/release/sdk-release-tarball-ee.tar.gz "${OUTPUT_DIR}/split-release/${SDK_EE_TARBALL}"

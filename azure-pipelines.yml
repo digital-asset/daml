@@ -99,10 +99,6 @@ jobs:
         for f in *; do
             gpg --homedir $GPG_DIR -ab $f
         done
-        cd ../artifactory
-        for f in *; do
-            gpg --homedir $GPG_DIR -ab $f
-        done
       env:
         GPG_KEY: $(gpg-code-signing)
       displayName: 'Sign Release Artifacts'
@@ -126,18 +122,6 @@ jobs:
         releaseNotesSource: 'input'
         releaseNotes: "This is a pre-release. Use at your own risk."
       condition: and(succeeded(), not(eq(variables['skip-github'], 'TRUE')))
-    - bash: |
-        set -euo pipefail
-        if [ -d sdk ]; then
-          cd sdk
-        fi
-        # Note: this gets dev-env from the release commit, not the trigger commit
-        eval "$(./dev-env/bin/dade-assist)"
-        ./ci/publish-artifactory.sh $(Build.StagingDirectory) $(release_tag)
-      env:
-        AUTH: $(ARTIFACTORY_USERNAME):$(ARTIFACTORY_PASSWORD)
-      condition: and(succeeded(), not(eq(variables['skip-github'], 'TRUE')))
-      displayName: 'Publish to Artifactory'
     - bash: |
         set -euo pipefail
         # Note: this gets dev-env from the release commit, not the trigger commit
@@ -166,11 +150,6 @@ jobs:
         cd $(Build.StagingDirectory)/release-artifacts/github
         for f in *; do
             gcs "$GCRED" cp "$f" "gs://daml-data/releases/$(release_tag)/github/$f"
-        done
-
-        cd $(Build.StagingDirectory)/release-artifacts/artifactory
-        for f in *; do
-            gcs "$GCRED" cp "$f" "gs://daml-data/releases/$(release_tag)/artifactory/$f"
         done
       name: backup_to_gcs
       displayName: 'Backup Release Artifacts to GCS'

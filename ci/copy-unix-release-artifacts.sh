@@ -23,18 +23,13 @@ else
   makedir="mkdir -p"
 fi
 
-for item in "github" "artifactory" "split-release" "oci/${RELEASE_TAG}/${NAME}"; do
+for item in "github" "split-release" "oci/${RELEASE_TAG}/${NAME}"; do
   ${makedir} "${OUTPUT_DIR}/$item"
 done
 
 SDK_CE_TARBALL="daml-sdk-${RELEASE_TAG}-${NAME}.tar.gz"
 echo "Copyring SDK tarball CE to ${OUTPUT_DIR}/github/${SDK_CE_TARBALL}"
 ${copy} bazel-bin/release/sdk-release-tarball-ce.tar.gz "${OUTPUT_DIR}/github/${SDK_CE_TARBALL}"
-
-# Used for the non-split release process.
-SDK_EE_TARBALL="daml-sdk-${RELEASE_TAG}-${NAME}-ee.tar.gz"
-echo "Copying SDK tarball EE to ${OUTPUT_DIR}/artifactory/${SDK_EE_TARBALL}"
-${copy} bazel-bin/release/sdk-release-tarball-ee.tar.gz "${OUTPUT_DIR}/artifactory/${SDK_EE_TARBALL}"
 
 # Used for the split release process.
 echo "Copying SDK tarball EE to ${OUTPUT_DIR}/split-release/${SDK_EE_TARBALL}"
@@ -64,9 +59,6 @@ copy_oci upgrade-check bazel-bin/daml-lf/validation/upgrade-check-oci.tar.gz
 if [[ "${NAME}" == "linux-intel" ]]; then
     PROTOS_ZIP="protobufs-${RELEASE_TAG}.zip"
     ${copy} bazel-bin/release/protobufs.zip "${OUTPUT_DIR}/github/${PROTOS_ZIP}"
-
-    SCRIPT="daml-script-${RELEASE_TAG}.jar"
-    ${copy} bazel-bin/daml-script/runner/daml-script-binary_distribute.jar "${OUTPUT_DIR}/artifactory/${SCRIPT}"
 
 # Publishing of this component is not implemented yet.
 #    BUNDLED_VSIX=daml-bundled-${RELEASE_TAG}.vsix

@@ -62,8 +62,8 @@ The steps to create a release are:
    line" releases.**
 
 3. When the PR is merged, the build of the corresponding commit on `main` will
-   create a "split release" bundle and push it to Artifactory. It then notifies
-   on `#team-internal-releases` on Slack.
+   create a "split release" bundle and push it to Google Cloud Storage and OCI.
+   It then notifies on `#team-internal-releases` on Slack.
 
 ## Daily Snapshots
 
