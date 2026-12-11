@@ -1,0 +1,366 @@
+defns Erase :: '' ::=
+
+defn te ~~> e :: :: erase_e :: 'ere_' {{ com typed expression $[[te]]$ erases to $[[e]]$ }} by
+
+% atoms
+
+    --------------- :: const
+    const ~~> const
+
+    ------- :: var
+    x ~~> x
+
+    ----------- :: cid
+    cid ~~> cid
+
+    te ~~> e
+    tC ~~> C
+    ----------------------------------------------------------- :: clos
+    <\[</xi : ti // i />]. te, tC> ~~> <\[</ xi // i />]. e, C>
+
+%% nullary builtins
+
+    ----------------- :: none
+    None @ t ~~> None
+
+    --------------- :: nil
+    Nil @ t ~~> Nil
+
+% lexp
+
+%% base expressions
+
+    % NB no reflexive `ta ~~> a` (:: atom) or `tlexp ~~> lexp` (:: comp) rule:
+    % Ott's subrule coercion (ta <: tlexp <: te) renders them as tautologies
+    % (premise == conclusion), which are redundant (every atom/lexp head has its
+    % own productive rule) and make erase_e inversion non-well-founded.
+
+    tlexp ~~> lexp
+    ------------------------- :: tlam
+    \\ al : k. tlexp ~~> lexp
+
+    ta ~~> a
+    ta1 ~~> a1 .. tai ~~> ai
+    ------------------------------------- :: app
+    ta [</tai // i/>] ~~> a [</ai // i/>]
+
+    ta ~~> a
+    ------------ :: tapp
+    ta @ t ~~> a
+
+% reducing builtins
+
+    ------- :: val
+    W ~~> W
+
+    % builtin function names carry no type content, so erasure keeps them verbatim
+    --------------------------------- :: builtin
+    builtinfunction ~~> builtinfunction
+
+    ta1 ~~> a1 .. tai ~~> ai
+    ------------------------------------------ :: struct_mk
+    <</li = tai // i/>> ~~> <</li = ai // i/>>
+
+    ta ~~> a
+    ---------------- :: struct_proj
+    ta . l ~~> a . l
+
+    ta ~~> a
+    ta' ~~> a'
+    ------------------------------------- :: struct_update
+    <ta with l = ta'> ~~> <a with l = a'>
+
+    ta1 ~~> a1 .. taj ~~> aj
+    ------------------------------------------------------------------ :: rec_mk
+    mk T </@ ti // i/> {</lj = taj // j/>} ~~> mk T {</lj = aj // j/>}
+
+    ta ~~> a
+    --------------------------------------- :: rec_proj
+    ta . l @(T </@ ti // i/>) ~~> a . l @ T
+
+    ta ~~> a
+    ta' ~~> a'
+    ------------------------------------------------------------- :: rec_update
+    mk T </@ ti // i/> {ta with l = ta'} ~~> mk T {a with l = a'}
+
+    ta ~~> a
+    ---------------------------------------- :: variant
+    mk T : V </@ ti // i/> ta ~~> mk T : V a
+
+    ------------------- :: enum
+    mk T:En ~~> mk T:En
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ----------------------- :: equality
+    ta1 == ta2 ~~> a1 == a2
+
+    ta ~~> a
+    tpat1 ~~> pat1 .. tpati ~~> pati
+    --------------------------------------------------------- :: case
+    case ta of {</tpati // i/>} ~~> case a of {</pati // i/>}
+
+%% simple builtins
+
+    ta ~~> a
+    ---------------------- :: some
+    Some @ t ta ~~> Some a
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ------------------------------- :: cons
+    Cons @ t ta1 ta2 ~~> Cons a1 a2
+
+%% complex builtins
+
+    ta1 ~~> a1 .. tai ~~> ai
+    --------------------------------------------------------- :: textmap
+    [</textliti |-> tai // i/>] ~~> [</textliti |-> ai // i/>]
+
+    ta1 |-> ta'1 ~~> a1 |-> a'1 .. tai |-> ta'i ~~> ai |-> a'i
+    ----------------------------------------------------- :: genmap
+    [|</tai |-> ta'i // i/>|] ~~> [|</ai |-> a'i // i/>|]
+
+    ta ~~> a
+    ----------------------------- :: throw
+    throw T ta as t ~~> throw T a
+
+    ------------------------- :: typerep
+    typerep @T ~~> typerep @T
+
+    ta ~~> a
+    ---------------------------- :: to_any
+    to_any @T ta ~~> to_any @T a
+
+    ta ~~> a
+    -------------------------------- :: from_any
+    from_any @T ta ~~> from_any @T a
+
+    ta ~~> a
+    ------------------------------------------------ :: to_any_exception
+    to_any_exception @T ta ~~> to_any_exception @T a
+
+    ta ~~> a
+    ---------------------------------------------------- :: from_any_exception
+    from_any_exception @T ta ~~> from_any_exception @T a
+
+%% updates
+
+    ta ~~> a
+    ---------------------- :: pure
+    pure @ t ta ~~> pure a
+
+    ta ~~> a
+    te ~~> e
+    ------------------------------------------- :: bind
+    bind x : t <- ta in te ~~> bind x <- a in e
+
+    ta ~~> a
+    ---------------------------- :: create
+    create @T ta ~~> create @T a
+
+    ta ~~> a
+    ------------------------------------------------ :: create_interface
+    create_interface @Iface ta ~~> create_interface @Iface a
+
+    ta ~~> a
+    -------------------------------------------- :: fetch
+    fetch @T ta ~~> fetch @T a
+
+    ta ~~> a
+    ---------------------------------------------- :: fetch_interface
+    fetch_interface @Iface ta ~~> fetch_interface @Iface a
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ----------------------------------------------- :: exercise
+    exercise @T Ch ta1 ta2 ~~> exercise @T Ch a1 a2
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ta3 ~~> a3
+    -------------------------------------------------------------------------- :: exercise_interface
+    exercise_interface @Iface Ch ta1 ta2 ta3 ~~> exercise_interface @Iface Ch a1 a2 a3
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ------------------------------------------------------------- :: exercise_by_key
+    exercise_by_key @T Ch ta1 ta2 ~~> exercise_by_key @T Ch a1 a2
+
+    ta ~~> a
+    ---------------------------------------- :: fetch_by_key
+    fetch_by_key @T ta ~~> fetch_by_key @T a
+
+    ta ~~> a
+    -------------------------------------------------- :: lookup_n_by_key
+    lookup_n_by_key @T n ta ~~> lookup_n_by_key @T n a
+
+    te ~~> e
+    --------------------------------- :: embed_expr
+    embed_expr @t te ~~> embed_expr e
+
+    --------------------- :: get_time
+    get_time ~~> get_time
+
+    te1 ~~> e1
+    te2 ~~> e2
+    ------------------------------------------------- :: try_catch
+    try @ t te1 catch x . te2 ~~> try e1 catch x . e2
+
+%% interfaces
+
+    ta ~~> a
+    ---------------------------------------------- :: to_interface
+    to_interface @Iface @T ta ~~> to_interface @Iface @T a
+
+    ta ~~> a
+    -------------------------------------------------------------------- :: to_required_interface
+    to_required_interface @Iface1 @Iface2 ta ~~> to_required_interface @Iface1 @Iface2 a
+
+    ta ~~> a
+    -------------------------------------------------- :: from_interface
+    from_interface @Iface @T ta ~~> from_interface @Iface @T a
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ------------------------------------------------------------------------- :: unsafe_from_interface
+    unsafe_from_interface @Iface @T ta1 ta2 ~~> unsafe_from_interface @Iface @T a1 a2
+
+    ta ~~> a
+    ------------------------------------------------------------------------ :: from_required_interface
+    from_required_interface @Iface1 @Iface2 ta ~~> from_required_interface @Iface1 @Iface2 a
+
+    ta1 ~~> a1
+    ta2 ~~> a2
+    ----------------------------------------------------------------------------------------------- :: unsafe_from_required_interface
+    unsafe_from_required_interface @Iface1 @Iface2 ta1 ta2 ~~> unsafe_from_required_interface @Iface1 @Iface2 a1 a2
+
+    ta ~~> a
+    -------------------------------------------- :: view_interface
+    view_interface @Iface ta ~~> view_interface @Iface a
+
+    ta ~~> a
+    ------------------------------------------------ :: call_interface
+    call_interface @Iface l ta ~~> call_interface @Iface l a
+
+    ta ~~> a
+    ------------------------------------------------------ :: interface_signatory
+    interface_signatory @Iface ta ~~> interface_signatory @Iface a
+
+    ta ~~> a
+    ---------------------------------------------------- :: interface_observer
+    interface_observer @Iface ta ~~> interface_observer @Iface a
+
+    ta ~~> a
+    -------------------------------------------------- :: interface_typerep
+    interface_typerep @Iface ta ~~> interface_typerep @Iface a
+
+% expressions
+
+    tlexp ~~> lexp
+    te ~~> e
+    --------------------------------------------- :: let
+    let x : t = tlexp in te ~~> let x = lexp in e
+
+% Erase one genmap entry (key and value).  Folded as a single dotform premise by
+% ere_genmap, so its two correlated columns are not two separate dotforms.
+defn ta |-> ta' ~~> a |-> a' :: :: erase_genmap_entry :: 'eregm_'
+      {{ com genmap entry: key $[[ta]]$ erases to $[[a]]$ and value $[[ta']]$ to $[[a']]$ }} by
+
+    ta ~~> a
+    ta' ~~> a'
+    ------------------------- :: mk
+    ta |-> ta' ~~> a |-> a'
+
+defn tpat ~~> pat :: :: erase_pat :: 'erp_' {{ com typed alternative $[[tpat]]$ erases to $[[pat]]$ }} by
+
+    te ~~> e
+    ------------------------ :: unit
+    unit => te ~~> unit => e
+
+    te ~~> e
+    ------------------------ :: true
+    true => te ~~> true => e
+
+    te ~~> e
+    -------------------------- :: false
+    false => te ~~> false => e
+
+    te ~~> e
+    ------------------------------ :: record
+    T : V x => te ~~> T : V x => e
+
+    te ~~> e
+    ------------------------ :: none
+    None => te ~~> None => e
+
+    te ~~> e
+    ---------------------------- :: some
+    Some x => te ~~> Some x => e
+
+    te ~~> e
+    ---------------------- :: nil
+    Nil => te ~~> Nil => e
+
+    te ~~> e
+    -------------------------------- :: cons
+    Cons x y => te ~~> Cons x y => e
+
+defn tiImpl1 ~~> iImpl1 :: :: erase_iImpl :: '' by
+
+    te ~~> e
+    te1 ~~> e1 .. tei ~~> ei
+    -------------------------------------------------------------------------------------------------------------------------------------------------- :: erII_
+    interface (x : T) {view |-> te; methods </li : tei // i/>; choices </(Chj : chDefj) // j/>} ~~> interface x {view |-> e; methods </li : ei // i/>}
+
+defn tDelta ~~> Delta :: :: erase_Delta :: 'erd_' {{ com typed $[[tDelta]]$ erases to $[[Delta]]$ }} by
+
+    --------------- :: empty
+    empty ~~> empty
+
+    te ~~> e
+    tD ~~> D
+    ------------------------------------- :: Val
+    tD, (W, val te : t) ~~> D, (W, val e)
+
+    tD ~~> D
+    --------------------- :: Record
+    tD, (T, recDef) ~~> D
+
+    tD ~~> D
+    --------------------- :: Variant
+    tD, (T, varDef) ~~> D
+
+    tD ~~> D
+    -------------------- :: Enum
+    tD, (T, enDef) ~~> D
+
+    tD ~~> D
+    ------------------------ :: Exception
+    tD, (T, exception) ~~> D
+
+    tD ~~> D
+    --------------------- :: Interface
+    tD, (Iface, intDef) ~~> D
+
+    tD ~~> D
+    te1 ~~> e1
+    te2 ~~> e2
+    tiImpl1 ~~> iImpl1 .. tiImplj ~~> iImplj
+    ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- :: Template
+    tD, (T, template {signatories te1; observers te2; choices </(Chi : chDefi) // i/>; key = tKeyDef; implements </(Ifacej : tiImplj) // j/>}) ~~> (D, (T, template {signatories e1; observers e2; implements </(Ifacej : iImplj) // j/>}))
+
+defn tC ~~> C :: :: erase_C :: 'erc_' {{ com typed closure environment $[[tC]]$ erases to $[[C]]$ }} by
+
+    --------------- :: empty
+    empty ~~> empty
+
+    tC ~~> C
+    ta ~~> a
+    ---------------------------- :: cons
+    tC, x : t = ta ~~> C , x = a
+
+    tC ~~> C
+    ---------------------------- :: kind
+    tC, al : k ~~> C
+

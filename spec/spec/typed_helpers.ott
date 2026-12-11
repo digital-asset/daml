@@ -1,0 +1,438 @@
+% ========================================================================
+% TYPED HELPERS -- list-lookup and tDelta-lookup judgements used by the
+% type system.  Extracted from typing.ott so the typed layer's boilerplate
+% lives on its own; read after typed_lib.ott and before typing.ott (the
+% Kinding/Typing rules that consume these lookups).
+% ========================================================================
+
+defns tHelpers :: '' ::=
+
+defn [ </ Eni // , // i /> ] contains En :: :: En_list_lookup :: 'En_list_lookup_'
+      by
+
+    ------------------------------ :: here
+    [En, </Eni // i/>] contains En
+
+    En <> En'
+    [</ Eni // i />] contains En
+    ---------------------------------- :: there
+    [En', </ Eni // i />] contains En
+
+defn [ </ Ifacei // , // i /> ] contains Iface :: :: I_list_lookup :: 'I_list_lookup_'
+      {{ com no ineqaulity on there, hence set membership }}
+      by
+
+    --------------------------- :: here
+    [Iface, </Ifacei // i/>] contains Iface
+
+    [</ Ifacei // i />] contains Iface
+    ------------------------------- :: there
+    [Iface', </ Ifacei // i />] contains Iface
+
+defn Gamma [ x ] = t :: :: bind :: 'bind_'
+      {{ com variable $[[x]]$ is bound to type $[[t]]$ in $[[Gamma]]$ }}
+      by
+
+    ----------------- :: here
+    (Gamma, x:t)[x] = t
+
+    x <> y
+    Gamma[x] = t
+    -------------------- :: there
+    (Gamma, y:t')[x] = t
+
+    Gamma[x] = t
+    ---------------------- :: cong_k
+    (Gamma, al : k)[x] = t
+
+defn Gamma [ al ] = k :: :: kbind :: 'kbind_'
+      {{ com type variable $[[al]]$ is bound at kind $[[k]]$ in $[[Gamma]]$ }}
+      by
+
+    -------------------- :: here
+    (G, al : k)[al] = k
+
+    al <> al'
+    G[al] = k
+    --------------------- :: there
+    (G, al' : k')[al] = k
+
+    G[al] = k
+    ------------------ :: cong_t
+    (G, x : t)[al] = k
+
+defn [ </ Vi : ti // , // i /> ] [ V ] = t :: :: V_t_list_lookup :: 'V_t_list_lookup_'
+      by
+
+    ---------------------------------- :: here
+    [V : t, </ Vi : ti // i />][V] = t
+
+    V <> V'
+    [</ Vi : ti // i />][V] = t
+    ------------------------------------ :: there
+    [V' : t', </ Vi : ti // i />][V] = t
+
+defn [ </ li : ti // , // i /> ] [ l ] = t :: :: l_t_list_lookup :: 'l_t_list_lookup_'
+      by
+
+    ---------------------------------- :: here
+    [l : t, </ li : ti // i />][l] = t
+
+    l <> l'
+    [</ li : ti // i />][l] = t
+    ------------------------------------ :: there
+    [l' : t', </ li : ti // i />][l] = t
+
+defn [ </ ( Ifacei : tiImpli ) // , // i /> ] [ Iface ] = tiImpli :: :: ItImpl_list_lookup :: 'ItImpl_list_lookup_'
+      by
+
+    ---------------------------------------------------- :: here
+    [(Iface : tiImpl), </(Ifacei : tiImpli) // i />][Iface] = tiImpl
+
+    Iface <> Iface'
+    [</(Ifacei : tiImpli) // i />][Iface] = tiImpl
+    ------------------------------------------------------ :: there
+    [(Iface' : tiImpl'), </(Ifacei : tiImpli) // i />][Iface] = tiImpl
+
+defn [ </ ( Chi : chDefi ) // , // i /> ] [ Ch ] = chDefi :: :: ChDef_list_lookup :: 'ChDef_list_lookup_'
+      by
+
+    ---------------------------------------------------- :: here
+    [(Ch : chDef), </(Chi : chDefi) // i />][Ch] = chDef
+
+    Ch <> Ch'
+    [</(Chi : chDefi) // i />][Ch] = chDef
+    ------------------------------------------------------ :: there
+    [(Ch' : chDef'), </(Chi : chDefi) // i />][Ch] = chDef
+
+defn tD [ W ] = tvalDef :: :: tD_tvalDef :: 'tD_tvalDef_'
+      by    
+
+    ------------------------------- :: here
+    (tD, (W, tvalDef))[W] = tvalDef
+    
+    W1 <> W2
+    tD[W2] = tvalDef
+    --------------------------------- :: there
+    (tD, (W1, tvalDef'))[W2] = tvalDef
+
+    tD[W] = tvalDef
+    ------------------------------- :: cong_Record
+    (tD, (T, recDef))[W] = tvalDef
+
+    tD[W] = tvalDef
+    ------------------------------ :: cong_Variant
+    (tD, (T, varDef))[W] = tvalDef
+
+    tD[W] = tvalDef
+    ----------------------------- :: cong_Enum
+    (tD, (T, enDef))[W] = tvalDef
+
+    tD[W] = tvalDef
+    --------------------------------- :: cong_Exception
+    (tD, (T, exception))[W] = tvalDef
+
+    tD[W] = tvalDef
+    ------------------------------ :: cong_Interface
+    (tD, (Iface, intDef))[W] = tvalDef
+
+    tD[W] = tvalDef
+    ------------------------------- :: cong_Template
+    (tD, (T, ttplDef))[W] = tvalDef
+
+
+defn tD [ T ] = recDef :: :: tD_recDef :: 'tD_recDef_'
+      by
+
+    ----------------------------- :: here
+    (tD, (T, recDef))[T] = recDef
+
+    T1 <> T2
+    tD[T2] = recDef
+    ------------------------------- :: there
+    (tD, (T1, recDef'))[T2] = recDef
+    
+    tD[T] = recDef
+    ------------------------------ :: cong_Val
+    (tD, (W, tvalDef))[T] = recDef
+
+    tD[T] = recDef
+    ----------------------------- :: cong_Variant
+    (tD, (T', varDef))[T] = recDef
+
+    tD[T] = recDef
+    ---------------------------- :: cong_Enum
+    (tD, (T', enDef))[T] = recDef
+
+    tD[T] = recDef
+    -------------------------------- :: cong_Exception
+    (tD, (T', exception))[T] = recDef
+
+    tD[T] = recDef
+    ----------------------------- :: cong_Interface
+    (tD, (Iface, intDef))[T] = recDef
+
+    tD[T] = recDef
+    ------------------------------ :: cong_Template
+    (tD, (T', ttplDef))[T] = recDef
+
+
+defn tD [ T ] = varDef :: :: tD_varDef :: 'tD_varDef_'
+      by
+
+    ----------------------------- :: here
+    (tD, (T, varDef))[T] = varDef
+
+    T1 <> T2
+    tD[T2] = varDef
+    ------------------------------- :: there
+    (tD, (T1, varDef'))[T2] = varDef
+    
+    tD[T] = varDef
+    ----------------------------- :: cong_Val
+    (tD, (W, tvalDef))[T] = varDef
+
+    tD[T] = varDef
+    ----------------------------- :: cong_Record
+    (tD, (T', recDef))[T] = varDef
+
+    tD[T] = varDef
+    ---------------------------- :: cong_Enum
+    (tD, (T', enDef))[T] = varDef
+
+    tD[T] = varDef
+    -------------------------------- :: cong_Exception
+    (tD, (T', exception))[T] = varDef
+
+    tD[T] = varDef
+    ----------------------------- :: cong_Interface
+    (tD, (Iface, intDef))[T] = varDef
+
+    tD[T] = varDef
+    ------------------------------ :: cong_Template
+    (tD, (T', ttplDef))[T] = varDef
+
+defn tD [ T ] = enDef :: :: tD_enDef :: 'tD_enDef_'
+      by
+
+    --------------------------- :: here
+    (tD, (T, enDef))[T] = enDef
+
+    T1 <> T2
+    tD[T2] = enDef
+    ----------------------------- :: there
+    (tD, (T1, enDef'))[T2] = enDef
+    
+    tD[T] = enDef
+    ----------------------------- :: cong_Val
+    (tD, (W, tvalDef))[T] = enDef
+
+    tD[T] = enDef
+    ---------------------------- :: cong_Record
+    (tD, (T', recDef))[T] = enDef
+
+    tD[T] = enDef
+    ---------------------------- :: cong_Variant
+    (tD, (T', varDef))[T] = enDef
+
+    tD[T] = enDef
+    ------------------------------- :: cong_Exception
+    (tD, (T', exception))[T] = enDef
+
+    tD[T] = enDef
+    ---------------------------- :: cong_Interface
+    (tD, (Iface, intDef))[T] = enDef
+
+    tD[T] = enDef
+    ----------------------------- :: cong_Template
+    (tD, (T', ttplDef))[T] = enDef
+
+defn tD [ T ] exception :: :: tD_exception_lookup :: 'tD_exception_lookup_'
+      by
+
+    --------------------------------- :: here
+    (tD, (T, exception))[T] exception
+
+    T1 <> T2
+    tD[T2] exception
+    ----------------------------------- :: there
+    (tD, (T1, exception))[T2] exception
+    
+    tD[T] exception
+    ------------------------------- :: cong_Val
+    (tD, (W, tvalDef))[T] exception
+
+    tD[T] exception
+    ------------------------------ :: cong_Record
+    (tD, (T', recDef))[T] exception
+
+    tD[T] exception
+    ------------------------------ :: cong_Variant
+    (tD, (T', varDef))[T] exception
+
+    tD[T] exception
+    ----------------------------- :: cong_Enum
+    (tD, (T', enDef))[T] exception
+
+    tD[T] exception
+    ------------------------------ :: cong_Interface
+    (tD, (Iface, intDef))[T] exception
+
+    tD[T] exception
+    ------------------------------- :: cong_Template
+    (tD, (T', ttplDef))[T] exception
+
+defn tD [ Iface ] = intDef :: :: tD_intDef :: 'tD_intDef_'
+      by
+
+    ----------------------------- :: here
+    (tD, (Iface, intDef))[Iface] = intDef
+
+    Iface1 <> Iface2
+    tD[Iface2] = intDef
+    ------------------------------- :: there
+    (tD, (Iface1, intDef'))[Iface2] = intDef
+    
+    tD[Iface] = intDef
+    ------------------------------ :: cong_Val
+    (tD, (W, tvalDef))[Iface] = intDef
+
+    tD[Iface] = intDef
+    ----------------------------- :: cong_Record
+    (tD, (T, recDef))[Iface] = intDef
+
+    tD[Iface] = intDef
+    ----------------------------- :: cong_Variant
+    (tD, (T, varDef))[Iface] = intDef
+
+    tD[Iface] = intDef
+    ---------------------------- :: cong_Enum
+    (tD, (T, enDef))[Iface] = intDef
+
+    tD[Iface] = intDef
+    -------------------------------- :: cong_Exception
+    (tD, (T, exception))[Iface] = intDef
+
+    tD[Iface] = intDef
+    ------------------------------ :: cong_Template
+    (tD, (T, ttplDef))[Iface] = intDef
+
+defn tD [ T ] = ttplDef :: :: tD_ttplDef :: 'tD_ttplDef_'
+      by
+
+    ------------------------------- :: here
+    (tD, (T, ttplDef))[T] = ttplDef
+
+    T1 <> T2
+    tD[T2] = ttplDef
+    --------------------------------- :: there
+    (tD, (T1, ttplDef'))[T2] = ttplDef
+    
+    tD[T] = ttplDef
+    ------------------------------- :: cong_Val
+    (tD, (W, tvalDef))[T] = ttplDef
+
+    tD[T] = ttplDef
+    ------------------------------ :: cong_Record
+    (tD, (T', recDef))[T] = ttplDef
+
+    tD[T] = ttplDef
+    ------------------------------ :: cong_Variant
+    (tD, (T', varDef))[T] = ttplDef
+
+    tD[T] = ttplDef
+    ----------------------------- :: cong_Enum
+    (tD, (T', enDef))[T] = ttplDef
+
+    tD[T] = ttplDef
+    --------------------------------- :: cong_Exception
+    (tD, (T', exception))[T] = ttplDef
+
+    tD[T] = ttplDef
+    ------------------------------ :: cong_Interface
+    (tD, (Iface, intDef))[T] = ttplDef
+
+defn tD [ T : V ] = variant </ ( ali : ki ) // i /> t :: :: tD_varDef_one :: 'mk_'
+      by
+    
+    tD[T] = variant </(ali : ki) // i /> [</ Vj : tj // j/>]
+    [</ Vj : tj // j/>][V] = t
+    -------------------------------------------------------- :: tD_varDef_one
+    tD[T:V] = variant </ ( ali : ki ) // i /> t
+
+defn tD [ T : En ] enum :: :: tD_enDef_one :: 'mk_'
+      by
+    
+    tD[T] = enum </Eni // i/>
+    [</Eni // i/>] contains En
+    -------------------------- :: tD_enDef_one
+    tD[T:En] enum
+
+defn tD [ Iface ] interface :: :: tD_intDef_simpl :: 'mk_'
+      by
+    
+    tD[Iface] = intDef
+    --------------- :: tD_intDef_simpl
+    tD[Iface] interface
+
+defn tD [ Iface2 ] requires Iface1 :: :: tD_intDef_reqsd :: 'mk_'
+      by
+    
+    tD[Iface2] = interface {requires </Ifacei // i />; viewtype t; methods </lj : tj // j/>; choices </(Chp : chDefp) // p/>}
+    [</Ifacei // i />] contains Iface1
+    ----------------------------------------------------------------------------------------------------------------- :: tD_intDef_reqsd
+    tD[Iface2] requires Iface1
+
+defn tD [ Iface ] viewtype t :: :: tD_intDef_viewtype :: 'mk_'
+      by
+    
+    tD[Iface] = interface {requires </Ifacei // i />; viewtype t; methods </lj : tj // j/>; choices </(Chp : chDefp) // p/>}
+    ---------------------------------------------------------------------------------------------------------------- :: tD_intDef_viewtype
+    tD[Iface] viewtype t
+
+defn tD [ Iface ] has l : t :: :: tD_intDef_hasmethod :: 'mk_'
+      by
+    
+    tD[Iface] = interface {requires </Ifacei // i />; viewtype t; methods </lj : tj // j/>; choices </(Chp : chDefp) // p/>}
+    [</lj : tj // j/>][l] = t
+    ---------------------------------------------------------------------------------------------------------------- :: tD_intDef_hasmethod
+    tD[Iface] has l : t
+
+defn tD [ Iface . Ch ] = chDef :: :: tD_intDef_chDef :: 'mk_'
+      by
+    
+    tD[Iface] = interface {requires </Ifacei // i />; viewtype t; methods </lj : tj // j/>; choices </(Chp : chDefp) // p/>}
+    [</(Chp : chDefp) // p/>][Ch] = chDef
+    ---------------------------------------------------------------------------------------------------------------------------------- :: tD_intDef_chDef
+    tD[Iface.Ch] = chDef
+
+defn tD [ T ] template :: :: tD_ttplDef_decl :: 'mk_'
+      by
+    
+    tD[T] = template {signatories te1; observers te2; choices </(Chi : chDefi) // i/>; key = tKeyDef; implements </(Ifacej : tiImplj) // j/>}
+    ------------------------------------------------------------------------------------------------------------------------------------ :: tD_ttplDef_decl
+    tD[T] template
+
+defn tD [ T ] implements Iface :: :: tD_ttplDef_impls :: 'mk_'
+      by
+    
+    tD[T] = template {signatories te1; observers te2; choices </(Chi : chDefi) // i/>; key = tKeyDef; implements </(Ifacej : tiImplj) // j/>}
+    [</(Ifacej : tiImplj) // j />][Iface] = tiImpl
+    ------------------------------------------------------------------------------------------------------------------------------------ :: tD_ttplDef_simpl
+    tD[T] implements Iface
+
+defn tD [ T ] keytype t :: :: tD_ttplDef_keytype :: 'mk_'
+      by
+    
+    tD[T] = template {signatories te1; observers te2; choices </(Chi : chDefi) // i/>; key = key t te1 maintainers te2; implements </(Ifacej : tiImplj) // j/>}
+    [</(Ifacej : tiImplj) // j />][Iface] = tiImpl
+    ------------------------------------------------------------------------------------------------------------------------------------------------------ :: tD_ttplDef_keytype
+    tD[T] keytype t
+
+defn tD [ T . Ch ] = chDef :: :: tD_ttplDef_chDef :: 'mk_'
+      by
+    
+    tD[T] = template {signatories te1; observers te2; choices </(Chi : chDefi) // i/>; key = tKeyDef; implements </(Ifacej : tiImplj) // j/>}
+    [</(Chi : chDefi) // i/>][Ch] = chDef
+    ------------------------------------------------------------------------------------------------------------------------------------ :: tD_ttplDef_chDef
+    tD[T.Ch] = chDef

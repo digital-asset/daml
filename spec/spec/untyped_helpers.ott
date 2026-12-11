@@ -1,0 +1,44 @@
+% ========================================================================
+% UNTYPED HELPERS -- the list and environment lookups used by the machine.
+% Extracted from machine.ott so the untyped layer's boilerplate lives on its
+% own; read before machine.ott.
+% ========================================================================
+
+defns Helpers :: '' ::=
+
+defn [ </ li = uvi // , // i /> ] [ l ] = uv :: :: l_uv_list_lookup :: 'l_uv_list_lookup_'
+      by
+
+    ------------------------------------- :: here
+    [l = uv, </ li = uvi // i />][l] = uv
+
+    l <> l'
+    [</ li = uvi // i />][l] = uv
+    --------------------------------------- :: there
+    [l' = uv', </ li = uvi // i />][l] = uv
+
+% The alternative a variant case selects: the binder and body of the arm for
+% constructor T:V.  A LOOKUP rather than a prefix/suffix split of the arm list,
+% so the rule has one row and the fork derives one list name.
+defn [ </ pati // , // i /> ] [ T : V ] = x => e :: :: pat_list_lookup :: 'pat_list_lookup_'
+      {{ com the arm for constructor $[[T]]$:$[[V]]$ among the alternatives binds $[[x]]$ in $[[e]]$ }}
+      by
+
+    --------------------------------------------- :: here
+    [T:V x => e, </ pati // i />][T:V] = x => e
+
+    V <> V'
+    [</ pati // i />][T:V] = x => e
+    ------------------------------------------------- :: there
+    [T:V' x' => e', </ pati // i />][T:V] = x => e
+
+defn E [ x ] = uv :: :: ELookup :: 'ELookup_'
+      by
+
+    ------------------- :: here
+    (E, x = uv)[x] = uv
+
+    x1 <> x2
+    E[x2] = uv
+    --------------------- :: there
+    (E, x1 = uw)[x2] = uv
