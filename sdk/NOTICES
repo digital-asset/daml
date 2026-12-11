@@ -271,7 +271,7 @@ http-conduit 2.3.8: http://www.yesodweb.com/book/http-conduit : BSD 3-clause "Ne
 http-types 0.12.3: https://github.com/aristidb/http-types : BSD 3-clause "New" or "Revised" License
 huandu/xstrings v1.0.0: http://github.com/huandu/xstrings/ : MIT License
 iancoleman/strcase v0.2.0: https://github.com/iancoleman/strcase : MIT License
-indexed-profunctors 0.1.1: https://hackage.haskell.org/package/indexed-profunctors : BSD 3-clause "New" or "Revised" License
+indexed-profunctors 0.1.1 : BSD 3-clause "New" or "Revised" License
 indexed-traversable 0.1.2 : BSD 2-clause "Simplified" License
 indexed-traversable-instances 0.1.1.1 : BSD 2-clause "Simplified" License
 insert-ordered-containers 0.2.5.1: https://github.com/phadej/insert-ordered-containers#readme : BSD 3-clause "New" or "Revised" License
