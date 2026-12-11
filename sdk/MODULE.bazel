@@ -813,7 +813,6 @@ canton_ext.maven(
         "com.daml:rs-grpc-pekko_2.13",
         "com.daml:scala-utils_2.13",
         "com.daml:testing-utils_2.13",
-        "com.daml:timer-utils_2.13",
         "com.daml:util-observability_2.13",
     ],
 )
