@@ -32,7 +32,6 @@ import Safe (maximumByMay, minimumByMay)
 import Data.Function (on)
 import GHC.Generics (Generic)
 import Control.DeepSeq (NFData)
-import qualified DA.Daml.LF.TypeChecker.WarnUpgradedDependencies as WarnUpgradedDependencies
 
 -- Allows us to split the world into upgraded and non-upgraded
 type TcUpgradeM = TcMF UpgradingEnv
@@ -161,8 +160,6 @@ checkPackageSingle mbContext pkg externalPkgs = do
     withMbContext $ do
       checkNewInterfacesAreUnused pkg
       checkInterfacesAndExceptionsHaveNoTemplates
-      forM_ (NM.toList (getModules pkg)) $ \mod ->
-        WarnUpgradedDependencies.checkModule mod
 
 checkModule
   :: LF.World -> LF.Module
@@ -177,7 +174,6 @@ checkModule world0 module_ deps version upgradeInfo warningFlags mbUpgradedPkg =
       withReaderT (\preEnv -> mkGamma preEnv world) $ do
         checkNewInterfacesAreUnused module_
         checkInterfacesAndExceptionsHaveNoTemplates
-        WarnUpgradedDependencies.checkModule module_
       case mbUpgradedPkg of
         Nothing -> pure ()
         Just (upgradedPkgWithId, upgradingDeps) -> do

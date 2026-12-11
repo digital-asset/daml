@@ -24,8 +24,6 @@ da_haskell_repl(
         ":damlc-lint",
         ":damlc-test",
         ":data-dependencies",
-        ":incremental",
-        ":incremental-package-db",
         ":integration-v21",
         ":integration-v2dev",
         ":multi-package",
@@ -415,35 +413,6 @@ da_haskell_test(
     src_strip_prefix = "src",
     deps = [
         "//compiler/daml-lf-ast",
-        "//component-version/hs:component-version-lib",
-        "//libs-haskell/bazel-runfiles",
-        "//libs-haskell/test-utils",
-    ],
-)
-
-# Tests for incremental package-db
-da_haskell_test(
-    name = "incremental-package-db",
-    timeout = "moderate" if is_windows else "short",
-    srcs = ["src/DA/Test/IncrementalPackageDb.hs"],
-    data = [
-        "//compiler/damlc",
-    ],
-    hackage_deps = [
-        "base",
-        "containers",
-        "directory",
-        "extra",
-        "filepath",
-        "process",
-        "tasty",
-        "tasty-hunit",
-        "ghcide",
-    ],
-    main_function = "DA.Test.IncrementalPackageDb.main",
-    src_strip_prefix = "src",
-    deps = [
-        "//compiler/damlc/daml-opts:daml-opts-types",
         "//component-version/hs:component-version-lib",
         "//libs-haskell/bazel-runfiles",
         "//libs-haskell/test-utils",
