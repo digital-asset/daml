@@ -30,3 +30,33 @@ by whom, what awaits review (AGENTS.md).
 - The chosen Lean is 4.35.0, the version the PoC was written for, so nothing had to change. The
   PoC is now a library of the Lake package, so the gate builds it.
 - Learned: no measure yet of how fast `vcgen` moves; that comes with the first toolchain bump.
+
+## 2026-12-13 — 0.3 Tools (partly), 0.7 Gate (partly)
+
+- `dpm` is now on the path (`/etc/sandbox-persistent.sh`: `export PATH="$HOME/.dpm/bin:$PATH"`).
+  It has SDK 3.5.8 cached (damlc and daml-script 3.5.2, canton-open-source 3.5.15); no download.
+- `daml/smoke/`: an empty Daml package with one no-op script. `dpm build` passes; `dpm test`
+  stops with `Failed to run java`. **No JDK is installed; installing one needs permission**
+  (proposed: `sudo apt-get install -y default-jdk-headless`, OpenJDK 21 from Debian trixie).
+- `check.sh`: the Lean build without warnings other than "declaration uses `sorry`"; the `sorry`
+  check; `dpm build` and `dpm test` for each package under `daml/`. The `sorry` check is
+  `gate/Sorries.lean`, a Lean program that lists every declaration of the package whose type or
+  value uses `sorryAx` (auxiliary declarations under their owner's name); the gate fails on any
+  definition in the list, on a theorem not in `PROOF_DEBT.md`, and on an entry of
+  `PROOF_DEBT.md` that no longer uses `sorry`. Tried all three by hand; each fails as intended.
+  Note: imported theorem bodies are only visible with `value? (allowOpaque := true)`.
+- Gate status: passes with `--no-daml`; fails without it, saying `java not found`. Step 0.3's and
+  0.7's "done when" wait on the JDK.
+- Setup, to repeat it: elan with Lean 4.35.0 (preinstalled); `dpm` as above; `lake build` in this
+  directory; `./check.sh`.
+
+## 2026-12-13 — Waiting
+
+- Asked the maintainer for permission to install a JDK (unblocks 0.3, 0.6, 0.7), and separately
+  for the downloads of `daml`'s Nix dev-env (0.5, spike; possibly tens of GB, 35 GB free).
+- Found for 0.6, not yet tried: `dpm test --transactions-output FILE` (and `--table-output`)
+  writes the transactions of a script run. It runs the Daml Script service of damlc 3.5.2, so its
+  engine is that of SDK 3.5.x, not the Canton commit that the branch pins (`fcef04fb`); to be
+  confirmed once Java runs.
+- Next: with the JDK, finish 0.3 and 0.7, then 0.6 on `SimpleAsset`'s scripts; 0.5 when
+  permitted. Then the end-of-phase review.

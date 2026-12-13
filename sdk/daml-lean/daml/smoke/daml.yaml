@@ -1,0 +1,8 @@
+sdk-version: 3.5.8
+name: daml-lean-smoke
+version: 0.0.1
+source: daml
+dependencies:
+  - daml-prim
+  - daml-stdlib
+  - daml-script
