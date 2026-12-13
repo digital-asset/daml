@@ -56,9 +56,9 @@ One executable semantics `S` sits in the middle, and everything is tied to it:
 - **`S`** is the CEK machine of the LF spec, extended by the ledger loop that answers its asks
   (builtins, authorization, consumption, rollback, transaction building) and by gas charged per
   machine step.
-- **(a) Package proofs to `S`.** For each package, prove that the generated shallow Lean
-  agrees with `S` running the erased LF. This also takes the generator, and the hand-written
-  builtins, out of the trusted base.
+- **(a) Package proofs to `S`.** For each package, check that the generated shallow Lean
+  agrees with `S` on the exact bytes of the DAR; see the next section. This takes the
+  generator out of the trusted base.
 - **(b) `S` to `LedgerModel`.** Prove once, for all contract code, that every ledger `S` can
   reach is valid. The plan already contains this theorem for its own model; with `S` it
   covers the engine's semantics.
@@ -74,7 +74,35 @@ One executable semantics `S` sits in the middle, and everything is tied to it:
   mode next to Speedy until it takes over. Later it runs natively in a Rust Canton. The same
   Wasm module could let wallets re-interpret a prepared transaction before signing.
 
-Order: the ledger loop first. It is small, the most safety-critical part, and closest to
+## Proofs about the bytes that ship
+
+Link (a) can make the theorems hold for the bytes Canton loads, while the proofs stay on the
+generated shallow Lean, with its types and `vcgen`. The generator stays, but its output is
+checked rather than trusted. Three links:
+
+1. **Bytes to AST.** A decoder written in Lean is part of `S`, and the Rust engine's decoder
+   refines it like the rest of the engine. The generator also emits the package's AST as a Lean
+   term `pkg`. Check `decode bytes = pkg` once per DAR, and with `sha256 bytes = pkgId` the
+   result is tied to the package id that participants vet.
+2. **AST to shallow Lean.** Write `denote : Expr → Env → M Value`, a definitional interpreter
+   in the failure monad of the shallow embedding, and prove once that it agrees with the CEK
+   machine. Then, for each function, prove `denote pkg f = generated f` automatically by
+   unfolding: translation validation of the generator.
+3. **Shallow Lean to properties.** The proofs, unchanged.
+
+Proving properties directly against `denote pkg`, with no shallow code, was considered and set
+aside. The AST has to be emitted as a Lean term anyway, because the kernel cannot decode a large
+DAR. Specs over untyped `Value` trees read worse, and typed views of them would need a generator
+again. Unfolding the interpreter in every proof is slower and more fragile than unfolding it once
+per function in a mechanical check.
+
+Links 1 and 2 are needed only for released DARs. In development the generator can stay trusted,
+backed by differential testing. If they turn out too slow, that is the fallback, and nothing in
+the proofs changes.
+
+## Order
+
+The ledger loop first. It is small, the most safety-critical part, and closest to
 `LedgerModel` (`Validation/Inductive` already walks a ledger operationally). It also tests
 Aeneas on our kind of code cheaply. The machine follows once the spec covers updates and gas.
 
@@ -109,8 +137,11 @@ Aeneas on our kind of code cheaply. The machine follows once the spec covers upd
   progress, there is no `unsafe`, nested loops are partly supported, and `Rc`, hash maps and big
   integers need opaque models with specs. The effort to maintain the proofs as the Rust changes
   is not measured; agents are assumed to carry most of it.
-- **The per-package link from shallow to deep (a)** at Amulet's size: whether it can be
-  generated and proved automatically.
+- **The cost of links 1 and 2** at Amulet's size. Checking `decode bytes = pkg` may need
+  `native_decide`, which adds Lean's compiler to the trusted base. Unfolding `denote` per
+  function may be slow, especially through definition lookups and type-class dictionaries.
+  `denote` needs general recursion (`partial_fixpoint`), and the machine's safety needs the
+  package to be well typed, so a type checker in Lean, or trust in Canton's validation.
 - **Performance and the boundary.** The speed of a Rust engine compiled to Wasm and run under
   Chicory, compared with Speedy, is unknown. So is the cost of converting values at every
   answered ask. The `Question` protocol is `private[lf]` today, not a stable interface between
