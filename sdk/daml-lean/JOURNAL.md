@@ -101,3 +101,13 @@ by whom, what awaits review (AGENTS.md).
   More hosts may show up once module resolution passes.
 - Next: with the approvals, rerun the build (log in the job's tmp; command above), then
   record where it stops or that the built damlc compiles `daml/smoke`.
+
+## 2026-12-13 — 0.5 Build damlc: second attempt
+
+- The maintainer allowed the hosts listed above. `bazel build //compiler/damlc:damlc --keep_going`
+  now resolves modules and loads 1,037 packages (5.5 min), then fails in the loading phase on
+  three fetches: `lsp-types` and `zip` from `http://hackage.haskell.org` (plain HTTP, port 80:
+  needs approval; HTTPS to the same host is allowed), and GHC's LLVM backend from
+  `conda.anaconda.org`. Also refused, not yet fatal: `cdn.azul.com` (Bazel's remote JDKs),
+  `go.dev`, `golang.google.cn`.
+- Next: with these approved, rerun. Asked the maintainer.
