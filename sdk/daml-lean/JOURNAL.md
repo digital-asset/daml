@@ -111,3 +111,41 @@ by whom, what awaits review (AGENTS.md).
   `conda.anaconda.org`. Also refused, not yet fatal: `cdn.azul.com` (Bazel's remote JDKs),
   `go.dev`, `golang.google.cn`.
 - Next: with these approved, rerun. Asked the maintainer.
+
+## 2026-12-13 — 0.5 Build damlc: running
+
+- With the five hosts approved, the build passes loading and analysis and runs (14,484 actions).
+  The GHC bindist and many outputs come from the remote cache; the Haskell libraries of the
+  Stackage snapshot are compiled locally (`HaskellCabalLibrary … linux-sandbox`), one to two
+  minutes each, presumably because the cache has few aarch64 results. Hours rather than minutes.
+  Disk: 34 GB free before, 22 GB at about 92%. No errors so far. Left running on the side.
+
+## 2026-12-13 — End of phase 0: for review (blocking)
+
+The branch as set up: `sdk/daml-lean/` on `doris/lf-embedding`, from upstream `main` at
+`ca7cdc0cc3`. `./check.sh` passes: Lean build without warnings, the `sorry` check, `daml/smoke`
+built and tested.
+
+Outcome of the spikes:
+- **0.6 engine oracle: yes, with limits.** `dpm test --transactions-output` gives the transaction
+  trees of every script (`spikes/engine-oracle/`). Missing: failed submissions, requesters, stable
+  party ids, machine-readable values. It runs SDK 3.5.x's engine, not the pinned Canton.
+- **0.5 damlc from source: possible, slow.** No Nix any more: Bazel through `bazelisk`. It needs
+  about 25 network approvals (now granted) and, on this aarch64 sandbox, compiles most Haskell
+  dependencies locally. Outcome of the build pending.
+
+Proposed changes to the documents:
+1. Step 0.3: drop "Lean 4.36 or later (the ledger model needs it)"; the ledger model builds on
+   4.35.0. Bump Lean only when a proof needs it.
+2. Step 0.5 and the open risk "Building in the sandbox": `daml` builds with Bazel and bzlmod,
+   not Nix; list the hosts to approve, and expect hours on aarch64. Upstream's `sdk/README.md`
+   still describes Nix and `dade assist`.
+3. Plan table "Where the work lives": the Canton pin is in `sdk/bazel/versions/canton.version.bzl`
+   (done on the branch's copy).
+4. Step 1.4: plan for the oracle's limits. Failures are compared as "the script's `tryCommands`
+   fails", not node by node; requesters come from the script, not the output; a small parser
+   with party-id normalisation is part of the step. To compare against the pinned engine, run the
+   scripts with this branch's damlc once it builds.
+5. Not blocking: the layout (`DamlLean/`, `LedgerModel/`, `docs/lf-embedding/`, `spikes/`, `gate/`).
+
+Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm` installs).
