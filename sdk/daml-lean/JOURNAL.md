@@ -351,3 +351,52 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
 - `ASSUMPTIONS.md`: A11 (discipline).
 - Awaiting review: `codeModel`, `Disciplined`.
 - Next: step 1.7.
+
+## 2026-12-13 — 1.7 Generator, first version
+
+- Done. `compiler/daml-lf-lean` (Haskell library, `DA.Daml.LF.Lean`) translates the main
+  package of a DAR. `damlc lean DAR -o FILE` is its hook into damlc (one command, about 15
+  lines in `DA.Cli.Damlc`). `daml-lf-lean-bin` is a standalone binary of the same function.
+  It builds in a few minutes, against ~an hour for damlc, so the scripts use it.
+- `DamlLean/Target/SimpleAsset.lean` is now generated. The proofs of 1.5 and 1.6 pass on it
+  unchanged: no proof file changed in this step. The hand-written file and the generated one
+  differ only in layout, doc comments, the order of the structures (LF order) and one fresh
+  name (`x1` for the eta-expanded argument of `$$sc_SimpleAsset_8`, which was `b`).
+- `generate.sh` writes the generated files. `generate.sh --check` regenerates into a
+  temporary directory and diffs against the checked-in files: the generator's first test.
+  It fails on a hand edit of the generated file (checked by mutating it). Adding it to the
+  gate is step 1.8.
+- The full `//compiler/damlc:damlc` build now passes with the hook (step 0.5's build,
+  finished). `damlc lean` gives the same file byte for byte.
+- How LF is read: `readDalfs`, then `decodeArchive DecodeAsMain`, then the AST of
+  `daml-lf-ast`, with locations removed. What the templates reach is found by a depth-first
+  walk from each template's clauses and then from its choices. That walk also gives the
+  definition order Lean needs: a definition comes after what it calls, and `create @T` needs
+  `T.template`.
+- What had to be recovered:
+  - **Arity.** A definition's parameters come from its type, not its lambdas. damlc puts
+    `let`s between lambdas (`\this. let ds1 = … in \arg. …`), and sometimes has fewer
+    lambdas than arrows (`$$sc_SimpleAsset_8 = assert @Update $fCanAssertUpdate`). The
+    generator floats the `let`s into the body and eta-expands.
+  - **Pure versus monadic.** A subexpression with no call, update or throw stays a Lean
+    term. Calls are bound with `←`, or `(← …)` as arguments.
+  - **Classes.** Type arguments are appended to the name and dictionaries (`$f…`) are
+    dropped: `assert @Update $fCanAssertUpdate` becomes `DA.Internal.Assert.assert_Update`
+    and `EQUAL @Party` becomes `EQUAL_Party`. This only names the instance. The Lean of
+    those names is the hand-written `DamlLean.Stdlib`, and the generator does not check that
+    it exists; Lean does.
+  - **`ensure`.** damlc's `PreconditionFailed` throw is recognised and translated without its
+    message (A1). The message's definitions (`$$sc_SimpleAsset_1`, `_2`, `Show`) are then
+    not reached.
+  - **Names.** They are kept verbatim, in `«…»` when Lean needs it, prefixed `_` when unused
+    (the gate fails on Lean's unused-variable warning). Choice and template values get the
+    names the hand-written target chose.
+  - **Locations.** damlc gives line 0 to the definitions it derives, so only templates
+    carry a Daml line.
+- Everything else fails with "not supported yet (plan.md, phase 1 covers SimpleAsset
+  only)", for example:
+  - more than one module, variants, nested records, other builtins;
+  - keys, interfaces, authorizers;
+  - choice clauses that are not a definition applied to `this` and the argument.
+- `docs/lf-embedding/` is unchanged.
+- Next: step 1.8.

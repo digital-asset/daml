@@ -69,6 +69,7 @@ import DA.Cli.Damlc.BuildInfo (buildInfo)
 import DA.Cli.Damlc.Command.MultiIde (runMultiIde)
 import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
+import qualified DA.Daml.LF.Lean as Lean
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
 import DA.Cli.Damlc.Packaging (setupPackageDb, setupPackageDbFromPackageConfig, mbErr)
 import DA.Cli.Damlc.Test (CoveragePaths(..),
@@ -303,6 +304,7 @@ data CommandName =
   | Init
   | Inspect
   | InspectDar
+  | Lean
   | ValidateDar
   | License
   | Lint
@@ -548,6 +550,18 @@ cmdInspect =
       <*> outputFileOpt
       <*> jsonOpt
       <*> (getFlagResult <$> detailLevelOpt)
+
+cmdLean :: Mod CommandFields Command
+cmdLean =
+    command "lean" $ info (helper <*> cmd)
+      $ progDesc "Translate the main package of a DAR to Lean, for sdk/daml-lean (experimental)"
+    <> fullDesc
+  where
+    cmd = execLean <$> inputFileOptWithExt ".dar" <*> outputFileOpt
+
+execLean :: FilePath -> FilePath -> Command
+execLean inFile outFile = Command Lean Nothing $
+    Lean.generateFromDar inFile >>= either (ioError . userError) (Lean.writeUtf8 outFile)
 
 cmdBuild :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CmdBuildArguments -> Mod CommandFields Command
 cmdBuild numProcessors buildOptions =
@@ -1612,6 +1626,7 @@ options numProcessors buildOptions =
     <|> subparser
       (internal -- internal commands
         <> cmdInspect
+        <> cmdLean
         <> cmdInit numProcessors cliOptions
         <> cmdCompile numProcessors cliOptions
         <> cmdDesugar numProcessors cliOptions

@@ -1,0 +1,38 @@
+# Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+load("//bazel_tools:haskell.bzl", "da_haskell_binary", "da_haskell_library")
+
+# Translates the main package of a DAR to Lean, for `sdk/daml-lean`. `damlc lean` calls it.
+da_haskell_library(
+    name = "daml-lf-lean",
+    srcs = glob(["src/**/*.hs"]),
+    hackage_deps = [
+        "base",
+        "bytestring",
+        "containers",
+        "lens",
+        "text",
+        "zip-archive",
+    ],
+    src_strip_prefix = "src",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//compiler/daml-lf-ast",
+        "//compiler/daml-lf-proto-decode",
+        "//compiler/daml-lf-reader",
+        "//libs-haskell/da-hs-base",
+    ],
+)
+
+# The same as `damlc lean DAR -o FILE`, without building all of damlc: what `daml-lean`'s
+# scripts use to regenerate and compare.
+da_haskell_binary(
+    name = "daml-lf-lean-bin",
+    srcs = ["exe/Main.hs"],
+    hackage_deps = [
+        "base",
+    ],
+    visibility = ["//visibility:public"],
+    deps = [":daml-lf-lean"],
+)
