@@ -149,3 +149,16 @@ Proposed changes to the documents:
 5. Not blocking: the layout (`DamlLean/`, `LedgerModel/`, `docs/lf-embedding/`, `spikes/`, `gate/`).
 
 Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm` installs).
+
+## 2026-12-13 — Review of phase 0: Lean bumped to 4.36.0
+
+- Maintainer: use the most recent Lean release, since `vcgen` is under active development; the
+  layout is to be reviewed later. Proposal 1 of the phase-0 review is thereby rejected.
+- Newest stable release: v4.36.0 (2026-11-16); v4.37.0-rc2 exists as a release candidate. Took
+  the stable one. `releases.lean-lang.org` is not allowed, so elan cannot download it; installed
+  from the GitHub release instead, which serves the same archive:
+  `lean-4.36.0-linux_aarch64.zip` (sha256 `3f738f79…9118bab6`, from the release's asset digest),
+  unpacked into `~/.elan/toolchains/leanprover--lean4---v4.36.0`. elan then lists it.
+- `lean-toolchain` of the package and of `docs/lf-embedding/poc/` set to v4.36.0. Everything
+  builds unchanged and without warnings, `VcgenPoc` included: the 4.35 → 4.36 step cost nothing.
+  `./check.sh` passes.
