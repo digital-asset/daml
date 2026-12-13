@@ -186,3 +186,38 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
   - Choices carry explicit `observer Just […]` and `authority Nothing`; the compiler adds an
     `Archive` choice to every template.
 - Next: step 1.2, the target by hand.
+
+## 2026-12-13 — 1.2 The target, by hand
+
+- `DamlLean/LF/Monad.lean`: `Err` (Daml exceptions, the `PreconditionFailed` of `ensure`,
+  interpreter errors) and `LF := ExceptT Err Option`. `DamlLean/LF/Builtins.lean`: `EQUAL @Party`.
+  `DamlLean/LF/Update.lean`: `Update := ReaderT Ctx (StateT St LF)`, templates and choices as
+  data (`Template`, `Choice`), and `create` and `exercise` following the engine at `fcef04fb`,
+  file and line cited: evaluation order, authorization (signatories ⊆ authorizers and non-empty
+  for create; controllers non-empty and ⊆ authorizers for exercise), consumption, the body's
+  authorizers (controllers and signatories), errors (`ContractNotActive` vs `ContractNotFound`).
+  `create` and `exercise` build `LedgerModel.Action`s directly; `St` holds the active contracts as
+  untyped `Value`s.
+- `DamlLean/Stdlib/Phase1.lean`: `$ctoParties`, `Archive`, and `assert` at `Update`, by hand in the
+  shape the generator should give the standard library.
+- `DamlLean/Target/SimpleAsset.lean`: the Lean the generator should produce. The 15 reachable LF
+  definitions, one Lean definition each, LF names kept in `«…»`, `lf:<line>` cited; records with
+  `encode`/`decode`; the template as a `Template` value and the three choices (with the
+  compiler's `Archive`) as `Choice` values.
+- Tried by hand (scratch, not checked in; step 1.3 adds the tests): create and transfer succeed
+  and give the expected actions; Alice cannot create the bank's asset; `Present` by a third
+  party fails the `assert`; a double spend fails with `ContractNotActive`. `vcgen` infers
+  `WPMonad Update` and proves "`Present` leaves the active contracts unchanged" with `vcgen` and
+  `simp_all` alone.
+- Decided (simplest option, per AGENTS.md):
+  - The `ensure` failure message is not computed (`ASSUMPTIONS.md`, A1): `show` would pull in
+    ~20 definitions for a message, on a branch that is dead here.
+  - `assert` is written at `Update` with its dictionary inlined; translating dictionaries is
+    phase 2's question.
+  - Template ids carry the package name, not the id (A3).
+  - Choice values live in `<Template>.Choices.<name>`: as `SimpleAsset.Transfer` they clashed
+    with the choice-argument type of the same name.
+- Learned: the monad and the stack are pleasant so far; the generated code reads close to the
+  LF. Pure code in `LF` costs a `do` per definition and nothing else here.
+- Next: step 1.3, the ledger model: commits with requesters, `Reachable`, the `DEVIATIONS.md`
+  checklist, a Lean test.

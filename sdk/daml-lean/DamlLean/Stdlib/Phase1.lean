@@ -1,0 +1,49 @@
+import DamlLean.LF.Update
+
+/-!
+# The standard library, as far as `SimpleAsset` reaches it
+
+By hand, in the shape the generator should give `daml-stdlib` 3.5.2 (package `8801f4e3…`) and
+`daml-prim`: one Lean namespace per LF module, LF names in `«…»`. Sources are the LF of those
+packages as `dpm damlc inspect` prints it, cited by module and definition name.
+
+The one liberty: `assert` is given only at `Update`, with the dictionary `$fCanAssertUpdate`
+inlined, because type classes are phase 2's topic (`plan.md`, step 2.1). See `JOURNAL.md`,
+step 1.2.
+-/
+
+open LedgerModel DamlLean.LF
+
+namespace DA.Internal.Template.Functions
+
+/-- `$ctoParties : Party -> List Party = \(p : Party). cons @Party p (nil @Party)`, the
+`IsParties Party` instance's method.
+LF: daml-stdlib, `DA.Internal.Template.Functions:$ctoParties` -/
+def «$ctoParties» (p : Party) : LF (List Party) := pure [p]
+
+end DA.Internal.Template.Functions
+
+namespace DA.Internal.Template
+
+/-- `record @serializable Archive = {}`, the argument of every template's `Archive` choice.
+LF: daml-stdlib, `DA.Internal.Template:Archive` -/
+structure Archive where
+  deriving Repr
+
+def Archive.encode (_ : Archive) : Value := .record []
+
+end DA.Internal.Template
+
+namespace DA.Internal.Assert
+
+/-- `assert @Update $fCanAssertUpdate`: `assertMsg "Assertion failed"`, whose `false` branch is
+`$cassertFail`, which throws `AssertionFailed {message = msg}`.
+LF: daml-stdlib, `DA.Internal.Assert:assert`, `assertMsg`, `$fCanAssertUpdate`, `$cassertFail`;
+daml-prim, `DA.Exception.AssertionFailed:AssertionFailed` -/
+def assert_Update (b : Bool) : Update Unit :=
+  match b with
+  | true => pure ()
+  | false => throw (Err.throw "DA.Exception.AssertionFailed:AssertionFailed"
+      (.record [.text "Assertion failed"]))
+
+end DA.Internal.Assert
