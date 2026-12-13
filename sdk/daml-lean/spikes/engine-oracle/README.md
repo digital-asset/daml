@@ -32,3 +32,29 @@ version.
 are known), and the script can `debug` the `SubmitError`, which appears in the file's trace.
 `tests/oracle/compare.py` uses both; the gate runs it on
 `daml/simple-asset-test/daml/LeanScenarios.daml`.
+
+## JSON output (2026-12-13)
+
+`damlc test --transactions-json DIR`, added on this branch in `compiler/damlc` (about 40
+lines), writes one JSON file per script. Each file is the script service's
+`RunScriptResponse` (`compiler/script-service/protos/script_service.proto`), which damlc
+already received and so far only rendered as HTML. It contains:
+
+- the commits, each with `actAs`, `readAs`, roots and nodes, and structured values;
+- each failed `trySubmit` as a `submission_failed` step, with `actAs` and `readAs`;
+- `trace_log`, which holds the `debug` output;
+- for a script that fails as a whole, its structured error. The HTML output wrote nothing for
+  such scripts.
+
+The reason a `trySubmit` failed is still not in the proto (`SubmissionFailed` has no error
+field; `TODO[SW] #18032`), so the `debug` trick stays. Making it structured would take a small
+change in both canton-private (`IdeLedger.SubmissionFailed`) and daml (proto,
+`Conversions.scala`).
+
+`json-run.sh PACKAGE OUT [DEPENDENCY...]` runs it. dpm's released stdlib, daml-script and
+script service do not fit this branch's damlc, so the script builds all three from this checkout
+and runs `dpm test` with them as local components. All 13 scripts of `simple-asset-test` pass
+this way.
+
+The comparison (`tests/oracle/compare.py`) still reads the HTML. Switching it to the JSON would
+make the gate build damlc from source, which takes an hour on a cold cache.

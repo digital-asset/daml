@@ -461,7 +461,7 @@ cmdTest numProcessors cliOptions =
             packageNameOpt
             disabledDlintUsageParser
       <*> fmap TableOutputPath tableOutputPathOpt
-      <*> fmap TransactionsOutputPath transactionsOutputPathOpt
+      <*> (TransactionsOutputPath <$> transactionsOutputPathOpt <*> transactionsJsonOutputPathOpt)
       <*> coveragePathsOpt
       <*> many coverageFilterSkipOpt
     filesOpt = optional (flag' () (long "files" <> help filesDoc) *> many inputFileOpt)
@@ -472,6 +472,7 @@ cmdTest numProcessors cliOptions =
     runAllOption = switch $ long "all" <> help "Run tests in current package as well as dependencies"
     tableOutputPathOpt = optional $ strOptionOnce $ long "table-output" <> help "Filename to which table should be output"
     transactionsOutputPathOpt = optional $ strOptionOnce $ long "transactions-output" <> help "Filename to which the transaction list should be output"
+    transactionsJsonOutputPathOpt = optional $ strOptionOnce $ long "transactions-json" <> metavar "DIR" <> help "Directory to which each script's transactions, or its error, should be output as JSON"
     coveragePathsOpt =
       let loadCoveragePaths = many $ Options.Applicative.strOption $ long "load-coverage" <> help "File to read prior coverage results from. Can be specified more than once."
           saveCoveragePath = optional $ strOptionOnce $ long "save-coverage" <> help "File to write final aggregated coverage results to."

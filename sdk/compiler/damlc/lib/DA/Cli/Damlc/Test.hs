@@ -40,6 +40,9 @@ import Data.Maybe
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import qualified Data.Text.Lazy as TL
+import qualified Data.Text.Lazy.Encoding as TLE
+import qualified Data.Aeson.Encode.Pretty as Aeson.Pretty
+import qualified Proto3.Suite.JSONPB as Proto.JSONPB
 import Data.Tuple.Extra
 import Development.IDE.Core.API
 import Development.IDE.Core.IdeState.Daml
@@ -71,7 +74,12 @@ type ScriptTestResult = (TR.LocalOrExternal, ScriptName, Either SSC.Error SSC.Sc
 newtype CoverageFilter = CoverageFilter {getCoverageFilter :: Regex}
 newtype RunAllOption = RunAllOption {getRunAllTests :: Bool}
 newtype TableOutputPath = TableOutputPath {getTableOutputPath :: Maybe String}
-newtype TransactionsOutputPath = TransactionsOutputPath {getTransactionsOutputPath :: Maybe String}
+data TransactionsOutputPath = TransactionsOutputPath
+    { getTransactionsOutputPath :: Maybe String
+    , getTransactionsJsonOutputPath :: Maybe String
+      -- ^ One JSON file per script: the script service's @RunScriptResponse@, also for
+      -- scripts that fail.
+    }
 data CoveragePaths = CoveragePaths
     { loadCoveragePaths :: [String]
     , saveCoveragePath :: Maybe String
@@ -171,6 +179,7 @@ runAndReport ideState inFiles lvl lfVersion runAllOption coverage mbJUnitOutput 
           }
       outputTables lvl extensionCss tableOutputPath localResults
       outputTransactions lvl extensionCss transactionsOutputPath localResults
+    outputTransactionsJson transactionsOutputPath localResults
 
     whenJust mbJUnitOutput $ \junitOutput -> do
         createDirectoryIfMissing True $ takeDirectory junitOutput
@@ -277,7 +286,7 @@ outputTables lvl cssSource (TableOutputPath (Just path)) results =
 outputTables _ _ _ _ = pure ()
 
 outputTransactions :: PrettyLevel -> String -> TransactionsOutputPath -> [TR.ScriptResults] -> IO ()
-outputTransactions lvl cssSource (TransactionsOutputPath (Just path)) results =
+outputTransactions lvl cssSource TransactionsOutputPath {getTransactionsOutputPath = Just path} results =
     let outputs :: [(NamedPath, T.Text)]
         outputs = do
             TR.ScriptResults _ world (Just results) <- results
@@ -295,6 +304,29 @@ outputTransactions lvl cssSource (TransactionsOutputPath (Just path)) results =
         (NamedPath ("Test transaction output directory '" ++ path ++ "'") path)
         outputs
 outputTransactions _ _ _ _ = pure ()
+
+-- | The script service's response for each script, as JSON: the transactions with their
+-- requesters and structured values, and for a failing script, its error.
+outputTransactionsJson :: TransactionsOutputPath -> [TR.ScriptResults] -> IO ()
+outputTransactionsJson TransactionsOutputPath {getTransactionsJsonOutputPath = Just path} results =
+    let outputs :: [(NamedPath, T.Text)]
+        outputs = do
+            TR.ScriptResults _ _ (Just results) <- results
+            (ScriptName scriptName, res) <- results
+            response <- case res of
+                Right result -> [SS.RunScriptResponseResponseResult result]
+                Left (SSC.ScriptError err) -> [SS.RunScriptResponseResponseError err]
+                Left _ -> []  -- no response from the script service
+            let json = Aeson.Pretty.encodePretty $ Proto.JSONPB.toAesonValue $
+                    SS.RunScriptResponse (Just response)
+                outputFile = path </> ("transaction-" <> T.unpack scriptName <> ".json")
+                outputFileName = "Test transaction JSON output file '" <> outputFile <> "'"
+            pure (NamedPath outputFileName outputFile, TL.toStrict (TLE.decodeUtf8 json))
+    in
+    outputUnderDir
+        (NamedPath ("Test transaction JSON output directory '" ++ path ++ "'") path)
+        outputs
+outputTransactionsJson _ _ = pure ()
 
 -- We didn't get script results, so we use the diagnostics as the error message for each script.
 failedTestOutput :: IdeState -> NormalizedFilePath -> Action [(ScriptName, Maybe T.Text)]

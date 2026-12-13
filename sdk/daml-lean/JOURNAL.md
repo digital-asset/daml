@@ -400,3 +400,9 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
   - choice clauses that are not a definition applied to `this` and the argument.
 - `docs/lf-embedding/` is unchanged.
 - Next: step 1.8.
+- After 1.7, at the maintainer's suggestion: `damlc test --transactions-json DIR` dumps the
+  script service's response per script as JSON, failures included
+  (`spikes/engine-oracle/README.md`, "JSON output"). No Canton change was needed.
+  `spikes/engine-oracle/json-run.sh` runs it with this checkout's damlc, daml-script and script
+  service, because the released ones do not fit. The gate still compares against the HTML.
+  Proposal: switch to the JSON once a damlc built from this branch is cheap to get.
