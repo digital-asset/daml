@@ -3,8 +3,11 @@
 #   1. the Lean build, with no warnings other than "declaration uses `sorry`";
 #   2. `sorry` only in theorems listed in PROOF_DEBT.md, and every listed theorem still uses one;
 #   3. the Lean tests (`lake exe daml-lean-tests`);
-#   4. for each Daml package under daml/: `dpm build` and `dpm test`.
-# `--no-daml` skips 4, for iterating only, never for a commit.
+#   4. for each Daml package under daml/: `dpm build` and `dpm test`;
+#   5. the comparison with the engine (plan step 1.4): the scenarios of
+#      daml/simple-asset-test/daml/LeanScenarios.daml, run by the engine of `dpm test` and by
+#      the Lean model, must give the same transactions and failures (tests/oracle/compare.py).
+# `--no-daml` skips 4 and 5, for iterating only, never for a commit.
 set -uo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$HOME/.dpm/bin:$PATH"
@@ -50,7 +53,17 @@ else
     [ -f "$p/daml.yaml" ] || continue
     echo "-- $p"
     (cd "$p" && dpm build >/dev/null 2>&1) || err "dpm build failed in $p"
-    if command -v java >/dev/null; then (cd "$p" && dpm test) || err "dpm test failed in $p"; fi
+    if command -v java >/dev/null; then
+      tx=$(mktemp -d)
+      (cd "$p" && dpm test --transactions-output "$tx/html") || err "dpm test failed in $p"
+      if [ -f "$p/daml/LeanScenarios.daml" ]; then
+        echo "== engine comparison"
+        python3 -I spikes/engine-oracle/extract.py "$tx/html" "$tx/engine" &&
+          lake exe daml-lean-tests --oracle "$tx/lean" &&
+          python3 -I tests/oracle/compare.py "$tx/engine" "$tx/lean" || err "the Lean model and the engine differ"
+      fi
+      rm -rf "$tx"
+    fi
   done
 fi
 

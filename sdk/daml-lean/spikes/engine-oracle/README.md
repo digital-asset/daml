@@ -26,3 +26,9 @@ Which engine: the Daml Script service of the damlc that `dpm` runs, damlc 3.5.2 
 commit the branch pins (`fcef04fb`, Canton 3.9.0-snapshot). To run the pinned engine, run the
 scripts with the damlc built from this branch (step 0.5) or against a Canton sandbox of that
 version.
+
+**Update (step 1.4).** Two limits are lifted when a script uses `trySubmit` rather than
+`tryCommands`: a failed submission is listed (`submissionFailed actAs: {…}`, so its requesters
+are known), and the script can `debug` the `SubmitError`, which appears in the file's trace.
+`tests/oracle/compare.py` uses both; the gate runs it on
+`daml/simple-asset-test/daml/LeanScenarios.daml`.

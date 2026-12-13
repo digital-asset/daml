@@ -253,3 +253,27 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
   touches the state only through `create` and `exercise` (an invariant each primitive
   preserves, or a predicate on the code). I will propose the form when 1.6 starts.
 - Next: step 1.4, comparing with the engine oracle.
+
+## 2026-12-13 — 1.4 Compare with the engine
+
+- Asked: go ahead up to and including step 1.7.
+- Done:
+  - `daml/simple-asset-test/daml/LeanScenarios.daml`: 9 Daml Scripts, one per Lean test that has
+    an engine counterpart (transfer, create-and-exercise, double spend across and inside a
+    commit, steal by create and by transfer, `Present` by a third party and on an archived
+    asset, `Present` that succeeds). Failures use `trySubmit` and `debug` the error.
+  - `tests/oracle/compare.py` normalises the engine's output (party suffixes, contract ids in
+    creation order, positional records, failure reasons). `daml-lean-tests --oracle DIR` prints
+    the Lean runs in the same form. `check.sh` runs both and fails on a difference.
+  - Result: all 9 scenarios give the same transactions, node by node, and the same failures.
+- Learned:
+  - The oracle's limits from phase 0 mostly go away with `trySubmit`. Failed submissions are
+    listed with their `actAs`, and the error can be traced. What remains: the engine is SDK
+    3.5.x's, not the pinned Canton's; values are pretty-printed (enough for records of
+    primitives; nested values will need more parsing); exercise results, choice observers and
+    the consuming flag are not shown, so they are not compared.
+  - Across commits, the engine reports a consumed contract as "contract not found (NotActive)".
+    The model's `contractNotActive` is compared as the same reason.
+  - Privacy (A5) shows up: a non-stakeholder's exercise fails with `NotVisible` in the engine.
+    The scripts add `readAs` a stakeholder; noted in `ASSUMPTIONS.md`, A5.
+- Next: step 1.5.

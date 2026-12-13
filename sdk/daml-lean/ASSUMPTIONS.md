@@ -49,7 +49,10 @@ suffixes.
 the submitting participant to know the contract (stakeholder, divulgence or explicit
 disclosure). There is no `readAs`.
 **Why.** Privacy enters only when a property depends on it.
-**Reach.** More states.
+**Reach.** More states. Seen in step 1.4: `Present` by a third party fails in the engine with
+`NotVisible` before the choice runs; the Lean model runs it and fails at the `assert`. The
+comparison scripts give such submitters `readAs` a stakeholder, so that the engine reaches the
+same check.
 **Properties.** None so far; sound for safety properties.
 
 ## A6. No rollback (step 1.3; was D6)
