@@ -74,6 +74,23 @@ theorem present_eff (cid : ContractId) (arg : Present) (A : List (ContractId × 
   all_goals simp_all [subsetB]
   all_goals (rename_i h; simp only [EQUAL_Party] at h; split at h <;> simp_all)
 
+/-- `Give` on `cid` (step 1.8): as `Transfer`, to the recipient. -/
+theorem give_eff (cid : ContractId) (arg : Give) (A : List (ContractId × Contract))
+    (n : ContractId) :
+    ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
+    exercise SimpleAsset.template SimpleAsset.Choices.Give cid arg
+    ⦃ fun r ctx s => ∃ c a, A.lookup cid = some c ∧ c.templateId = SimpleAsset.templateId ∧
+        SimpleAsset.decode c.arg = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
+        s.active = (n, stored { a with owner := arg.recipient }) :: A.filter (·.1 != cid) ∧
+        s.nextCid = n + 1;
+      (fun _ => True, fun _ => True) ⦄ := by
+  simp only [exercise, SimpleAsset.Choices.Give, SimpleAsset.template, «$$sc_SimpleAsset_10»,
+    «$$sc_SimpleAsset_11», «$$sc_SimpleAsset_12», «$$sc_SimpleAsset_4», create, ensure,
+    «$censure», «$csignatory», «$cobserver»]
+  vcgen [DA.Internal.Template.Functions.«$ctoParties», failWith]
+  all_goals obtain ⟨rfl, rfl⟩ := ‹_ ∧ _›
+  all_goals simp_all [subsetB, stored]
+
 /-- `Archive` on `cid`: the asset at `cid` is archived; the issuer authorizes it. -/
 theorem archive_eff (cid : ContractId) (arg : DA.Internal.Template.Archive)
     (A : List (ContractId × Contract)) (n : ContractId) :
@@ -83,8 +100,8 @@ theorem archive_eff (cid : ContractId) (arg : DA.Internal.Template.Archive)
         SimpleAsset.decode c.arg = some a ∧ a.issuer ∈ ctx.authorizers ∧
         s.active = A.filter (·.1 != cid) ∧ s.nextCid = n;
       (fun _ => True, fun _ => True) ⦄ := by
-  simp only [exercise, SimpleAsset.Choices.Archive, SimpleAsset.template, «$$sc_SimpleAsset_10»,
-    «$$sc_SimpleAsset_11», «$csignatory»]
+  simp only [exercise, SimpleAsset.Choices.Archive, SimpleAsset.template, «$$sc_SimpleAsset_13»,
+    «$$sc_SimpleAsset_14», «$csignatory»]
   vcgen [DA.Internal.Template.Functions.«$ctoParties», failWith]
   all_goals obtain ⟨rfl, rfl⟩ := ‹_ ∧ _›
   all_goals simp_all [subsetB]

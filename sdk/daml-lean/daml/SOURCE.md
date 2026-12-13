@@ -20,3 +20,6 @@ Changes, each with its reason:
   kept in the scripts.
 
 The template and the four remaining scripts are otherwise unchanged.
+- **Choice `Give` added** (plan step 1.8: "change the Daml (add a choice), regenerate, and
+  repair"). It is `Transfer` with the new owner as a choice observer, so that both properties of
+  step 1.5 still hold and only proofs need repair.

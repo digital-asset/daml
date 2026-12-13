@@ -27,3 +27,11 @@ template SimpleAsset with
       do
         assert $ actor == issuer || actor == owner
         pure this
+
+    choice Give : ContractId SimpleAsset
+      with
+        recipient : Party
+      observer recipient
+      controller owner
+      do
+        create this with owner = recipient

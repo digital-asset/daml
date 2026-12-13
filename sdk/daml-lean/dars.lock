@@ -1,4 +1,4 @@
 # The DAR each generated Lean file was made from; written by generate.sh, checked by check.sh.
 # The generated Lean does not depend on the package id (background.md, section 3); this does.
 # <package dir> <name> <version> <package id> <generated file>
-simple-asset simple-asset 0.0.1 c0914b57b3b6edd7e4010a505832c50639e367ccc6938b3ea234a5cf691e5405 DamlLean/Target/SimpleAsset.lean
+simple-asset simple-asset 0.0.1 2e4621afe8b74588aca739f43bcd32ed1887e2357d7daf643697782b08c8661a DamlLean/Target/SimpleAsset.lean

@@ -4,7 +4,7 @@ import DamlLean.Proofs.SimpleAsset.Effects
 # What a command of `SimpleAsset` does, for runs
 
 From the effect summaries: a successful run of any command the package accepts is a create,
-a transfer, a `Present` (no change) or an archive, with the authority each needs. Proofs about
+a transfer (by `Transfer` or `Give`), a `Present` (no change) or an archive, with the authority each needs. Proofs about
 commits of `SimpleAsset.package` start here.
 -/
 
@@ -17,6 +17,7 @@ theorem decode_encode (a : SimpleAsset) : SimpleAsset.decode (SimpleAsset.encode
 
 @[simp] theorem transfer_name : SimpleAsset.Choices.Transfer.name = "Transfer" := rfl
 @[simp] theorem present_name : SimpleAsset.Choices.Present.name = "Present" := rfl
+@[simp] theorem give_name : SimpleAsset.Choices.Give.name = "Give" := rfl
 @[simp] theorem archive_name : SimpleAsset.Choices.Archive.name = "Archive" := rfl
 
 /-- The four effects a command of `SimpleAsset.package` can have on the active contracts and
@@ -67,7 +68,7 @@ theorem command_eff {cmd : Command} {u : Update Unit} {ps : List Party} {s s' : 
     simp only [SimpleAsset.entry] at hres
     split at hres <;> try contradiction
     rename_i sc hf
-    simp only [List.find?, transfer_name, present_name, archive_name] at hf
+    simp only [List.find?, transfer_name, present_name, give_name, archive_name] at hf
     by_cases h1 : ("Transfer" == ch) = true
     · simp only [h1] at hf; cases hf
       split at hres <;> try contradiction
@@ -86,6 +87,15 @@ theorem command_eff {cmd : Command} {u : Update Unit} {ps : List Party} {s s' : 
         Update.run_ok_of_triple (present_eff _ _ _ _) pre hrun
       rw [h1, h2]; exact .present
     simp only [h2] at hf
+    by_cases hg : ("Give" == ch) = true
+    · simp only [hg] at hf; cases hf
+      split at hres <;> try contradiction
+      cases hres
+      obtain ⟨_, hrun⟩ := run_discard hrun
+      obtain ⟨c, a, hl, ht, hd, ho, -, h1, h2⟩ :=
+        Update.run_ok_of_triple (give_eff _ _ _ _) pre hrun
+      rw [h1, h2]; exact .transfer _ c a _ hl ht hd ho
+    simp only [hg] at hf
     by_cases h3 : ("Archive" == ch) = true
     · simp only [h3] at hf; cases hf
       split at hres <;> try contradiction

@@ -27,7 +27,7 @@ theorem disciplined : Disciplined SimpleAsset.package := by
     simp only [SimpleAsset.package] at he
     split at he <;> cases he
     change sc ∈ [⟨SimpleAsset.Choices.Transfer⟩, ⟨SimpleAsset.Choices.Present⟩,
-      ⟨SimpleAsset.Choices.Archive⟩] at hsc
+      ⟨SimpleAsset.Choices.Give⟩, ⟨SimpleAsset.Choices.Archive⟩] at hsc
     rcases List.mem_cons.mp hsc with rfl | hsc
     · -- Transfer: a create.
       exact create_preserves package_template _
@@ -39,6 +39,9 @@ theorem disciplined : Disciplined SimpleAsset.package := by
       split
       · exact pure_preserves _
       · exact throw_preserves _
+    rcases List.mem_cons.mp hsc with rfl | hsc
+    · -- Give: a create.
+      exact create_preserves package_template _
     rcases List.mem_cons.mp hsc with rfl | hsc
     · -- Archive: `pure ()`.
       exact pure_preserves _

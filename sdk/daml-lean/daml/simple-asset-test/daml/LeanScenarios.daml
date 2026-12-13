@@ -78,3 +78,17 @@ leanPresent = script do
   cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
   _ <- submit alice do exerciseCmd cash Present with actor = alice; viewer = vivian
   pure ()
+
+-- `Give` (added in plan step 1.8): a transfer with the recipient as choice observer.
+leanGive = script do
+  [alice, bob, carol, bank] <- mapA allocateParty ["Alice", "Bob", "Carol", "Bank"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  cash2 <- submit alice do exerciseCmd cash Give with recipient = bob
+  _ <- submit bob do exerciseCmd cash2 Give with recipient = carol
+  pure ()
+
+leanStealGive = script do
+  [alice, bob, bank] <- mapA allocateParty ["Alice", "Bob", "Bank"]
+  usd <- submit bank do createCmd SimpleAsset with issuer = bank; owner = bob; asset = "1 USD"
+  r <- trySubmit (actAs alice <> readAs bob) do exerciseCmd usd Give with recipient = alice
+  expectFailure "steal by give" r

@@ -26,6 +26,11 @@ open LedgerModel DamlLean.LF
 
 /-! ## Types -/
 
+/-- LF: `SimpleAsset:Give` -/
+structure Give where
+  recipient : Party
+  deriving Repr, DecidableEq
+
 /-- LF: `SimpleAsset:Present` -/
 structure Present where
   actor : Party
@@ -43,6 +48,11 @@ structure SimpleAsset where
   owner : Party
   asset : String
   deriving Repr, DecidableEq
+
+def Give.encode (r : Give) : Value := .record [.party r.recipient]
+def Give.decode : Value → Option Give
+  | .record [.party recipient] => some ⟨recipient⟩
+  | _ => none
 
 def Present.encode (r : Present) : Value := .record [.party r.actor, .party r.viewer]
 def Present.decode : Value → Option Present
@@ -140,12 +150,30 @@ def «$$sc_SimpleAsset_9» (_self : ContractId) (this : SimpleAsset) (arg : Pres
   pure this
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_10` -/
-def «$$sc_SimpleAsset_10» (this : SimpleAsset) (_ds : DA.Internal.Template.Archive) :
+def «$$sc_SimpleAsset_10» (this : SimpleAsset) (_arg : Give) :
+    LF (List Party) := do
+  let ds1 : Party := this.owner
+  DA.Internal.Template.Functions.«$ctoParties» ds1
+
+/-- LF: `SimpleAsset:$$sc_SimpleAsset_11` -/
+def «$$sc_SimpleAsset_11» (_this : SimpleAsset) (arg : Give) :
+    LF (List Party) := do
+  let ds3 : Party := arg.recipient
+  DA.Internal.Template.Functions.«$ctoParties» ds3
+
+/-- LF: `SimpleAsset:$$sc_SimpleAsset_12` -/
+def «$$sc_SimpleAsset_12» (_self : ContractId) (this : SimpleAsset) (arg : Give) :
+    Update ContractId := do
+  let ds3 : Party := arg.recipient
+  «$$sc_SimpleAsset_4» { this with owner := ds3 }
+
+/-- LF: `SimpleAsset:$$sc_SimpleAsset_13` -/
+def «$$sc_SimpleAsset_13» (this : SimpleAsset) (_ds : DA.Internal.Template.Archive) :
     LF (List Party) :=
   «$csignatory» this
 
-/-- LF: `SimpleAsset:$$sc_SimpleAsset_11` -/
-def «$$sc_SimpleAsset_11» (_ds : ContractId) (_ds1 : SimpleAsset) (_ds2 : DA.Internal.Template.Archive) :
+/-- LF: `SimpleAsset:$$sc_SimpleAsset_14` -/
+def «$$sc_SimpleAsset_14» (_ds : ContractId) (_ds1 : SimpleAsset) (_ds2 : DA.Internal.Template.Archive) :
     Update Unit :=
   pure ()
 
@@ -173,23 +201,34 @@ def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
   encodeResult := SimpleAsset.encode
   body := «$$sc_SimpleAsset_9»
 
+/-- LF: `choice Give` of `SimpleAsset:SimpleAsset` -/
+def SimpleAsset.Choices.Give : Choice SimpleAsset Give ContractId where
+  name := "Give"
+  consuming := true
+  controllers := «$$sc_SimpleAsset_10»
+  observers := «$$sc_SimpleAsset_11»
+  encodeArg := Give.encode
+  decodeArg := Give.decode
+  encodeResult := .contractId
+  body := «$$sc_SimpleAsset_12»
+
 /-- LF: `choice Archive` of `SimpleAsset:SimpleAsset` -/
 def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archive Unit where
   name := "Archive"
   consuming := true
-  controllers := «$$sc_SimpleAsset_10»
+  controllers := «$$sc_SimpleAsset_13»
   observers := fun _ _ => pure []
   encodeArg := DA.Internal.Template.Archive.encode
   decodeArg := DA.Internal.Template.Archive.decode
   encodeResult := fun _ => .unit
-  body := «$$sc_SimpleAsset_11»
+  body := «$$sc_SimpleAsset_14»
 
 /-! ## The package -/
 
 /-- The template with its choices. -/
 def SimpleAsset.entry : PkgTemplate :=
   ⟨SimpleAsset.template,
-    [⟨SimpleAsset.Choices.Transfer⟩, ⟨SimpleAsset.Choices.Present⟩, ⟨SimpleAsset.Choices.Archive⟩]⟩
+    [⟨SimpleAsset.Choices.Transfer⟩, ⟨SimpleAsset.Choices.Present⟩, ⟨SimpleAsset.Choices.Give⟩, ⟨SimpleAsset.Choices.Archive⟩]⟩
 
 /-- The package's templates by id: the vetted code when this package alone is on the ledger. -/
 def package : Package := fun tid =>

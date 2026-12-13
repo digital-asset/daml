@@ -113,6 +113,18 @@ def tests : List Test := [
       ⟨["Alice"], [.exercise tid 0 "Present" (.record [.party "Alice", .party "Vivian"])]⟩]
     expect := none
     check := fun s => s.active.map (·.1) == [0] },
+  { name := "give", script := "leanGive"
+    reqs := [
+      ⟨["Bank"], [.create tid (asset "Bank" "Alice")]⟩,
+      ⟨["Alice"], [.exercise tid 0 "Give" (.record [.party "Bob"])]⟩,
+      ⟨["Bob"], [.exercise tid 1 "Give" (.record [.party "Carol"])]⟩]
+    expect := none
+    check := fun s => s.active.map (·.1) == [2] && s.consumed == [1, 0] },
+  { name := "steal by give", script := "leanStealGive"
+    reqs := [
+      ⟨["Bank"], [.create tid (asset "Bank" "Bob" "1 USD")]⟩,
+      ⟨["Alice"], [.exercise tid 0 "Give" (.record [.party "Alice"])]⟩]
+    expect := some (1, unauthorized) },
   { name := "bad argument"
     reqs := [⟨["Bank"], [.create tid (.record [.party "Bank"])]⟩]
     expect := some (0, badArgument) },

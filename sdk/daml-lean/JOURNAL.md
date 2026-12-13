@@ -429,3 +429,82 @@ Part 1, the gate:
   All 9 scenarios are still the same. `dpm test` with the released SDK still runs on every
   package.
 
+
+Part 2, a change to the Daml:
+
+- Added the choice `Give` to `SimpleAsset` (`daml/SOURCE.md`). It is `Transfer` with the
+  recipient as a choice observer, so both properties of 1.5 still hold.
+- The gate on the changed Daml:
+  1. Before regenerating, step 1 fails. The diff of the generated Lean is the change: the
+     `Give` record and its codec, three new definitions, the new `Choice`, the entry, and a new
+     package id in `dars.lock`.
+  2. After `./generate.sh`, the Lean build fails and names the proofs to repair:
+     `Proofs/SimpleAsset/Effects.lean:88` (`archive_eff`) and
+     `Proofs/SimpleAsset/Valid.lean:29` (`disciplined`). The engine comparison, with two new
+     scenarios `leanGive` and `leanStealGive`, already passes: 11 the same. That is the test
+     before the proof.
+  3. Repair: `give_eff` (the same proof as `transfer_eff`), a `Give` case in `command_eff`
+     mapped to the existing `Eff.transfer`, a `Give` case in `disciplined`, and the new names in
+     `archive_eff`. About 40 lines in three proof files, no change to a statement, to `Eff`, or
+     to the refinement proofs. The gate passes.
+- What a change costs:
+  - **The generated Lean is stable where the source is**: `Transfer`, `Present` and the
+    template are untouched in the diff.
+  - **One instability:** damlc numbers the definitions it lifts out of a template
+    (`$$sc_SimpleAsset_N`) in source order. A new choice shifts the numbers of everything after
+    it: `Archive`'s pieces went from `_10`/`_11` to `_13`/`_14`. `archive_eff` broke only
+    because it names them.
+  - Two remedies for phase 2:
+    - the generator could also emit stable aliases (`SimpleAsset.Choices.Archive.controller`,
+      `….body`) for proofs to use;
+    - proofs could unfold through the `Choice` fields instead of the lifted names.
+
+## 2026-12-13 — End of phase 1 (blocking review)
+
+What phase 1 taught:
+
+- **The embedding works for SimpleAsset end to end.**
+  - The generator in damlc produces the Lean from the DAR.
+  - The engine and the Lean model agree on 11 scenarios, node by node and failure by failure.
+    The comparison is now made on damlc's JSON and is stricter than at 1.4: it also checks
+    observers, the consuming flag and exercise results.
+  - The supply and ownership refinements are proved, and every reachable ledger is valid for
+    `LedgerModel`. No `sorry`, standard axioms only.
+- **The models:**
+  - No mismatch with the supply or ownership model, or with `Refinement.lean`.
+  - The mapping of 1.5 (create = mint/credit, `Transfer` = debit/credit, `Archive` = burn/seize
+    by the issuer) is natural.
+  - The abstraction functions and the two statements still await review.
+- **`LedgerModel`:**
+  - No mismatch between the operational Lean model and the declarative ledger model.
+  - Authorization contexts are compared as sets: the model uses `signatories ++ actors`, the
+    engine uses `actors ++ signatories`.
+  - The Lean model has no fetch nodes yet.
+- **`vcgen`** (Lean 4.36):
+  - Effect summaries are one `simp only [definitions]; vcgen; simp_all` each, through the
+    generic `create` and `exercise`.
+  - Three frictions:
+    - structure projections must be unfolded before `vcgen`;
+    - `Spec.withReader_ReaderT` must be registered by hand;
+    - auxiliary declarations that `vcgen` generates clash across modules (worked around).
+  - The last two are worth reporting upstream.
+- **The generator:**
+  - Reading LF needs: arity from types, `let`s floated out from between lambdas,
+    eta-expansion, a split between pure terms and monadic calls, recognition of damlc's
+    `PreconditionFailed` pattern, and class dictionaries dropped in favour of names per
+    instance.
+  - The one stability problem is damlc's numbering of lifted definitions (above).
+- **Engine oracle:**
+  - The JSON route needs the damlc of this branch, and with it a daml-script and script service
+    built from the same checkout, because the released 3.5.x ones do not fit. A cold build is
+    about an hour.
+  - The reason for a failed `trySubmit` is still only in `debug` output. Making it a proto field
+    needs a small change in canton-private and in daml.
+- **Proposals for the maintainer**, for `docs/lf-embedding/`:
+  - background, section 3: add the lifted-definition renumbering to the table of what a change
+    breaks;
+  - plan: phase 2's generator should give proofs stable names for a choice's pieces.
+
+Awaiting review (blocking): this end-of-phase report, and the statements of 1.5 (abstraction
+functions, `ledgerSystem`, `SupplyRefinement`, `OwnershipRefinement`). Not blocking: `codeModel`
+and `Disciplined` (1.6), the layout, and the gate's new parts (`dars.lock`, `gate/theorems.txt`).
