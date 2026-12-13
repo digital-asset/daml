@@ -1,5 +1,6 @@
 import DamlLean.LF.Builtins
 import DamlLean.Stdlib.Phase1
+import DamlLean.LF.Ledger
 
 /-!
 # `SimpleAsset`: the Lean the generator should produce (step 1.2)
@@ -48,7 +49,13 @@ def SimpleAsset.decode : Value → Option SimpleAsset
   | _ => none
 
 def Transfer.encode (r : Transfer) : Value := .record [.party r.newOwner]
+def Transfer.decode : Value → Option Transfer
+  | .record [.party newOwner] => some ⟨newOwner⟩
+  | _ => none
 def Present.encode (r : Present) : Value := .record [.party r.actor, .party r.viewer]
+def Present.decode : Value → Option Present
+  | .record [.party actor, .party viewer] => some ⟨actor, viewer⟩
+  | _ => none
 
 /-- The template's id: package name and `Module:Entity`. -/
 def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:SimpleAsset"⟩
@@ -145,6 +152,7 @@ def SimpleAsset.Choices.Transfer : Choice SimpleAsset Transfer ContractId where
   controllers := «$$sc_SimpleAsset_3»
   observers := fun _ _ => pure []
   encodeArg := Transfer.encode
+  decodeArg := Transfer.decode
   encodeResult := .contractId
   body := «$$sc_SimpleAsset_5»
 
@@ -154,6 +162,7 @@ def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
   controllers := «$$sc_SimpleAsset_6»
   observers := «$$sc_SimpleAsset_7»
   encodeArg := Present.encode
+  decodeArg := Present.decode
   encodeResult := SimpleAsset.encode
   body := «$$sc_SimpleAsset_9»
 
@@ -163,7 +172,19 @@ def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archiv
   controllers := «$$sc_SimpleAsset_10»
   observers := fun _ _ => pure []
   encodeArg := DA.Internal.Template.Archive.encode
+  decodeArg := DA.Internal.Template.Archive.decode
   encodeResult := fun _ => .unit
   body := «$$sc_SimpleAsset_11»
+
+/-! ## The package -/
+
+/-- The template with its choices, for commands. -/
+def SimpleAsset.impl : TemplateImpl :=
+  SimpleAsset.template.impl
+    [⟨SimpleAsset.Choices.Transfer⟩, ⟨SimpleAsset.Choices.Present⟩, ⟨SimpleAsset.Choices.Archive⟩]
+
+/-- The package's templates by id: the vetted code when this package alone is on the ledger. -/
+def package : Package := fun tid =>
+  if tid = SimpleAsset.templateId then some SimpleAsset.impl else none
 
 end SimpleAsset

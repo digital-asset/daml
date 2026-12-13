@@ -2,14 +2,15 @@
 # The gate (AGENTS.md): must pass before every commit.
 #   1. the Lean build, with no warnings other than "declaration uses `sorry`";
 #   2. `sorry` only in theorems listed in PROOF_DEBT.md, and every listed theorem still uses one;
-#   3. for each Daml package under daml/: `dpm build` and `dpm test`.
-# `--no-daml` skips 3, for iterating only, never for a commit.
+#   3. the Lean tests (`lake exe daml-lean-tests`);
+#   4. for each Daml package under daml/: `dpm build` and `dpm test`.
+# `--no-daml` skips 4, for iterating only, never for a commit.
 set -uo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$HOME/.dpm/bin:$PATH"
 export LANG=en_US.UTF-8  # damlc's bundled glibc: transaction output fails without a UTF-8 locale
 
-LEAN_ROOTS=(LedgerModel DamlLean VcgenPoc)
+LEAN_ROOTS=(LedgerModel DamlLean VcgenPoc DamlLeanTests.Main)
 fail=0
 err() { echo "check.sh: FAIL: $*" >&2; fail=1; }
 
@@ -34,6 +35,10 @@ while read -r name; do
   [ -z "$name" ] && continue
   grep -qxF "theorem $name" <<<"$found" || err "PROOF_DEBT.md lists $name, which has no sorry (remove it)"
 done <<<"$listed"
+
+echo "== lean tests"
+lake exe daml-lean-tests >"$log" 2>&1 || { cat "$log"; err "Lean tests failed"; }
+tail -1 "$log"
 
 if [ "${1:-}" = --no-daml ]; then
   echo "== daml: SKIPPED (--no-daml; not allowed for a commit)"

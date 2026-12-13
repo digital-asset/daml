@@ -31,6 +31,9 @@ structure Archive where
   deriving Repr
 
 def Archive.encode (_ : Archive) : Value := .record []
+def Archive.decode : Value → Option Archive
+  | .record [] => some ⟨⟩
+  | _ => none
 
 end DA.Internal.Template
 

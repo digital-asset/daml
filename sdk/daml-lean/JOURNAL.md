@@ -221,3 +221,35 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
   LF. Pure code in `LF` costs a `do` per definition and nothing else here.
 - Next: step 1.3, the ledger model: commits with requesters, `Reachable`, the `DEVIATIONS.md`
   checklist, a Lean test.
+
+## 2026-12-13 — 1.3 The ledger model
+
+- Asked: "continue with step 1.3".
+- Done:
+  - `DamlLean/LF/Ledger.lean`: the vetted code as a `Package` (templates by id; commands typed
+    against it as the engine's `CommandPreprocessor` does, so a bad argument or unknown choice is
+    a preprocessing error); `Command` (create, exercise; arguments as `Value`s, as the Ledger
+    API has them); `CommitReq` with several requesters and several root commands, run in
+    sequence in one transaction with all requesters as authorizers; `LedgerState` (active
+    contracts untyped with stored metadata, consumed ids, the counter, and the ledger so far as a
+    `LedgerModel.Ledger`, oldest first, as `LedgerOk` reads it); `LedgerState.commit`, atomic;
+    `Reachable pkg`.
+  - Choices got `decodeArg`; `Template.impl` turns a typed template and its choices into the
+    untyped entry; `SimpleAsset.package` is the generated package table.
+  - `DamlLean/LF/Pretty.lean` prints transactions. `tests/`: library `DamlLeanTests` and
+    executable `daml-lean-tests` (8 scenarios: transfer, two commands in a commit, double spend,
+    steal, `Present` by a third party, double spend inside a commit, bad argument, unknown
+    choice), and a `Reachable` example closed by `rfl`. The gate builds and runs them.
+  - `ASSUMPTIONS.md`: A4-A10 and a position on each of D1-D11. Lifted: D4 (results), D9
+    (several requesters), D10 (several commands). D8 became a parameter.
+- Learned:
+  - The untyped state is workable from the start: the typed code meets it only at
+    `exercise`'s `decode` and at command preprocessing, and the transfer's transaction has the
+    engine oracle's shape (create; exercise with a child create; archive).
+  - `Reachable` over concrete commits closes by `rfl`, given the requests explicitly.
+- For step 1.6, not decided yet: `Reachable pkg` takes any `Package`, and a `TemplateImpl` is
+  arbitrary Lean in `Update`, which could `set` the state directly. "Every reachable ledger is
+  valid, for any contract code" is false for such code. 1.6 needs a restriction: code that
+  touches the state only through `create` and `exercise` (an invariant each primitive
+  preserves, or a predicate on the code). I will propose the form when 1.6 starts.
+- Next: step 1.4, comparing with the engine oracle.

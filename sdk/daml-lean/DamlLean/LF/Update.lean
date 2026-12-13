@@ -76,6 +76,8 @@ structure Choice (α β γ : Type) where
   /-- The choice observers: `observer Just e` in LF; `Just []` when the Daml gives none. -/
   observers : α → β → LF (List Party)
   encodeArg : β → Value
+  /-- Read the argument of a command (step 1.3). -/
+  decodeArg : Value → Option β
   encodeResult : γ → Value
   /-- The body, given the contract id (`self`), the contract and the argument. -/
   body : ContractId → α → β → Update γ

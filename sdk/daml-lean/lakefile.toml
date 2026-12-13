@@ -1,6 +1,6 @@
 name = "daml-lean"
 license = "Apache-2.0"
-defaultTargets = ["LedgerModel", "DamlLean", "VcgenPoc"]
+defaultTargets = ["LedgerModel", "DamlLean", "VcgenPoc", "DamlLeanTests", "daml-lean-tests"]
 
 # No dependencies; in particular no Mathlib unless a proof needs it and the
 # maintainer agrees.
@@ -18,3 +18,14 @@ name = "DamlLean"
 [[lean_lib]]
 name = "VcgenPoc"
 srcDir = "docs/lf-embedding/poc"
+
+# The tests of the Lean ledger model; `check.sh` runs the executable.
+[[lean_lib]]
+name = "DamlLeanTests"
+globs = ["DamlLeanTests.+"]
+srcDir = "tests"
+
+[[lean_exe]]
+name = "daml-lean-tests"
+root = "DamlLeanTests.Main"
+srcDir = "tests"
