@@ -277,3 +277,42 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
   - Privacy (A5) shows up: a non-stakeholder's exercise fails with `NotVisible` in the engine.
     The scripts add `readAs` a stakeholder; noted in `ASSUMPTIONS.md`, A5.
 - Next: step 1.5.
+
+## 2026-12-13 — 1.5 First proofs
+
+- Asked: go ahead up to and including 1.7. The plan makes the abstraction functions and the two
+  refinement statements a blocking review. The maintainer's instruction to go on through 1.7
+  is not that review, so the statements are marked "PROPOSAL, awaiting review", and the proofs
+  were done against them. If the review changes them, the proofs are redone.
+- Done:
+  - `DamlLean/LF/Run.lean`: from a `vcgen` triple and a successful `Update.run` to the
+    postcondition (`Update.run_ok_of_triple`); runs of binds, maps, `runCommands` and commits
+    decomposed. Registers Lean's `Spec.withReader_ReaderT` as a spec, which `vcgen` needs for
+    `exercise` and Lean does not register.
+  - `DamlLean/Proofs/SimpleAsset/Effects.lean`: effect summaries of `create`, `Transfer`,
+    `Present` and `Archive`, as triples on the active contracts and the counter, with the
+    authority each needs. Each is `simp only [definitions]; vcgen; simp_all`, through the real
+    `exercise` and `create`; `Present` adds one case split for its `assert`'s `||`.
+  - `DamlLean/Proofs/SimpleAsset/Commands.lean`: a successful command of the package is one of
+    the four effects (`command_eff`).
+  - `DamlLean/LF/System.lean` (for review): the ledger as a `Refinement.System`; a step is a
+    successful commit by its requesters.
+  - `DamlLean/Proofs/SimpleAsset/Refinement.lean`, for review: an instrument is an issuer (the
+    admin) and an asset name. `supplyAbs` is the number of active assets of the instrument;
+    `ownershipAbs` is, per party, the number it owns; `mintable` and `delegated` are 0. The
+    statements `SupplyRefinement` and `OwnershipRefinement` are `Refines` for every instrument,
+    on a ledger with only `SimpleAsset` vetted. Both are proved (`supplyRefinement`,
+    `ownershipRefinement`), axioms `propext`, `Classical.choice`, `Quot.sound`.
+- Mapping found: create of a counted asset = supply `mint` by the issuer, ownership `credit`;
+  `Transfer` = nothing for supply, `debit` by the owner then `credit` for ownership; `Archive` =
+  supply `burn`, ownership `seize` by the admin (the issuer is the only signatory, so it can
+  archive); `Present` = nothing. No mismatch with a model or with `Refinement.lean`.
+- Learned:
+  - Effect summaries with `vcgen` work as recommended: no hand-written proof steps for the
+    choices, and the generic `exercise`/`create` primitives go through `vcgen` unchanged.
+  - The rest is ordinary list and arithmetic reasoning (permutations of the active list, `Rat`
+    by `grind`). It needs one invariant: contract ids are distinct and below the counter.
+  - Std.WP has no rule of consequence for this stack, so composition of commands happens on
+    runs, after the adequacy lemma, not in triples. That was easy, and keeps triples for code.
+- Awaiting review: the abstraction functions, `ledgerSystem`, and the two statements.
+- Next: step 1.6.
