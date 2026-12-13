@@ -1,0 +1,7 @@
+# The proved statements whose axioms the gate checks (gate/Axioms.lean): one per line.
+# Step 1.5 (statements awaiting review)
+DamlLean.Proofs.SimpleAsset.supplyRefinement
+DamlLean.Proofs.SimpleAsset.ownershipRefinement
+# Step 1.6
+DamlLean.LF.reachable_valid
+DamlLean.Proofs.SimpleAsset.reachable_valid

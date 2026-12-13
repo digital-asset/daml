@@ -130,11 +130,12 @@ def normParties (ps : List Party) : String :=
 partial def normAction (indent : String) : Action → List String
   | .create n =>
     [s!"{indent}create {n.templateId.qualifiedName} sig {normParties n.signatories} " ++
-      s!"arg {n.arg.pretty} -> #{n.cid}"]
+      s!"obs {normParties (n.observers.filter (· ∉ n.signatories))} arg {n.arg.pretty} -> #{n.cid}"]
   | .fetch n => [s!"{indent}fetch #{n.cid} ({n.templateId.qualifiedName}) by {normParties n.actors}"]
   | .exercise n cs =>
-    (s!"{indent}exercise {n.choice.name} on #{n.cid} ({n.templateId.qualifiedName}) " ++
-      s!"by {normParties n.actors} arg {n.choiceArg.pretty}") ::
+    let kind := match n.kind with | .consuming => "consuming" | .nonconsuming => "nonconsuming"
+    (s!"{indent}exercise {kind} {n.choice.name} on #{n.cid} ({n.templateId.qualifiedName}) " ++
+      s!"by {normParties n.actors} arg {n.choiceArg.pretty} -> {n.result.pretty}") ::
       cs.flatMap (normAction (indent ++ "  "))
 
 def normReason : CommitErr → String

@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 # The gate (AGENTS.md): must pass before every commit.
-#   1. the Lean build, with no warnings other than "declaration uses `sorry`";
-#   2. `sorry` only in theorems listed in PROOF_DEBT.md, and every listed theorem still uses one;
-#   3. the Lean tests (`lake exe daml-lean-tests`);
-#   4. for each Daml package under daml/: `dpm build` and `dpm test`;
-#   5. the comparison with the engine (plan step 1.4): the scenarios of
-#      daml/simple-asset-test/daml/LeanScenarios.daml, run by the engine of `dpm test` and by
-#      the Lean model, must give the same transactions and failures (tests/oracle/compare.py).
-# `--no-daml` skips 4 and 5, for iterating only, never for a commit.
+#   1. the generated Lean and dars.lock are what the generator gives for the Daml under daml/
+#      (`generate.sh --check`, plan step 1.8);
+#   2. the Lean build, with no warnings other than "declaration uses `sorry`";
+#   3. `sorry` only in theorems listed in PROOF_DEBT.md, and every listed theorem still uses one;
+#   4. the theorems in gate/theorems.txt use no axioms beyond propext, Classical.choice and
+#      Quot.sound;
+#   5. the Lean tests (`lake exe daml-lean-tests`);
+#   6. for each Daml package under daml/: `dpm build` and `dpm test`, with the released SDK;
+#   7. the comparison with the engine (plan step 1.4): the scenarios of
+#      daml/simple-asset-test/daml/LeanScenarios.daml, run by the engine and by the Lean model,
+#      must give the same transactions and failures. The engine's side is the JSON of
+#      `damlc test --transactions-json`, with this checkout's damlc
+#      (spikes/engine-oracle/json-run.sh); tests/oracle/compare.py compares.
+# `--no-daml` skips 1, 6 and 7, for iterating only, never for a commit.
 set -uo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$HOME/.dpm/bin:$PATH"
@@ -16,6 +22,11 @@ export LANG=en_US.UTF-8  # damlc's bundled glibc: transaction output fails witho
 LEAN_ROOTS=(LedgerModel DamlLean VcgenPoc DamlLeanTests.Main)
 fail=0
 err() { echo "check.sh: FAIL: $*" >&2; fail=1; }
+
+if [ "${1:-}" != --no-daml ]; then
+  echo "== generated Lean"
+  ./generate.sh --check || err "the generated Lean or dars.lock is out of date: run ./generate.sh"
+fi
 
 echo "== lean build"
 log=$(mktemp); trap 'rm -f "$log"' EXIT
@@ -39,6 +50,17 @@ while read -r name; do
   grep -qxF "theorem $name" <<<"$found" || err "PROOF_DEBT.md lists $name, which has no sorry (remove it)"
 done <<<"$listed"
 
+echo "== axioms"
+mapfile -t thms < <(grep -v -e '^#' -e '^$' gate/theorems.txt)
+axioms=$(lake env lean --run gate/Axioms.lean DamlLean -- "${thms[@]}") || err "gate/Axioms.lean failed"
+echo "$axioms"
+while IFS= read -r line; do
+  [ -z "$line" ] && continue
+  for a in $(tr ',' ' ' <<<"${line#*: }"); do
+    case "$a" in propext|Classical.choice|Quot.sound) ;; *) err "${line%%:*} uses $a";; esac
+  done
+done <<<"$axioms"
+
 echo "== lean tests"
 lake exe daml-lean-tests >"$log" 2>&1 || { cat "$log"; err "Lean tests failed"; }
 tail -1 "$log"
@@ -54,15 +76,16 @@ else
     echo "-- $p"
     (cd "$p" && dpm build >/dev/null 2>&1) || err "dpm build failed in $p"
     if command -v java >/dev/null; then
-      tx=$(mktemp -d)
-      (cd "$p" && dpm test --transactions-output "$tx/html") || err "dpm test failed in $p"
+      (cd "$p" && dpm test) || err "dpm test failed in $p"
       if [ -f "$p/daml/LeanScenarios.daml" ]; then
         echo "== engine comparison"
-        python3 -I spikes/engine-oracle/extract.py "$tx/html" "$tx/engine" &&
-          lake exe daml-lean-tests --oracle "$tx/lean" &&
+        tx=$(mktemp -d)
+        spikes/engine-oracle/json-run.sh "$p" "$tx/engine" daml/simple-asset >"$tx/log" 2>&1 ||
+          { tail -20 "$tx/log"; err "the engine run (json-run.sh) failed"; }
+        lake exe daml-lean-tests --oracle "$tx/lean" >/dev/null &&
           python3 -I tests/oracle/compare.py "$tx/engine" "$tx/lean" || err "the Lean model and the engine differ"
+        rm -rf "${tx:?}"
       fi
-      rm -rf "$tx"
     fi
   done
 fi

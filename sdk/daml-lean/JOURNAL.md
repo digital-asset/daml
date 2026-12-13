@@ -406,3 +406,26 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
   `spikes/engine-oracle/json-run.sh` runs it with this checkout's damlc, daml-script and script
   service, because the released ones do not fit. The gate still compares against the HTML.
   Proposal: switch to the JSON once a damlc built from this branch is cheap to get.
+
+## 2026-12-13 — 1.8 The loop
+
+Part 1, the gate:
+
+- Step 1 of `check.sh` is now `generate.sh --check`: the generated Lean, and the new
+  `dars.lock`, must be what the generator gives for the Daml under `daml/`.
+  - `dars.lock` records, for each generated file, the DAR it was made from (name, version,
+    package id).
+  - The generated Lean does not depend on the package id; the lock does. So a Daml change that
+    leaves the Lean unchanged still shows up in the diff.
+  - The package id of a `dpm build` is reproducible, so the check does not flicker.
+- Step 4 is the axioms of the theorems in `gate/theorems.txt` (`gate/Axioms.lean`): only
+  `propext`, `Classical.choice` and `Quot.sound` are allowed. It lists the main theorems of 1.5
+  and 1.6; the 1.5 statements are still awaiting review.
+- The engine comparison reads the JSON of `damlc test --transactions-json`, as the maintainer
+  asked, and is stricter than before:
+  - creates also show their observers;
+  - exercises also show consuming or nonconsuming, and the result.
+
+  All 9 scenarios are still the same. `dpm test` with the released SDK still runs on every
+  package.
+

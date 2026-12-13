@@ -56,5 +56,6 @@ script service do not fit this branch's damlc, so the script builds all three fr
 and runs `dpm test` with them as local components. All 13 scripts of `simple-asset-test` pass
 this way.
 
-The comparison (`tests/oracle/compare.py`) still reads the HTML. Switching it to the JSON would
-make the gate build damlc from source, which takes an hour on a cold cache.
+Since step 1.8 the gate's comparison (`tests/oracle/compare.py`) reads this JSON. The gate
+therefore builds damlc from source, which takes about an hour on a cold cache and minutes on a
+warm one. `extract.py` and the HTML route are no longer used.

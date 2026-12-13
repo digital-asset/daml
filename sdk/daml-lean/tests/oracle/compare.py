@@ -1,71 +1,92 @@
-"""Compare the Lean ledger model with the engine (plan step 1.4).
+"""Compare the Lean ledger model with the engine (plan step 1.4; JSON since step 1.8).
 
-Usage: compare.py ORACLE_TXT_DIR LEAN_DIR
+Usage: compare.py ENGINE_JSON_DIR LEAN_DIR
 
-ORACLE_TXT_DIR: the engine's transactions, one file per script, as `extract.py` writes them from
-`dpm test --transactions-output`. LEAN_DIR: the same scenarios run on the Lean model, in the
-normalised form below, as `lake exe daml-lean-tests --oracle LEAN_DIR` writes them. For every
-file in LEAN_DIR, the oracle's file of the same name is normalised and the two must be equal.
+ENGINE_JSON_DIR: one `transaction-<script>.json` per script, the script service's
+`RunScriptResponse` as `damlc test --transactions-json` writes it
+(`spikes/engine-oracle/json-run.sh`). LEAN_DIR: the same scenarios run on the Lean model, in
+the normalised form below, as `lake exe daml-lean-tests --oracle LEAN_DIR` writes them. For
+every file in LEAN_DIR, the engine's run of the same name is normalised and the two must be
+equal.
 
 Normalised form, one line per committed transaction, node or failed submission:
     commit
-      create <Module:Entity> sig <parties> arg <value> -> #<n>
-      exercise <Choice> on #<n> (<Module:Entity>) by <parties> arg <value>
+      create <Module:Entity> sig <parties> obs <parties> arg <value> -> #<n>
+      exercise <consuming|nonconsuming> <Choice> on #<n> (<Module:Entity>) by <parties> arg <value> -> <value>
         ...children, indented by two more
     failed by <parties>: <reason>
 Party ids lose their random suffix, parties are sorted, contract ids are numbered in the order
 the contracts were created, records are positional, the package is dropped from template ids.
-Reasons: authorization, notActive, notFound, notVisible, throw <exception type>; the engine's is
-read from the `FAILURE <name>: <error>` lines the scripts trace, in order.
+`obs` is the stakeholders that are not signatories. A failed submission names its `actAs`.
+Reasons: authorization, notActive, notFound, notVisible, throw <exception type>. The script
+service does not report why a `trySubmit` failed, so the engine's reason is read from the
+`FAILURE <name>: <error>` lines the scripts trace, in order.
 """
-import pathlib, re, sys
-
-PARTY = re.compile(r"'([A-Za-z]+)-[0-9a-f]{8}'")
+import json, pathlib, re, sys
 
 
-def split_top(s, sep):
-    out, depth, quote, cur = [], 0, False, ""
-    i = 0
-    while i < len(s):
-        c = s[i]
-        if quote:
-            cur += c
-            if c == "\\":
-                cur += s[i + 1]; i += 1
-            elif c == '"':
-                quote = False
-        elif c == '"':
-            quote = True; cur += c
-        elif c in "{[(":
-            depth += 1; cur += c
-        elif c in "}])":
-            depth -= 1; cur += c
-        elif depth == 0 and s.startswith(sep, i):
-            out.append(cur); cur = ""; i += len(sep); continue
-        else:
-            cur += c
-        i += 1
-    out.append(cur)
-    return [x.strip() for x in out]
+def party(p):
+    return re.sub(r"-[0-9a-f]{8}$", "", p["party"] if isinstance(p, dict) else p)
 
 
-def value(text):
-    """A record `f = v; g = w` as `{v; w}`; other values as printed, parties normalised."""
-    text = PARTY.sub(r"'\1'", text.strip())
-    if not text:
-        return "{}"
-    fields = split_top(text, "; ")
-    if all(re.match(r"^[a-z_][A-Za-z0-9_']* = ", f) for f in fields):
-        return "{" + "; ".join(value(f.split(" = ", 1)[1]) for f in fields) + "}"
-    return text
+def parties(ps):
+    return ", ".join(sorted(f"'{party(p)}'" for p in ps))
 
 
-def parties(s):
-    return ", ".join(sorted(f"'{p}'" for p in re.findall(r"'([A-Za-z]+)(?:-[0-9a-f]{8})?'", s)))
+class Run:
+    def __init__(self, result):
+        self.nodes = {n["node_id"]["id"]: n["node"] for n in result.get("nodes", [])}
+        self.cids = {}
 
+    def cid(self, c):
+        return f"#{self.cids[c]}" if c in self.cids else c
 
-def template(s):
-    return s.split("@")[0]
+    def value(self, v):
+        s = v["Sum"]
+        (k, x), = s.items()
+        if k == "record":
+            return "{" + "; ".join(self.value(f["value"]) for f in x.get("fields", [])) + "}"
+        if k == "party":
+            return f"'{party(x)}'"
+        if k == "text":
+            return json.dumps(x, ensure_ascii=False)
+        if k == "contract_id":
+            return self.cid(x)
+        if k == "unit":
+            return "{}"
+        if k == "bool":
+            return "true" if x else "false"
+        if k == "int64":
+            return str(x)
+        if k == "list":
+            return "[" + ", ".join(self.value(e) for e in x.get("elements", [])) + "]"
+        if k == "optional":
+            return "None" if not x.get("value") else "Some " + self.value(x["value"])
+        return f"<{k}>"
+
+    def node(self, nid, depth):
+        ind = "  " * depth
+        n = self.nodes[nid]
+        if "create" in n:
+            c = n["create"]
+            cid = c["contract_id"]
+            self.cids[cid] = len(self.cids)
+            sig = [party(p) for p in c["signatories"]]
+            obs = [p for p in c["stakeholders"] if party(p) not in sig]
+            ti = c["thin_contract_instance"]
+            return [f"{ind}create {ti['template_id']['name']} sig {parties(c['signatories'])} "
+                    f"obs {parties(obs)} arg {self.value(ti['value'])} -> {self.cid(cid)}"]
+        if "exercise" in n:
+            e = n["exercise"]
+            kind = "consuming" if e.get("consuming") else "nonconsuming"
+            head = (f"{ind}exercise {kind} {e['choice_id']} on {self.cid(e['target_contract_id'])} "
+                    f"({e['template_id']['name']}) by {parties(e['acting_parties'])} "
+                    f"arg {self.value(e['chosen_value'])}")
+            children = [l for ch in e.get("children", []) for l in self.node(ch["id"], depth + 1)]
+            # The result can name contracts the children create.
+            result = self.value(e["exercise_result"]) if e.get("exercise_result") else "?"
+            return [f"{head} -> {result}"] + children
+        return [f"{ind}unknown node: {list(n)}"]
 
 
 def reason(err):
@@ -82,55 +103,36 @@ def reason(err):
     return "other: " + err[:80]
 
 
-STRUCT = re.compile(r"^\s*(TX \d|#\d+:\d+|│|└─>|children:|Active contracts|Return value|Trace:|submissionFailed)")
-
-
-def normalise(text):
-    lines = text.splitlines()
+def normalise(response):
+    if "result" not in response:
+        return [f"script failed: {json.dumps(response)[:200]}"]
+    result = response["result"]
+    # `debug` shows the message, so it arrives in quotes.
     failures = [reason(m.group(1)) for m in
-                (re.search(r'"FAILURE [^:]*: (.*)"$', l) for l in lines) if m]
-    out, cids, i = [], {}, 0
-    node_id = None
-    while i < len(lines):
-        l = lines[i]
-        if re.match(r"^\s*TX \d", l):
-            if i + 1 < len(lines) and "submissionFailed" in lines[i + 1]:
-                who = re.search(r"actAs: \{([^}]*)\}", lines[i + 1]).group(1)
-                out.append(f"failed by {parties(who)}: {failures.pop(0) if failures else '?'}")
-                i += 2; continue
+                (re.match(r'^"FAILURE [^:]*: (.*)"$', t.get("message", ""))
+                 for t in result.get("trace_log", [])) if m]
+    run, out = Run(result), []
+    for step in result.get("script_steps", []):
+        s = step["step"]
+        if "commit" in s:
             out.append("commit")
-        elif m := re.match(r"^\s*(#\d+:\d+)\s*$", l):
-            node_id = m.group(1)
-        elif m := re.match(r"^(\s*)└─> (.*)$", l):
-            depth = (len(m.group(1)) - 2) // 4 + 1
-            head = m.group(2)
-            j, val = i + 1, []
-            while j < len(lines) and not STRUCT.match(lines[j]):
-                if lines[j].strip() != "with":
-                    val.append(lines[j].strip())
-                j += 1
-            v = value(" ".join(val))
-            ind = "  " * depth
-            if c := re.match(r"^(.*) creates (\S+)$", head):
-                cids[node_id] = f"#{len(cids)}"
-                out.append(f"{ind}create {template(c.group(2))} sig {parties(c.group(1))} arg {v} -> {cids[node_id]}")
-            elif e := re.match(r"^(.*) exercises (\S+) on (#\d+:\d+) \((\S+)\)$", head):
-                out.append(f"{ind}exercise {e.group(2)} on {cids.get(e.group(3), e.group(3))} ({template(e.group(4))}) by {parties(e.group(1))} arg {v}")
-            else:
-                out.append(f"{ind}unknown node: {head}")
-            i = j; continue
-        i += 1
+            for root in s["commit"]["tx"].get("roots", []):
+                out += run.node(root["id"], 1)
+        elif "submission_failed" in s:
+            out.append(f"failed by {parties(s['submission_failed'].get('actAs', []))}: "
+                       f"{failures.pop(0) if failures else '?'}")
     return out
 
 
-def main(oracle_dir, lean_dir):
+def main(engine_dir, lean_dir):
     ok = True
     files = sorted(pathlib.Path(lean_dir).glob("*.txt"))
     for f in files:
-        o = pathlib.Path(oracle_dir) / f.name
+        o = pathlib.Path(engine_dir) / f"transaction-{f.stem}.json"
         if not o.exists():
             print(f"MISSING in the engine's output: {f.stem}"); ok = False; continue
-        want, got = normalise(o.read_text()), f.read_text().splitlines()
+        want = normalise(json.loads(o.read_text())["response"])
+        got = f.read_text().splitlines()
         if want == got:
             print(f"same: {f.stem}")
         else:
