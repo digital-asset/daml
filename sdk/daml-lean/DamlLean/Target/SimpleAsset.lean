@@ -178,13 +178,13 @@ def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archiv
 
 /-! ## The package -/
 
-/-- The template with its choices, for commands. -/
-def SimpleAsset.impl : TemplateImpl :=
-  SimpleAsset.template.impl
-    [⟨SimpleAsset.Choices.Transfer⟩, ⟨SimpleAsset.Choices.Present⟩, ⟨SimpleAsset.Choices.Archive⟩]
+/-- The template with its choices. -/
+def SimpleAsset.entry : PkgTemplate :=
+  ⟨SimpleAsset.template,
+    [⟨SimpleAsset.Choices.Transfer⟩, ⟨SimpleAsset.Choices.Present⟩, ⟨SimpleAsset.Choices.Archive⟩]⟩
 
 /-- The package's templates by id: the vetted code when this package alone is on the ledger. -/
 def package : Package := fun tid =>
-  if tid = SimpleAsset.templateId then some SimpleAsset.impl else none
+  if tid = SimpleAsset.templateId then some SimpleAsset.entry else none
 
 end SimpleAsset

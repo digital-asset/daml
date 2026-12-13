@@ -23,28 +23,21 @@ open LedgerModel
 
 /-! ## Packages -/
 
-/-- A template as the ledger sees it: how to create a contract from an argument value, and its
-choices by name. Reading an argument value can fail; the engine does that in command
-preprocessing, before anything runs.
-Model: a template of a vetted package, as `CommandPreprocessor` types a command against it -/
-structure TemplateImpl where
-  create : Value → Option (Update ContractId)
-  choice : String → Option (Value → Option (ContractId → Update Value))
-
-/-- The vetted code: the templates by id. -/
-abbrev Package := TemplateId → Option TemplateImpl
-
-/-- A template and its choices as a `TemplateImpl`. A choice of template `α` with argument and
-result types hidden. -/
+/-- A choice of template `α`, with its argument and result types hidden. -/
 structure SomeChoice (α : Type) where
   {β γ : Type}
   ch : Choice α β γ
 
-/-- The `TemplateImpl` of a typed template and its choices. -/
-def Template.impl {α : Type} (T : Template α) (chs : List (SomeChoice α)) : TemplateImpl where
-  create v := (create T ·) <$> T.decode v
-  choice name := (chs.find? (·.ch.name == name)).map fun ⟨ch⟩ v =>
-    (fun b cid => ch.encodeResult <$> exercise T ch cid b) <$> ch.decodeArg v
+/-- A template of a vetted package, with its choices: what commands are typed against, as the
+engine's `CommandPreprocessor` does, and what the contract model of the code is read from
+(step 1.6). -/
+structure PkgTemplate where
+  {α : Type}
+  T : Template α
+  choices : List (SomeChoice α)
+
+/-- The vetted code: the templates by id. -/
+abbrev Package := TemplateId → Option PkgTemplate
 
 /-- Errors of command preprocessing: the command does not fit the vetted code.
 Engine: `refinement/CommandPreprocessor.scala:175-230` (`Error.Preprocessing`) -/
@@ -86,20 +79,20 @@ def Command.resolve (pkg : Package) : Command → Except PreprocessErr (Update U
   | .create tid arg =>
     match pkg tid with
     | none => .error (.unknownTemplate tid)
-    | some t =>
-      match t.create arg with
+    | some e =>
+      match e.T.decode arg with
       | none => .error (.badArgument tid)
-      | some u => .ok (do let _ ← u; pure ())
+      | some x => .ok (do let _ ← DamlLean.LF.create e.T x; pure ())
   | .exercise tid cid ch arg =>
     match pkg tid with
     | none => .error (.unknownTemplate tid)
-    | some t =>
-      match t.choice ch with
+    | some e =>
+      match e.choices.find? (·.ch.name == ch) with
       | none => .error (.unknownChoice tid ch)
-      | some f =>
-        match f arg with
+      | some ⟨c⟩ =>
+        match c.decodeArg arg with
         | none => .error (.badArgument tid)
-        | some u => .ok (do let _ ← u cid; pure ())
+        | some b => .ok (do let _ ← DamlLean.LF.exercise e.T c cid b; pure ())
 
 /-- The ledger state between commits.
 Model: the active contract set of the participant, plus the ledger of `LedgerModel` -/

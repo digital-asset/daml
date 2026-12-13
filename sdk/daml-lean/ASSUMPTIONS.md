@@ -118,3 +118,19 @@ D2 applies: each commit picks its time freely, which is more states.
 | D9 single requester | Lifted: `CommitReq.requesters` is a list; the root commands run with all of them as authorizers (`Engine.scala:572`). |
 | D10 single root command | Lifted: `CommitReq.commands` is a list, run in sequence in one transaction (`Compiler.scala:341-345`); a failure in any aborts the commit. |
 | D11 shortened failure messages | A1 for `ensure`. Assertion messages are Daml's own (`"Assertion failed"`). An exercise on a contract of the wrong template fails with the engine's `WronglyTypedContract`, not "no controllers". |
+
+## A11. The vetted code is disciplined (step 1.6)
+
+**What.** `reachable_valid` assumes `Disciplined pkg`: every template is filed under its own id,
+and every choice body keeps the run invariant `Inv` (the actions of the current context are a
+valid transaction from where the context started). Lean code in `Update` could break it (`set`
+the state to anything); Daml code cannot, because it reaches the state only through the
+primitives, and `create` and `exercise` keep `Inv` (`create_preserves`, `exercise_preserves`),
+as do `pure`, `bind` and `throw`.
+**Why.** The theorem is about any contract code, and a shallow embedding cannot say "built
+from the primitives" syntactically.
+**Reach.** No change: it restricts which Lean code the theorem covers, not what the model does.
+Generated code is disciplined by the lemmas above, one per construct; for `SimpleAsset` this is
+`DamlLean.Proofs.SimpleAsset.disciplined`. Choices that call each other recursively will need
+an induction on the run (phase 2).
+**Properties.** `reachable_valid` holds for disciplined code only.

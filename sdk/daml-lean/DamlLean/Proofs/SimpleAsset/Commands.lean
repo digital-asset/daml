@@ -42,16 +42,6 @@ theorem run_discard {α : Type} {x : Update α} {ps : List Party} {s s' : St}
   obtain ⟨-, rfl⟩ := Update.run_pure_ok hp
   exact ⟨a, hx⟩
 
-/-- An exercise as `Template.impl` wraps it. -/
-theorem run_exerciseV {β γ : Type} {ch : Choice SimpleAsset β γ} {cid : ContractId} {b : β}
-    {ps : List Party} {s s' : St}
-    (h : (do let _ ← (ch.encodeResult <$> exercise SimpleAsset.template ch cid b); pure () :
-      Update Unit).run ps s = some (.ok ((), s'))) :
-    ∃ r, (exercise SimpleAsset.template ch cid b).run ps s = some (.ok (r, s')) := by
-  obtain ⟨_, h⟩ := run_discard h
-  obtain ⟨r, h, -⟩ := Update.run_map_ok h
-  exact ⟨r, h⟩
-
 /-- A successful run of a command that `SimpleAsset.package` accepts has one of the four
 effects. -/
 theorem command_eff {cmd : Command} {u : Update Unit} {ps : List Party} {s s' : St}
@@ -64,11 +54,8 @@ theorem command_eff {cmd : Command} {u : Update Unit} {ps : List Party} {s s' : 
     simp only [Command.resolve, SimpleAsset.package] at hres
     split at hres <;> try contradiction
     rename_i h; split at h <;> cases h
-    simp only [SimpleAsset.impl, Template.impl, Option.map_eq_map] at hres
+    simp only [SimpleAsset.entry] at hres
     split at hres <;> try contradiction
-    rename_i hc
-    simp at hc
-    obtain ⟨a, -, rfl⟩ := hc
     cases hres
     obtain ⟨r, hx⟩ := run_discard hrun
     obtain ⟨hi, -, h1, h2⟩ := Update.run_ok_of_triple (create_eff _ _ _) pre hx
@@ -77,42 +64,35 @@ theorem command_eff {cmd : Command} {u : Update Unit} {ps : List Party} {s s' : 
     simp only [Command.resolve, SimpleAsset.package] at hres
     split at hres <;> try contradiction
     rename_i h; split at h <;> cases h
-    simp only [SimpleAsset.impl, Template.impl] at hres
+    simp only [SimpleAsset.entry] at hres
     split at hres <;> try contradiction
-    rename_i f hf
-    split at hres <;> try contradiction
-    rename_i hfa
-    cases hres
-    obtain ⟨_, hrun⟩ := run_discard hrun
+    rename_i sc hf
     simp only [List.find?, transfer_name, present_name, archive_name] at hf
     by_cases h1 : ("Transfer" == ch) = true
-    · simp only [h1, Option.map_some] at hf; cases hf
-      simp only [Functor.map, Option.map] at hfa
-      split at hfa <;> try contradiction
-      rename_i b hb; cases hfa
-      obtain ⟨r, hx, -⟩ := Update.run_map_ok hrun
+    · simp only [h1] at hf; cases hf
+      split at hres <;> try contradiction
+      cases hres
+      obtain ⟨_, hrun⟩ := run_discard hrun
       obtain ⟨c, a, hl, ht, hd, ho, -, h1, h2⟩ :=
-        Update.run_ok_of_triple (transfer_eff _ _ _ _) pre hx
+        Update.run_ok_of_triple (transfer_eff _ _ _ _) pre hrun
       rw [h1, h2]; exact .transfer _ c a _ hl ht hd ho
     simp only [h1] at hf
     by_cases h2 : ("Present" == ch) = true
-    · simp only [h2, Option.map_some] at hf; cases hf
-      simp only [Functor.map, Option.map] at hfa
-      split at hfa <;> try contradiction
-      rename_i b hb; cases hfa
-      obtain ⟨r, hx, -⟩ := Update.run_map_ok hrun
+    · simp only [h2] at hf; cases hf
+      split at hres <;> try contradiction
+      cases hres
+      obtain ⟨_, hrun⟩ := run_discard hrun
       obtain ⟨c, a, -, -, -, -, -, -, h1, h2⟩ :=
-        Update.run_ok_of_triple (present_eff _ _ _ _) pre hx
+        Update.run_ok_of_triple (present_eff _ _ _ _) pre hrun
       rw [h1, h2]; exact .present
     simp only [h2] at hf
     by_cases h3 : ("Archive" == ch) = true
-    · simp only [h3, Option.map_some] at hf; cases hf
-      simp only [Functor.map, Option.map] at hfa
-      split at hfa <;> try contradiction
-      rename_i b hb; cases hfa
-      obtain ⟨r, hx, -⟩ := Update.run_map_ok hrun
+    · simp only [h3] at hf; cases hf
+      split at hres <;> try contradiction
+      cases hres
+      obtain ⟨_, hrun⟩ := run_discard hrun
       obtain ⟨c, a, hl, ht, hd, hi, h1, h2⟩ :=
-        Update.run_ok_of_triple (archive_eff _ _ _ _) pre hx
+        Update.run_ok_of_triple (archive_eff _ _ _ _) pre hrun
       rw [h1, h2]; exact .archive _ c a hl ht hd hi
     simp [h3] at hf
 

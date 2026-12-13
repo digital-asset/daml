@@ -7,3 +7,5 @@ import DamlLean.Target.SimpleAsset
 import DamlLean.LF.Run
 import DamlLean.LF.System
 import DamlLean.Proofs.SimpleAsset.Refinement
+import DamlLean.LF.Validity
+import DamlLean.Proofs.SimpleAsset.Valid

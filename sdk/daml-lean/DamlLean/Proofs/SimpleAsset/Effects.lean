@@ -1,5 +1,9 @@
 import DamlLean.Target.SimpleAsset
 import DamlLean.LF.Run
+-- Also `DamlLean.LF.Effects`: `vcgen` on `exercise` generates auxiliary declarations
+-- (`exercise.match_1.congr_eq_1._sparseCasesOn_2`); two modules that generate them independently
+-- cannot be imported together.
+import DamlLean.LF.Effects
 
 /-!
 # Effect summaries of `SimpleAsset` (plan step 1.5)

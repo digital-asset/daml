@@ -316,3 +316,38 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
     runs, after the adequacy lemma, not in triples. That was easy, and keeps triples for code.
 - Awaiting review: the abstraction functions, `ledgerSystem`, and the two statements.
 - Next: step 1.6.
+
+## 2026-12-13 — 1.6 Valid ledgers
+
+- Done, in the first of the three sessions allowed:
+  - `DamlLean/LF/Effects.lean`: effect summaries of `create` and `exercise` for any template and
+    choice, by `vcgen`. The template's and choice's code stay arbitrary programs, through two run
+    specs (`LF.spec_run`, `Update.spec_run`: "whatever the code returns").
+  - `DamlLean/LF/Validity.lean`, for review:
+    - `codeModel pkg`, the contract model the code induces: a create conforms if a vetted
+      template computes its signatories and observers and passes `ensure`; an exercise
+      conforms if a vetted choice computes its actors and observers and a run of its body
+      produces its consequences and result.
+    - `Inv` and `Preserves`: the run invariant (the current context's actions are a valid
+      `TxOk` transaction from where the context started) and the code that keeps it.
+    - `Disciplined pkg`: templates filed under their ids; every choice body keeps `Inv`.
+    - `reachable_valid`: for disciplined code, every reachable ledger is `Ledger.Valid` for
+      `codeModel pkg`. The proof goes through `LedgerOk` and `Ledger.validInd_iff`.
+  - `DamlLean/Proofs/SimpleAsset/Valid.lean`: `SimpleAsset` is disciplined, so its reachable
+    ledgers are valid.
+  - The package table became typed (`PkgTemplate`: a template and its choices) instead of
+    closures: the contract model needs the template's functions. `resolve` types commands
+    against it. 1.5's proofs needed only small adjustments.
+  - All main theorems use the axioms `propext`, `Classical.choice`, `Quot.sound` only.
+- No mismatch between the Lean ledger model and `LedgerModel`. Two small points:
+  - The model's authorization context of consequences is `signatories ++ actors`, the
+    engine's (and ours) `actors ++ signatories`. A context is read as a set; the proof uses
+    `TxOk.mono`.
+  - The Lean model produces no fetch nodes yet.
+- Found: `vcgen` on `exercise` generates auxiliary declarations
+  (`exercise.match_1.congr_eq_1._sparseCasesOn_2`). Two modules that generate them
+  independently cannot be imported together. Worked around by importing one into the other.
+  Worth reporting upstream if it recurs.
+- `ASSUMPTIONS.md`: A11 (discipline).
+- Awaiting review: `codeModel`, `Disciplined`.
+- Next: step 1.7.
