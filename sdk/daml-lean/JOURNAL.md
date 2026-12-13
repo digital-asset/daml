@@ -60,3 +60,44 @@ by whom, what awaits review (AGENTS.md).
   confirmed once Java runs.
 - Next: with the JDK, finish 0.3 and 0.7, then 0.6 on `SimpleAsset`'s scripts; 0.5 when
   permitted. Then the end-of-phase review.
+
+## 2026-12-13 — 0.3 Tools, 0.7 Gate: done
+
+- The maintainer permitted both downloads. JDK: `sudo apt-get install -y default-jdk-headless`
+  (OpenJDK 21.0.13). Its trust store `/etc/ssl/certs/java/cacerts` was not created by the install
+  (dpkg stopped on an unrelated, pre-existing failure of the `fish` package); `sudo
+  update-ca-certificates -f` created it, including the sandbox proxy's CA.
+- `daml/smoke` builds and its test passes; `./check.sh` passes in full. Steps 0.3 and 0.7 are done.
+
+## 2026-12-13 — 0.6 An engine oracle: works, with limits
+
+- `dpm test --transactions-output DIR` writes the transaction trees of each script as HTML;
+  `spikes/engine-oracle/extract.py` turns them into text. The six scripts of `SimpleAsset.daml`
+  are in `spikes/engine-oracle/transactions/`. The README there has the command and the limits.
+- It first failed with `commitAndReleaseBuffer: invalid argument (invalid character)`: damlc ships
+  its own glibc, which reads locales only from `/usr/lib/locale/locale-archive`; there was none.
+  Fixed with `sudo apt-get install locales; sudo localedef -i en_US -f UTF-8 en_US.UTF-8` and
+  `LANG=en_US.UTF-8` (in `/etc/sandbox-persistent.sh` and `check.sh`).
+- Limits, for step 1.4: failed submissions are not in the output (only committed transactions);
+  root nodes show the actor, not the requesters; party ids get a random suffix per run;
+  values are pretty-printed Daml. Comparing needs a small parser and a normalisation of party ids.
+- The engine is that of damlc 3.5.2 (SDK 3.5.8), **not** the pinned Canton `fcef04fb`. Running the
+  pinned engine needs the damlc of this branch (0.5).
+
+## 2026-12-13 — 0.5 Build damlc: blocked on network approvals
+
+- The plan's premise is out of date: `daml` no longer builds with Nix. `dev-env/bin/dade-assist`
+  and `ci/dev-env-install.sh` are placeholders; the build is Bazel 8.9.0 through `bazelisk` with
+  bzlmod, plus a read-only remote cache (`sdk/.bazelrc`). The README still describes Nix.
+- Installed `bazelisk` 1.29.0 (linux-arm64: the sandbox is aarch64), sha256 checked as in
+  `ci/dev-env-install.sh`, to `~/.local/bin`. Bazel itself is fetched from GitHub
+  (`BAZELISK_BASE_URL`), since `releases.bazel.build` is not allowed. `~/.bazelrc` points
+  Bazel's JVM at the system trust store, for the proxy's CA.
+- `bazel build //compiler/damlc:damlc` stops at module resolution: `bcr.bazel.build` needs a
+  network approval. Probing the hosts named in `sdk/MODULE.bazel` and `sdk/bazel*/`: pending
+  approvals for `bcr.bazel.build`, `bazel-cache.da-ext.net`, `mirror.bazel.build`,
+  `downloads.haskell.org`, `api.haskell.build`, `ftp.gnu.org`, `gmplib.org`, and others;
+  default-denied: `www.haskell.org`, `zlib.net`, `sourceware.org`, `mirrors.kernel.org`.
+  More hosts may show up once module resolution passes.
+- Next: with the approvals, rerun the build (log in the job's tmp; command above), then
+  record where it stops or that the built damlc compiles `daml/smoke`.

@@ -1,0 +1,9 @@
+Transactions:
+  TX 0 1970-01-01T00:00:00Z (SimpleAsset:127:17)
+  #0:0
+  │   disclosed to (since): 'Bank-b030232e' (0), 'Bob-fa08de96' (0)
+  └─> 'Bank-b030232e' creates SimpleAsset:SimpleAsset
+                      with
+                        issuer = 'Bank-b030232e'; owner = 'Bob-fa08de96'; asset = "1 USD"
+Active contracts:  #0:0
+Return value: {}

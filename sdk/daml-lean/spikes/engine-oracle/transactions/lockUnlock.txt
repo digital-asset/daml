@@ -1,0 +1,47 @@
+Transactions:
+  pass 0 1749949200s
+  pass 1 -3600s
+  TX 2 2025-06-15T00:00:00Z (SimpleAsset:178:15)
+  #2:0
+  │   consumed by: #4:0
+  │   referenced by #4:0
+  │   disclosed to (since): 'Alice-05e8b107' (2), 'Bank-501c9270' (2)
+  └─> 'Bank-501c9270' creates SimpleAsset:SimpleAsset
+                      with
+                        issuer = 'Bank-501c9270'; owner = 'Alice-05e8b107'; asset = "1 CHF"
+  pass 3 3600s
+  TX 4 2025-06-15T01:00:00Z (SimpleAsset:183:15)
+  #4:0
+  │   disclosed to (since): 'Alice-05e8b107' (4), 'Bank-501c9270' (4),
+                            'Bob-2d0cd0f1' (4)
+  └─> 'Alice-05e8b107' and 'Bob-2d0cd0f1' exercise Lock on #2:0 (SimpleAsset:SimpleAsset)
+                                          with
+                                            holder = 'Bob-2d0cd0f1'; expiresAt = 2025-06-15T11:00:00Z
+      children:
+      #4:1
+      │   consumed by: #6:0
+      │   referenced by #6:0
+      │   disclosed to (since): 'Alice-05e8b107' (4), 'Bank-501c9270' (4),
+                                'Bob-2d0cd0f1' (4)
+      └─> 'Bank-501c9270' and 'Bob-2d0cd0f1' create SimpleAsset:LockedAsset
+                                             with
+                                               asset =
+                                                 (SimpleAsset:SimpleAsset with
+                                                    issuer = 'Bank-501c9270'; owner = 'Alice-05e8b107'; asset = "1 CHF");
+                                               holder = 'Bob-2d0cd0f1';
+                                               expiresAt = 2025-06-15T11:00:00Z
+  pass 5 39600s
+  TX 6 2025-06-15T12:00:00Z (SimpleAsset:188:14)
+  #6:0
+  │   disclosed to (since): 'Alice-05e8b107' (6), 'Bank-501c9270' (6),
+                            'Bob-2d0cd0f1' (6)
+  └─> 'Alice-05e8b107' exercises UnlockOwner on #4:1 (SimpleAsset:LockedAsset)
+      children:
+      #6:1
+      │   disclosed to (since): 'Alice-05e8b107' (6), 'Bank-501c9270' (6),
+                                'Bob-2d0cd0f1' (6)
+      └─> 'Bank-501c9270' creates SimpleAsset:SimpleAsset
+                          with
+                            issuer = 'Bank-501c9270'; owner = 'Alice-05e8b107'; asset = "1 CHF"
+Active contracts:  #6:1
+Return value: {}

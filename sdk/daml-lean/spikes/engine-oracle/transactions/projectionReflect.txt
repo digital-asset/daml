@@ -1,0 +1,24 @@
+Transactions:
+  TX 0 1970-01-01T00:00:00Z (SimpleAsset:150:19)
+  #0:0
+  │   consumed by: #1:0
+  │   referenced by #1:0
+  │   disclosed to (since): 'Alice-5e33a8f6' (0), 'Bank-005ae0b4' (0)
+  └─> 'Bank-005ae0b4' creates SimpleAsset:SimpleAsset
+                      with
+                        issuer = 'Bank-005ae0b4'; owner = 'Alice-5e33a8f6'; asset = "1 EUR"
+  TX 1 1970-01-01T00:00:00Z (SimpleAsset:152:17)
+  #1:0
+  │   disclosed to (since): 'Alice-5e33a8f6' (1), 'Bank-005ae0b4' (1)
+  └─> 'Alice-5e33a8f6' exercises Transfer on #0:0 (SimpleAsset:SimpleAsset)
+                       with
+                         newOwner = 'Bob-b4865538'
+      children:
+      #1:1
+      │   disclosed to (since): 'Alice-5e33a8f6' (1), 'Bank-005ae0b4' (1),
+                                'Bob-b4865538' (1)
+      └─> 'Bank-005ae0b4' creates SimpleAsset:SimpleAsset
+                          with
+                            issuer = 'Bank-005ae0b4'; owner = 'Bob-b4865538'; asset = "1 EUR"
+Active contracts:  #1:1
+Return value: {}

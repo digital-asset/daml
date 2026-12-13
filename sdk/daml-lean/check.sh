@@ -7,6 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$HOME/.dpm/bin:$PATH"
+export LANG=en_US.UTF-8  # damlc's bundled glibc: transaction output fails without a UTF-8 locale
 
 LEAN_ROOTS=(LedgerModel DamlLean VcgenPoc)
 fail=0

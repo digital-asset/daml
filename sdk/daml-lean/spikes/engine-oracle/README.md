@@ -1,0 +1,28 @@
+# Spike: an engine oracle (plan step 0.6)
+
+How to get, from a Daml Script run, the transactions the engine produced.
+
+```sh
+export LANG=en_US.UTF-8          # damlc's bundled glibc needs a UTF-8 locale in /usr/lib/locale/locale-archive
+dpm test --transactions-output out/tx      # one HTML file per script
+python3 -I extract.py out/tx transactions  # the same as text
+```
+
+`transactions/` holds the result for the six scripts of `SimpleAsset.daml`: per committed
+transaction, the tree of nodes (create, exercise with actor, choice and argument, children),
+with consumption, references and disclosure. What it does not give:
+
+- **Failed submissions.** Only committed transactions are listed. A script that expects a failure
+  (`tryCommands`) shows the transactions before it; the failure itself and its reason are not
+  in the file.
+- **Requesters.** A root node shows the acting party (`'Alice' exercises …`), not the set of
+  parties the command was submitted as.
+- **Stable identifiers.** Party ids carry a random suffix per run (`'Alice-901d787a'`); contract
+  ids are positional (`#1:0`). A comparison has to normalise party ids.
+- **Structured values.** Arguments are pretty-printed Daml, not a machine format.
+
+Which engine: the Daml Script service of the damlc that `dpm` runs, damlc 3.5.2 from SDK 3.5.8
+(`~/.dpm/cache/components/damlc/3.5.2`). Its engine is that of SDK 3.5.x, **not** the Canton
+commit the branch pins (`fcef04fb`, Canton 3.9.0-snapshot). To run the pinned engine, run the
+scripts with the damlc built from this branch (step 0.5) or against a Canton sandbox of that
+version.
