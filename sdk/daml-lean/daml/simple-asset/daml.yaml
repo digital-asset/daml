@@ -1,0 +1,7 @@
+sdk-version: 3.5.8
+name: simple-asset
+version: 0.0.1
+source: daml
+dependencies:
+  - daml-prim
+  - daml-stdlib

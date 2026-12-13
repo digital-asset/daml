@@ -1,7 +1,0 @@
-module Smoke where
-
-import Daml.Script
-
--- An empty package for the gate: it checks that damlc and Daml Script run.
-smoke : Script ()
-smoke = pure ()

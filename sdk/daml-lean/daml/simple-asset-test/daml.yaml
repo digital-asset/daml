@@ -1,8 +1,10 @@
 sdk-version: 3.5.8
-name: daml-lean-smoke
+name: simple-asset-test
 version: 0.0.1
 source: daml
 dependencies:
   - daml-prim
   - daml-stdlib
   - daml-script
+data-dependencies:
+  - ../simple-asset/.daml/dist/simple-asset-0.0.1.dar

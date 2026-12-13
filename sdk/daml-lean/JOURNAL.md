@@ -162,3 +162,27 @@ Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm`
 - `lean-toolchain` of the package and of `docs/lf-embedding/poc/` set to v4.36.0. Everything
   builds unchanged and without warnings, `VcgenPoc` included: the 4.35 → 4.36 step cost nothing.
   `./check.sh` passes.
+
+## 2026-12-13 — Phase 0 reviewed; 1.1 Look at the LF
+
+- The maintainer approved starting phase 1 (2026-12-13). Layout review later.
+- Vendored `SimpleAsset` as `daml/simple-asset` (template) and `daml/simple-asset-test`
+  (scripts, with the template's DAR as a data dependency); replaced `daml/smoke`.
+  `daml/SOURCE.md` lists the changes. **Finding:** upstream's `SimpleAsset.daml` has grown
+  since the plan was written: #23679 added a `Lock` choice and a second template `LockedAsset`
+  with ledger time. Removed for phase 1, which is about `SimpleAsset` with `Transfer` and
+  `Present`; proposed as material for phase 2. The four remaining scripts pass.
+- Read the LF (`notes/simple-asset-lf.md`, the dump in `notes/simple-asset.lf.txt`): Daml-LF 2.2,
+  114 items for 29 lines of Daml. About 15 carry the code's meaning, all reachable from the
+  template's clauses; the rest is class machinery (to/from `Any`, `Has*` instances,
+  `GetField`/`SetField`), derived `Show` and `Eq`, and export metadata.
+- Learned, for step 1.2 and the generator:
+  - Translate from the template and follow references; that skips about 85% of the module.
+  - The `ensure` failure message calls `show this` and so reaches derived `Show`, though the
+    branch is dead here. Proposal: treat the message as opaque `Text` or translate `Show`;
+    decide in 1.2.
+  - A type-class dictionary appears already in phase 1: `assert` is called with
+    `$fCanAssertUpdate`. It is a constant and can be inlined for now.
+  - Choices carry explicit `observer Just […]` and `authority Nothing`; the compiler adds an
+    `Archive` choice to every template.
+- Next: step 1.2, the target by hand.

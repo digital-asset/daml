@@ -1,0 +1,798 @@
+package c0914b57b3b6edd7e4010a505832c50639e367ccc6938b3ea234a5cf691e5405
+daml-lf 2.2
+metadata simple-asset-0.0.1
+imports Right {11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368,8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08}
+
+module SimpleAsset where
+record @serializable Present = {actor : Party; viewer : Party}
+record @serializable Transfer = {newOwner : Party}
+record @serializable SimpleAsset =
+  {issuer : Party; owner : Party; asset : Text}
+def $sel:viewer:Present : SimpleAsset:Present -> Party =
+  \(ds : SimpleAsset:Present). SimpleAsset:Present.viewer ds
+def $sel:owner:SimpleAsset : SimpleAsset:SimpleAsset -> Party =
+  \(ds : SimpleAsset:SimpleAsset). SimpleAsset:SimpleAsset.owner ds
+def $sel:newOwner:Transfer : SimpleAsset:Transfer -> Party =
+  \(ds : SimpleAsset:Transfer). SimpleAsset:Transfer.newOwner ds
+def $sel:issuer:SimpleAsset : SimpleAsset:SimpleAsset -> Party =
+  \(ds : SimpleAsset:SimpleAsset). SimpleAsset:SimpleAsset.issuer ds
+def $sel:asset:SimpleAsset : SimpleAsset:SimpleAsset -> Text =
+  \(ds : SimpleAsset:SimpleAsset). SimpleAsset:SimpleAsset.asset ds
+def $sel:actor:Present : SimpleAsset:Present -> Party =
+  \(ds : SimpleAsset:Present). SimpleAsset:Present.actor ds
+def $fSetField"viewer"PresentParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:SetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_viewer :
+                                                                                                                                                                                                                                             Unit>) SimpleAsset:Present Party =
+  <m_setField =
+     \(_ : Unit) ($$v1 : Party) ($$v2 : SimpleAsset:Present).
+       SimpleAsset:Present {$$v2 with viewer = $$v1}>
+def $fSetField"owner"SimpleAssetParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:SetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_owner :
+                                                                                                                                                                                                                                                Unit>) SimpleAsset:SimpleAsset Party =
+  <m_setField =
+     \(_ : Unit) ($$v1 : Party) ($$v2 : SimpleAsset:SimpleAsset).
+       SimpleAsset:SimpleAsset {$$v2 with owner = $$v1}>
+def $fSetField"newOwner"TransferParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:SetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_newOwner :
+                                                                                                                                                                                                                                                Unit>) SimpleAsset:Transfer Party =
+  <m_setField =
+     \(_ : Unit) ($$v1 : Party) ($$v2 : SimpleAsset:Transfer).
+       SimpleAsset:Transfer {$$v2 with newOwner = $$v1}>
+def $fSetField"issuer"SimpleAssetParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:SetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_issuer :
+                                                                                                                                                                                                                                                 Unit>) SimpleAsset:SimpleAsset Party =
+  <m_setField =
+     \(_ : Unit) ($$v1 : Party) ($$v2 : SimpleAsset:SimpleAsset).
+       SimpleAsset:SimpleAsset {$$v2 with issuer = $$v1}>
+def $fSetField"asset"SimpleAssetText : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:SetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_asset :
+                                                                                                                                                                                                                                               Unit>) SimpleAsset:SimpleAsset Text =
+  <m_setField =
+     \(_ : Unit) ($$v1 : Text) ($$v2 : SimpleAsset:SimpleAsset).
+       SimpleAsset:SimpleAsset {$$v2 with asset = $$v1}>
+def $fSetField"actor"PresentParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:SetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_actor :
+                                                                                                                                                                                                                                            Unit>) SimpleAsset:Present Party =
+  <m_setField =
+     \(_ : Unit) ($$v1 : Party) ($$v2 : SimpleAsset:Present).
+       SimpleAsset:Present {$$v2 with actor = $$v1}>
+def $fHasToAnyTemplateSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasToAnyTemplate SimpleAsset:SimpleAsset =
+  <m__toAnyTemplate =
+     \(_ : Unit) (template : SimpleAsset:SimpleAsset).
+       to_any @SimpleAsset:SimpleAsset template>
+def $$sc_$fHasToAnyChoiceSimpleAssetTransferContractId_1 : SimpleAsset:Transfer -> Any =
+  \(choice : SimpleAsset:Transfer).
+    to_any @SimpleAsset:Transfer choice
+def $$sc_$fHasToAnyChoiceSimpleAssetTransferContractId_2 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> SimpleAsset:Transfer -> Any =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      SimpleAsset:$$sc_$fHasToAnyChoiceSimpleAssetTransferContractId_1
+def $fHasToAnyChoiceSimpleAssetTransferContractId : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasToAnyChoice SimpleAsset:SimpleAsset SimpleAsset:Transfer (ContractId SimpleAsset:SimpleAsset) =
+  <m__toAnyChoice =
+     \(_ : Unit).
+       SimpleAsset:$$sc_$fHasToAnyChoiceSimpleAssetTransferContractId_2>
+def $$sc_$fHasToAnyChoiceSimpleAssetPresentSimpleAsset_1 : SimpleAsset:Present -> Any =
+  \(choice : SimpleAsset:Present). to_any @SimpleAsset:Present choice
+def $$sc_$fHasToAnyChoiceSimpleAssetPresentSimpleAsset_2 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> SimpleAsset:Present -> Any =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      SimpleAsset:$$sc_$fHasToAnyChoiceSimpleAssetPresentSimpleAsset_1
+def $fHasToAnyChoiceSimpleAssetPresentSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasToAnyChoice SimpleAsset:SimpleAsset SimpleAsset:Present SimpleAsset:SimpleAsset =
+  <m__toAnyChoice =
+     \(_ : Unit).
+       SimpleAsset:$$sc_$fHasToAnyChoiceSimpleAssetPresentSimpleAsset_2>
+def $$sc_$fHasToAnyChoiceSimpleAssetArchive()_1 : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive -> Any =
+  \(choice : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive).
+    to_any
+      @9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive
+      choice
+def $$sc_$fHasToAnyChoiceSimpleAssetArchive()_2 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive -> Any =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      SimpleAsset:$$sc_$fHasToAnyChoiceSimpleAssetArchive()_1
+def $fHasToAnyChoiceSimpleAssetArchive() : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasToAnyChoice SimpleAsset:SimpleAsset 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive Unit =
+  <m__toAnyChoice =
+     \(_ : Unit).
+       SimpleAsset:$$sc_$fHasToAnyChoiceSimpleAssetArchive()_2>
+def $$sc_$fHasTemplateTypeRepSimpleAsset_1 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> TypeRep =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      type_rep @SimpleAsset:SimpleAsset
+def $fHasTemplateTypeRepSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasTemplateTypeRep SimpleAsset:SimpleAsset =
+  <m__templateTypeRep =
+     \(_ : Unit). SimpleAsset:$$sc_$fHasTemplateTypeRepSimpleAsset_1>
+def $fHasFromAnyTemplateSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasFromAnyTemplate SimpleAsset:SimpleAsset =
+  <m__fromAnyTemplate =
+     \(_ : Unit) (any : Any). from_any @SimpleAsset:SimpleAsset any>
+def $$sc_$fHasFromAnyChoiceSimpleAssetTransferContractId_1 : Any -> Optional SimpleAsset:Transfer =
+  \(any : Any). from_any @SimpleAsset:Transfer any
+def $$sc_$fHasFromAnyChoiceSimpleAssetTransferContractId_2 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> Any -> Optional SimpleAsset:Transfer =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      SimpleAsset:$$sc_$fHasFromAnyChoiceSimpleAssetTransferContractId_1
+def $fHasFromAnyChoiceSimpleAssetTransferContractId : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasFromAnyChoice SimpleAsset:SimpleAsset SimpleAsset:Transfer (ContractId SimpleAsset:SimpleAsset) =
+  <m__fromAnyChoice =
+     \(_ : Unit).
+       SimpleAsset:$$sc_$fHasFromAnyChoiceSimpleAssetTransferContractId_2>
+def $$sc_$fHasFromAnyChoiceSimpleAssetPresentSimpleAsset_1 : Any -> Optional SimpleAsset:Present =
+  \(any : Any). from_any @SimpleAsset:Present any
+def $$sc_$fHasFromAnyChoiceSimpleAssetPresentSimpleAsset_2 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> Any -> Optional SimpleAsset:Present =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      SimpleAsset:$$sc_$fHasFromAnyChoiceSimpleAssetPresentSimpleAsset_1
+def $fHasFromAnyChoiceSimpleAssetPresentSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasFromAnyChoice SimpleAsset:SimpleAsset SimpleAsset:Present SimpleAsset:SimpleAsset =
+  <m__fromAnyChoice =
+     \(_ : Unit).
+       SimpleAsset:$$sc_$fHasFromAnyChoiceSimpleAssetPresentSimpleAsset_2>
+def $$sc_$fHasFromAnyChoiceSimpleAssetArchive()_1 : Any -> Optional 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive =
+  \(any : Any).
+    from_any
+      @9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive
+      any
+def $$sc_$fHasFromAnyChoiceSimpleAssetArchive()_2 : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> Any -> Optional 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive =
+  /\(proxy : * -> *).
+    \(_ : proxy SimpleAsset:SimpleAsset).
+      SimpleAsset:$$sc_$fHasFromAnyChoiceSimpleAssetArchive()_1
+def $fHasFromAnyChoiceSimpleAssetArchive() : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasFromAnyChoice SimpleAsset:SimpleAsset 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive Unit =
+  <m__fromAnyChoice =
+     \(_ : Unit).
+       SimpleAsset:$$sc_$fHasFromAnyChoiceSimpleAssetArchive()_2>
+def $fHasFetchSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasFetch SimpleAsset:SimpleAsset =
+  <m_fetch =
+     \(_ : Unit) (this : ContractId SimpleAsset:SimpleAsset).
+       fetch @SimpleAsset:SimpleAsset this>
+def $fHasExerciseSimpleAssetTransferContractId : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasExercise SimpleAsset:SimpleAsset SimpleAsset:Transfer (ContractId SimpleAsset:SimpleAsset) =
+  <m_exercise =
+     \(_ : Unit) (this : ContractId SimpleAsset:SimpleAsset) (arg : SimpleAsset:Transfer).
+       exercise @SimpleAsset:SimpleAsset Transfer this arg>
+def $fHasExerciseSimpleAssetPresentSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasExercise SimpleAsset:SimpleAsset SimpleAsset:Present SimpleAsset:SimpleAsset =
+  <m_exercise =
+     \(_ : Unit) (this : ContractId SimpleAsset:SimpleAsset) (arg : SimpleAsset:Present).
+       exercise @SimpleAsset:SimpleAsset Present this arg>
+def $fHasExerciseSimpleAssetArchive() : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasExercise SimpleAsset:SimpleAsset 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive Unit =
+  <m_exercise =
+     \(_ : Unit) (this : ContractId SimpleAsset:SimpleAsset) (arg : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive).
+       exercise @SimpleAsset:SimpleAsset Archive this arg>
+def $fHasCreateSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasCreate SimpleAsset:SimpleAsset =
+  <m_create =
+     \(_ : Unit) (this : SimpleAsset:SimpleAsset).
+       create @SimpleAsset:SimpleAsset this>
+def $fGetField"viewer"PresentParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:GetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_viewer :
+                                                                                                                                                                                                                                             Unit>) SimpleAsset:Present Party =
+  <m_getField =
+     \(_ : Unit) ($$v1 : SimpleAsset:Present).
+       SimpleAsset:Present.viewer $$v1>
+def $fGetField"owner"SimpleAssetParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:GetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_owner :
+                                                                                                                                                                                                                                                Unit>) SimpleAsset:SimpleAsset Party =
+  <m_getField =
+     \(_ : Unit) ($$v1 : SimpleAsset:SimpleAsset).
+       SimpleAsset:SimpleAsset.owner $$v1>
+def $fGetField"newOwner"TransferParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:GetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_newOwner :
+                                                                                                                                                                                                                                                Unit>) SimpleAsset:Transfer Party =
+  <m_getField =
+     \(_ : Unit) ($$v1 : SimpleAsset:Transfer).
+       SimpleAsset:Transfer.newOwner $$v1>
+def $fGetField"issuer"SimpleAssetParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:GetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_issuer :
+                                                                                                                                                                                                                                                 Unit>) SimpleAsset:SimpleAsset Party =
+  <m_getField =
+     \(_ : Unit) ($$v1 : SimpleAsset:SimpleAsset).
+       SimpleAsset:SimpleAsset.issuer $$v1>
+def $fGetField"asset"SimpleAssetText : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:GetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_asset :
+                                                                                                                                                                                                                                               Unit>) SimpleAsset:SimpleAsset Text =
+  <m_getField =
+     \(_ : Unit) ($$v1 : SimpleAsset:SimpleAsset).
+       SimpleAsset:SimpleAsset.asset $$v1>
+def $fGetField"actor"PresentParty : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Record:GetField (ab068e2f920d0e06347975c2a342b71f8b8e3b4be0f02ead9442caac51aa8877:DA.Internal.PromotedText:PromotedText <_actor :
+                                                                                                                                                                                                                                            Unit>) SimpleAsset:Present Party =
+  <m_getField =
+     \(_ : Unit) ($$v1 : SimpleAsset:Present).
+       SimpleAsset:Present.actor $$v1>
+def $csignatory : SimpleAsset:SimpleAsset -> List Party =
+  \(this : SimpleAsset:SimpleAsset).
+    let ds : Party = SimpleAsset:SimpleAsset.issuer this
+    in 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:$ctoParties
+         ds
+def $fHasSignatorySimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasSignatory SimpleAsset:SimpleAsset =
+  <m_signatory = \(_ : Unit). SimpleAsset:$csignatory>
+def $$sc_$cshowsPrec2_1 : Party -> Text -> Text =
+  8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.LF:$cshowsPrec3
+    0
+def $$sc_$cshowsPrec2_2 : Text -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show.Text:showsPrecText
+    0
+def $$sc_$cshowsPrec2_3 : Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+    "}"
+def $$sc_$cshowsPrec2_4 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "asset = ")
+def $$sc_$cshowsPrec2_5 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showCommaSpace
+def $$sc_$cshowsPrec2_6 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "owner = ")
+def $$sc_$cshowsPrec2_7 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "issuer = ")
+def $$sc_$cshowsPrec2_8 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "SimpleAsset {")
+def $cshowsPrec2 : Int64 -> SimpleAsset:SimpleAsset -> Text -> Text =
+  \(a : Int64) (ds : SimpleAsset:SimpleAsset).
+    let b1 : Party = SimpleAsset:SimpleAsset.issuer ds
+        b2 : Party = SimpleAsset:SimpleAsset.owner ds
+        b3 : Text = SimpleAsset:SimpleAsset.asset ds
+    in 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showParen
+         (GREATER_EQ @Int64 a 11)
+         (SimpleAsset:$$sc_$cshowsPrec2_8
+            (SimpleAsset:$$sc_$cshowsPrec2_7
+               (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+                  @Text
+                  @Text
+                  @Text
+                  (SimpleAsset:$$sc_$cshowsPrec2_1 b1)
+                  (SimpleAsset:$$sc_$cshowsPrec2_5
+                     (SimpleAsset:$$sc_$cshowsPrec2_6
+                        (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+                           @Text
+                           @Text
+                           @Text
+                           (SimpleAsset:$$sc_$cshowsPrec2_1 b2)
+                           (SimpleAsset:$$sc_$cshowsPrec2_5
+                              (SimpleAsset:$$sc_$cshowsPrec2_4
+                                 (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+                                    @Text
+                                    @Text
+                                    @Text
+                                    (SimpleAsset:$$sc_$cshowsPrec2_2 b3)
+                                    SimpleAsset:$$sc_$cshowsPrec2_3)))))))))
+def $$sc_$cshowsPrec1_1 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "newOwner = ")
+def $$sc_$cshowsPrec1_2 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "Transfer {")
+def $cshowsPrec1 : Int64 -> SimpleAsset:Transfer -> Text -> Text =
+  \(a : Int64) (ds : SimpleAsset:Transfer).
+    let b1 : Party = SimpleAsset:Transfer.newOwner ds
+    in 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showParen
+         (GREATER_EQ @Int64 a 11)
+         (SimpleAsset:$$sc_$cshowsPrec1_2
+            (SimpleAsset:$$sc_$cshowsPrec1_1
+               (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+                  @Text
+                  @Text
+                  @Text
+                  (SimpleAsset:$$sc_$cshowsPrec2_1 b1)
+                  SimpleAsset:$$sc_$cshowsPrec2_3)))
+def $$sc_$cshowsPrec_1 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "viewer = ")
+def $$sc_$cshowsPrec_2 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "actor = ")
+def $$sc_$cshowsPrec_3 : (Text -> Text) -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+    @Text
+    @Text
+    @Text
+    (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showString
+       "Present {")
+def $cshowsPrec : Int64 -> SimpleAsset:Present -> Text -> Text =
+  \(a : Int64) (ds : SimpleAsset:Present).
+    let b1 : Party = SimpleAsset:Present.actor ds
+        b2 : Party = SimpleAsset:Present.viewer ds
+    in 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:showParen
+         (GREATER_EQ @Int64 a 11)
+         (SimpleAsset:$$sc_$cshowsPrec_3
+            (SimpleAsset:$$sc_$cshowsPrec_2
+               (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+                  @Text
+                  @Text
+                  @Text
+                  (SimpleAsset:$$sc_$cshowsPrec2_1 b1)
+                  (SimpleAsset:$$sc_$cshowsPrec2_5
+                     (SimpleAsset:$$sc_$cshowsPrec_1
+                        (11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Base:.
+                           @Text
+                           @Text
+                           @Text
+                           (SimpleAsset:$$sc_$cshowsPrec2_1 b2)
+                           SimpleAsset:$$sc_$cshowsPrec2_3))))))
+def $cshow2 : SimpleAsset:SimpleAsset -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:$dmshow
+    @SimpleAsset:SimpleAsset
+    SimpleAsset:$fShowSimpleAsset
+def $fShowSimpleAsset : 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:Show SimpleAsset:SimpleAsset =
+  <m_showsPrec = \(_ : Unit). SimpleAsset:$cshowsPrec2;
+   m_show = \(_ : Unit). SimpleAsset:$cshow2;
+   m_showList = \(_ : Unit). SimpleAsset:$cshowList2>
+def $cshowList2 : List SimpleAsset:SimpleAsset -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:$dmshowList
+    @SimpleAsset:SimpleAsset
+    SimpleAsset:$fShowSimpleAsset
+def $cshow1 : SimpleAsset:Transfer -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:$dmshow
+    @SimpleAsset:Transfer
+    SimpleAsset:$fShowTransfer
+def $fShowTransfer : 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:Show SimpleAsset:Transfer =
+  <m_showsPrec = \(_ : Unit). SimpleAsset:$cshowsPrec1;
+   m_show = \(_ : Unit). SimpleAsset:$cshow1;
+   m_showList = \(_ : Unit). SimpleAsset:$cshowList1>
+def $cshowList1 : List SimpleAsset:Transfer -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:$dmshowList
+    @SimpleAsset:Transfer
+    SimpleAsset:$fShowTransfer
+def $cshow : SimpleAsset:Present -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:$dmshow
+    @SimpleAsset:Present
+    SimpleAsset:$fShowPresent
+def $fShowPresent : 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:Show SimpleAsset:Present =
+  <m_showsPrec = \(_ : Unit). SimpleAsset:$cshowsPrec;
+   m_show = \(_ : Unit). SimpleAsset:$cshow;
+   m_showList = \(_ : Unit). SimpleAsset:$cshowList>
+def $cshowList : List SimpleAsset:Present -> Text -> Text =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Show:$dmshowList
+    @SimpleAsset:Present
+    SimpleAsset:$fShowPresent
+def $cobserver : SimpleAsset:SimpleAsset -> List Party =
+  \(this : SimpleAsset:SimpleAsset).
+    let ds1 : Party = SimpleAsset:SimpleAsset.owner this
+    in 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:$ctoParties
+         ds1
+def $fHasObserverSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasObserver SimpleAsset:SimpleAsset =
+  <m_observer = \(_ : Unit). SimpleAsset:$cobserver>
+def $censure : SimpleAsset:SimpleAsset -> Bool =
+  \(this : SimpleAsset:SimpleAsset). true
+def $fHasEnsureSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasEnsure SimpleAsset:SimpleAsset =
+  <m_ensure = \(_ : Unit). SimpleAsset:$censure>
+def $$sc_$carchive_1 : ContractId SimpleAsset:SimpleAsset -> 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive -> Update Unit =
+  \(this : ContractId SimpleAsset:SimpleAsset) (arg : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive).
+    exercise @SimpleAsset:SimpleAsset Archive this arg
+def $$sc_$carchive_2 : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive =
+  9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive
+    {}
+def $carchive : ContractId SimpleAsset:SimpleAsset -> Update Unit =
+  \(cid : ContractId SimpleAsset:SimpleAsset).
+    SimpleAsset:$$sc_$carchive_1 cid SimpleAsset:$$sc_$carchive_2
+def $fHasArchiveSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:HasArchive SimpleAsset:SimpleAsset =
+  <m_archive = \(_ : Unit). SimpleAsset:$carchive>
+def $c_isInterfaceType : forall (proxy : * -> *). proxy SimpleAsset:SimpleAsset -> Bool =
+  /\(proxy : * -> *). \(ds : proxy SimpleAsset:SimpleAsset). false
+def $fHasIsInterfaceTypeSimpleAsset : 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Desugar:HasIsInterfaceType SimpleAsset:SimpleAsset =
+  <m__isInterfaceType = \(_ : Unit). SimpleAsset:$c_isInterfaceType>
+def $c==2 : SimpleAsset:Present -> SimpleAsset:Present -> Bool =
+  \(ds : SimpleAsset:Present) (ds1 : SimpleAsset:Present).
+    let a1 : Party = SimpleAsset:Present.actor ds
+        a2 : Party = SimpleAsset:Present.viewer ds
+        b1 : Party = SimpleAsset:Present.actor ds1
+        b2 : Party = SimpleAsset:Present.viewer ds1
+    in case EQUAL @Party a1 b1 of
+         true -> EQUAL @Party a2 b2
+         false -> false
+def $c==1 : SimpleAsset:Transfer -> SimpleAsset:Transfer -> Bool =
+  \(ds : SimpleAsset:Transfer) (ds1 : SimpleAsset:Transfer).
+    let a1 : Party = SimpleAsset:Transfer.newOwner ds
+        b1 : Party = SimpleAsset:Transfer.newOwner ds1
+    in EQUAL @Party a1 b1
+def $c== : SimpleAsset:SimpleAsset -> SimpleAsset:SimpleAsset -> Bool =
+  \(ds : SimpleAsset:SimpleAsset) (ds1 : SimpleAsset:SimpleAsset).
+    let a1 : Party = SimpleAsset:SimpleAsset.issuer ds
+        a2 : Party = SimpleAsset:SimpleAsset.owner ds
+        a3 : Text = SimpleAsset:SimpleAsset.asset ds
+        b1 : Party = SimpleAsset:SimpleAsset.issuer ds1
+        b2 : Party = SimpleAsset:SimpleAsset.owner ds1
+        b3 : Text = SimpleAsset:SimpleAsset.asset ds1
+    in case EQUAL @Party a1 b1 of
+         true ->
+           case EQUAL @Party a2 b2 of
+             true -> EQUAL @Text a3 b3
+             false -> false
+         false -> false
+def $c/=2 : SimpleAsset:Present -> SimpleAsset:Present -> Bool =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Classes:$dm/=
+    @SimpleAsset:Present
+    SimpleAsset:$fEqPresent
+def $fEqPresent : 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Classes:Eq SimpleAsset:Present =
+  <m_== = \(_ : Unit). SimpleAsset:$c==2;
+   m_/= = \(_ : Unit). SimpleAsset:$c/=2>
+def $c/=1 : SimpleAsset:Transfer -> SimpleAsset:Transfer -> Bool =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Classes:$dm/=
+    @SimpleAsset:Transfer
+    SimpleAsset:$fEqTransfer
+def $fEqTransfer : 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Classes:Eq SimpleAsset:Transfer =
+  <m_== = \(_ : Unit). SimpleAsset:$c==1;
+   m_/= = \(_ : Unit). SimpleAsset:$c/=1>
+def $c/= : SimpleAsset:SimpleAsset -> SimpleAsset:SimpleAsset -> Bool =
+  11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Classes:$dm/=
+    @SimpleAsset:SimpleAsset
+    SimpleAsset:$fEqSimpleAsset
+def $fEqSimpleAsset : 11978acf1971ebffa32ef626228faaf06526c0693e80117558f2abc795274368:GHC.Classes:Eq SimpleAsset:SimpleAsset =
+  <m_== = \(_ : Unit). SimpleAsset:$c==;
+   m_/= = \(_ : Unit). SimpleAsset:$c/=>
+def $WTransfer : Party -> SimpleAsset:Transfer =
+  \(dt_a1je : Party). SimpleAsset:Transfer {newOwner = dt_a1je}
+def $WSimpleAsset : Party -> Party -> Text -> SimpleAsset:SimpleAsset =
+  \(dt_a1fC : Party) (dt_a1fD : Party) (dt_a1fE : Text).
+    SimpleAsset:SimpleAsset
+      {issuer = dt_a1fC; owner = dt_a1fD; asset = dt_a1fE}
+def $WPresent : Party -> Party -> SimpleAsset:Present =
+  \(dt_a1jW : Party) (dt_a1jX : Party).
+    SimpleAsset:Present {actor = dt_a1jW; viewer = dt_a1jX}
+def $$imports : <_1 :
+                   <_1 :
+                      <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+                         Unit>;
+                    _2 :
+                      <_1 : <DA : Unit>;
+                       _2 : <Internal : Unit>;
+                       _3 : <Exception : Unit>>>;
+                 _2 :
+                   <_1 :
+                      <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+                         Unit>;
+                    _2 :
+                      <_1 : <DA : Unit>; _2 : <Internal : Unit>; _3 : <Fail : Unit>>>;
+                 _3 :
+                   <_1 :
+                      <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+                         Unit>;
+                    _2 :
+                      <_1 : <DA : Unit>;
+                       _2 : <Internal : Unit>;
+                       _3 : <Interface : Unit>;
+                       _4 : <AnyView : Unit>>>;
+                 _4 :
+                   <_1 :
+                      <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+                         Unit>;
+                    _2 :
+                      <_1 : <DA : Unit>; _2 : <Internal : Unit>; _3 : <Prelude : Unit>>>;
+                 _5 :
+                   <_1 :
+                      <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+                         Unit>;
+                    _2 :
+                      <_1 : <DA : Unit>;
+                       _2 : <Internal : Unit>;
+                       _3 : <Serializable : Unit>;
+                       _4 : <Instances : Unit>>>;
+                 _6 :
+                   <_1 :
+                      <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+                         Unit>;
+                    _2 :
+                      <_1 : <DA : Unit>;
+                       _2 : <Internal : Unit>;
+                       _3 : <Template : Unit>;
+                       _4 : <Functions : Unit>>>> =
+  ERROR
+    @<_1 :
+        <_1 :
+           <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+              Unit>;
+         _2 :
+           <_1 : <DA : Unit>;
+            _2 : <Internal : Unit>;
+            _3 : <Exception : Unit>>>;
+      _2 :
+        <_1 :
+           <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+              Unit>;
+         _2 :
+           <_1 : <DA : Unit>; _2 : <Internal : Unit>; _3 : <Fail : Unit>>>;
+      _3 :
+        <_1 :
+           <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+              Unit>;
+         _2 :
+           <_1 : <DA : Unit>;
+            _2 : <Internal : Unit>;
+            _3 : <Interface : Unit>;
+            _4 : <AnyView : Unit>>>;
+      _4 :
+        <_1 :
+           <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+              Unit>;
+         _2 :
+           <_1 : <DA : Unit>; _2 : <Internal : Unit>; _3 : <Prelude : Unit>>>;
+      _5 :
+        <_1 :
+           <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+              Unit>;
+         _2 :
+           <_1 : <DA : Unit>;
+            _2 : <Internal : Unit>;
+            _3 : <Serializable : Unit>;
+            _4 : <Instances : Unit>>>;
+      _6 :
+        <_1 :
+           <8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08 :
+              Unit>;
+         _2 :
+           <_1 : <DA : Unit>;
+            _2 : <Internal : Unit>;
+            _3 : <Template : Unit>;
+            _4 : <Functions : Unit>>>>
+    "undefined"
+def $$explicitExports : Unit = ERROR @Unit "undefined"
+def $$explicitExport2 : <ExportInfoTC :
+                           <_1 :
+                              <_1 : Unit;
+                               _2 : <_1 : <SimpleAsset : Unit>>;
+                               _3 : <_1 : <TcClsName : Unit>; _2 : <SimpleAsset : Unit>>>;
+                            _2 :
+                              <_1 :
+                                 <_1 : Unit;
+                                  _2 : <_1 : <SimpleAsset : Unit>>;
+                                  _3 : <_1 : <DataName : Unit>; _2 : <SimpleAsset : Unit>>>>;
+                            _3 :
+                              <_1 :
+                                 <_1 : <asset : Unit>;
+                                  _2 : <True : Unit>;
+                                  _3 :
+                                    <_1 : Unit;
+                                     _2 : <_1 : <SimpleAsset : Unit>>;
+                                     _3 :
+                                       <_1 : <VarName : Unit>;
+                                        _2 : <$sel:asset:SimpleAsset : Unit>>>>;
+                               _2 :
+                                 <_1 : <issuer : Unit>;
+                                  _2 : <True : Unit>;
+                                  _3 :
+                                    <_1 : Unit;
+                                     _2 : <_1 : <SimpleAsset : Unit>>;
+                                     _3 :
+                                       <_1 : <VarName : Unit>;
+                                        _2 : <$sel:issuer:SimpleAsset : Unit>>>>;
+                               _3 :
+                                 <_1 : <owner : Unit>;
+                                  _2 : <True : Unit>;
+                                  _3 :
+                                    <_1 : Unit;
+                                     _2 : <_1 : <SimpleAsset : Unit>>;
+                                     _3 :
+                                       <_1 : <VarName : Unit>;
+                                        _2 : <$sel:owner:SimpleAsset : Unit>>>>>>> =
+  ERROR
+    @<ExportInfoTC :
+        <_1 :
+           <_1 : Unit;
+            _2 : <_1 : <SimpleAsset : Unit>>;
+            _3 : <_1 : <TcClsName : Unit>; _2 : <SimpleAsset : Unit>>>;
+         _2 :
+           <_1 :
+              <_1 : Unit;
+               _2 : <_1 : <SimpleAsset : Unit>>;
+               _3 : <_1 : <DataName : Unit>; _2 : <SimpleAsset : Unit>>>>;
+         _3 :
+           <_1 :
+              <_1 : <asset : Unit>;
+               _2 : <True : Unit>;
+               _3 :
+                 <_1 : Unit;
+                  _2 : <_1 : <SimpleAsset : Unit>>;
+                  _3 :
+                    <_1 : <VarName : Unit>; _2 : <$sel:asset:SimpleAsset : Unit>>>>;
+            _2 :
+              <_1 : <issuer : Unit>;
+               _2 : <True : Unit>;
+               _3 :
+                 <_1 : Unit;
+                  _2 : <_1 : <SimpleAsset : Unit>>;
+                  _3 :
+                    <_1 : <VarName : Unit>; _2 : <$sel:issuer:SimpleAsset : Unit>>>>;
+            _3 :
+              <_1 : <owner : Unit>;
+               _2 : <True : Unit>;
+               _3 :
+                 <_1 : Unit;
+                  _2 : <_1 : <SimpleAsset : Unit>>;
+                  _3 :
+                    <_1 : <VarName : Unit>; _2 : <$sel:owner:SimpleAsset : Unit>>>>>>>
+    "undefined"
+def $$explicitExport1 : <ExportInfoTC :
+                           <_1 :
+                              <_1 : Unit;
+                               _2 : <_1 : <SimpleAsset : Unit>>;
+                               _3 : <_1 : <TcClsName : Unit>; _2 : <Transfer : Unit>>>;
+                            _2 :
+                              <_1 :
+                                 <_1 : Unit;
+                                  _2 : <_1 : <SimpleAsset : Unit>>;
+                                  _3 : <_1 : <DataName : Unit>; _2 : <Transfer : Unit>>>>;
+                            _3 :
+                              <_1 :
+                                 <_1 : <newOwner : Unit>;
+                                  _2 : <True : Unit>;
+                                  _3 :
+                                    <_1 : Unit;
+                                     _2 : <_1 : <SimpleAsset : Unit>>;
+                                     _3 :
+                                       <_1 : <VarName : Unit>;
+                                        _2 : <$sel:newOwner:Transfer : Unit>>>>>>> =
+  ERROR
+    @<ExportInfoTC :
+        <_1 :
+           <_1 : Unit;
+            _2 : <_1 : <SimpleAsset : Unit>>;
+            _3 : <_1 : <TcClsName : Unit>; _2 : <Transfer : Unit>>>;
+         _2 :
+           <_1 :
+              <_1 : Unit;
+               _2 : <_1 : <SimpleAsset : Unit>>;
+               _3 : <_1 : <DataName : Unit>; _2 : <Transfer : Unit>>>>;
+         _3 :
+           <_1 :
+              <_1 : <newOwner : Unit>;
+               _2 : <True : Unit>;
+               _3 :
+                 <_1 : Unit;
+                  _2 : <_1 : <SimpleAsset : Unit>>;
+                  _3 :
+                    <_1 : <VarName : Unit>; _2 : <$sel:newOwner:Transfer : Unit>>>>>>>
+    "undefined"
+def $$explicitExport0 : <ExportInfoTC :
+                           <_1 :
+                              <_1 : Unit;
+                               _2 : <_1 : <SimpleAsset : Unit>>;
+                               _3 : <_1 : <TcClsName : Unit>; _2 : <Present : Unit>>>;
+                            _2 :
+                              <_1 :
+                                 <_1 : Unit;
+                                  _2 : <_1 : <SimpleAsset : Unit>>;
+                                  _3 : <_1 : <DataName : Unit>; _2 : <Present : Unit>>>>;
+                            _3 :
+                              <_1 :
+                                 <_1 : <actor : Unit>;
+                                  _2 : <True : Unit>;
+                                  _3 :
+                                    <_1 : Unit;
+                                     _2 : <_1 : <SimpleAsset : Unit>>;
+                                     _3 :
+                                       <_1 : <VarName : Unit>; _2 : <$sel:actor:Present : Unit>>>>;
+                               _2 :
+                                 <_1 : <viewer : Unit>;
+                                  _2 : <True : Unit>;
+                                  _3 :
+                                    <_1 : Unit;
+                                     _2 : <_1 : <SimpleAsset : Unit>>;
+                                     _3 :
+                                       <_1 : <VarName : Unit>;
+                                        _2 : <$sel:viewer:Present : Unit>>>>>>> =
+  ERROR
+    @<ExportInfoTC :
+        <_1 :
+           <_1 : Unit;
+            _2 : <_1 : <SimpleAsset : Unit>>;
+            _3 : <_1 : <TcClsName : Unit>; _2 : <Present : Unit>>>;
+         _2 :
+           <_1 :
+              <_1 : Unit;
+               _2 : <_1 : <SimpleAsset : Unit>>;
+               _3 : <_1 : <DataName : Unit>; _2 : <Present : Unit>>>>;
+         _3 :
+           <_1 :
+              <_1 : <actor : Unit>;
+               _2 : <True : Unit>;
+               _3 :
+                 <_1 : Unit;
+                  _2 : <_1 : <SimpleAsset : Unit>>;
+                  _3 : <_1 : <VarName : Unit>; _2 : <$sel:actor:Present : Unit>>>>;
+            _2 :
+              <_1 : <viewer : Unit>;
+               _2 : <True : Unit>;
+               _3 :
+                 <_1 : Unit;
+                  _2 : <_1 : <SimpleAsset : Unit>>;
+                  _3 :
+                    <_1 : <VarName : Unit>; _2 : <$sel:viewer:Present : Unit>>>>>>>
+    "undefined"
+def $$sc_SimpleAsset_1 : SimpleAsset:SimpleAsset -> Text =
+  SimpleAsset:$fShowSimpleAsset.m_show unit
+def $$sc_SimpleAsset_2 : Text -> Text =
+  APPEND_TEXT "Template precondition violated: "
+def $$sc_SimpleAsset_3 : SimpleAsset:SimpleAsset -> SimpleAsset:Transfer -> List Party =
+  \(this : SimpleAsset:SimpleAsset).
+    let ds1 : Party = SimpleAsset:SimpleAsset.owner this
+    in \(arg : SimpleAsset:Transfer).
+         8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:$ctoParties
+           ds1
+def $$sc_SimpleAsset_4 : SimpleAsset:SimpleAsset -> Update (ContractId SimpleAsset:SimpleAsset) =
+  \(this : SimpleAsset:SimpleAsset).
+    create @SimpleAsset:SimpleAsset this
+def $$sc_SimpleAsset_5 : ContractId SimpleAsset:SimpleAsset -> SimpleAsset:SimpleAsset -> SimpleAsset:Transfer -> Update (ContractId SimpleAsset:SimpleAsset) =
+  \(self : ContractId SimpleAsset:SimpleAsset) (this : SimpleAsset:SimpleAsset) (arg : SimpleAsset:Transfer).
+    let ds3 : Party = SimpleAsset:Transfer.newOwner arg
+    in SimpleAsset:$$sc_SimpleAsset_4
+         (SimpleAsset:SimpleAsset {this with owner = ds3})
+def $$sc_SimpleAsset_6 : SimpleAsset:SimpleAsset -> SimpleAsset:Present -> List Party =
+  \(this : SimpleAsset:SimpleAsset) (arg : SimpleAsset:Present).
+    let ds3 : Party = SimpleAsset:Present.actor arg
+    in 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:$ctoParties
+         ds3
+def $$sc_SimpleAsset_7 : SimpleAsset:SimpleAsset -> SimpleAsset:Present -> List Party =
+  \(this : SimpleAsset:SimpleAsset) (arg : SimpleAsset:Present).
+    let ds4 : Party = SimpleAsset:Present.viewer arg
+    in 8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Template.Functions:$ctoParties
+         ds4
+def $$sc_SimpleAsset_8 : Bool -> Update Unit =
+  8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Assert:assert
+    @Update
+    8801f4e389d8ca3188d9fa95adffb4e5f7ce8ea8e491872c9a2722903dc6de08:DA.Internal.Assert:$fCanAssertUpdate
+def $$sc_SimpleAsset_9 : ContractId SimpleAsset:SimpleAsset -> SimpleAsset:SimpleAsset -> SimpleAsset:Present -> Update SimpleAsset:SimpleAsset =
+  \(self : ContractId SimpleAsset:SimpleAsset) (this : SimpleAsset:SimpleAsset).
+    let ds : Party = SimpleAsset:SimpleAsset.issuer this
+        ds1 : Party = SimpleAsset:SimpleAsset.owner this
+    in \(arg : SimpleAsset:Present).
+         let ds3 : Party = SimpleAsset:Present.actor arg
+         in ubind _ : Unit =
+                    SimpleAsset:$$sc_SimpleAsset_8
+                      (case EQUAL @Party ds3 ds of
+                         true -> true
+                         false -> EQUAL @Party ds3 ds1)
+            in upure @SimpleAsset:SimpleAsset this
+def $$sc_SimpleAsset_10 : SimpleAsset:SimpleAsset -> 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive -> List Party =
+  \(this : SimpleAsset:SimpleAsset) (ds : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive).
+    SimpleAsset:$csignatory this
+def $$sc_SimpleAsset_11 : ContractId SimpleAsset:SimpleAsset -> SimpleAsset:SimpleAsset -> 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive -> Update Unit =
+  \(ds : ContractId SimpleAsset:SimpleAsset) (ds1 : SimpleAsset:SimpleAsset) (ds2 : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive).
+    upure @Unit unit
+template SimpleAsset this where
+  signatory SimpleAsset:$csignatory this
+  observer SimpleAsset:$cobserver this
+  ensure case SimpleAsset:$censure this of
+           true -> true
+           false ->
+             throw
+               @Bool
+               @91e167fa7a256f21f990c526a0a0df840e99aeef0e67dc1f5415b0309486de74:DA.Exception.PreconditionFailed:PreconditionFailed
+               (91e167fa7a256f21f990c526a0a0df840e99aeef0e67dc1f5415b0309486de74:DA.Exception.PreconditionFailed:PreconditionFailed
+                  {message =
+                     SimpleAsset:$$sc_SimpleAsset_2
+                       (SimpleAsset:$$sc_SimpleAsset_1 this)})
+  consuming choice Transfer (self : ContractId SimpleAsset:SimpleAsset) (arg : SimpleAsset:Transfer) : ContractId SimpleAsset:SimpleAsset
+    controller SimpleAsset:$$sc_SimpleAsset_3 this arg
+    observer Just (nil @Party)
+    authority Nothing
+    do SimpleAsset:$$sc_SimpleAsset_5 self this arg
+  non-consuming choice Present (self : ContractId SimpleAsset:SimpleAsset) (arg : SimpleAsset:Present) : SimpleAsset:SimpleAsset
+    controller SimpleAsset:$$sc_SimpleAsset_6 this arg
+    observer Just (SimpleAsset:$$sc_SimpleAsset_7 this arg)
+    authority Nothing
+    do SimpleAsset:$$sc_SimpleAsset_9 self this arg
+  consuming choice Archive (self : ContractId SimpleAsset:SimpleAsset) (arg : 9e70a8b3510d617f8a136213f33d6a903a10ca0eeec76bb06ba55d1ed9680f69:DA.Internal.Template:Archive) : Unit
+    controller SimpleAsset:$$sc_SimpleAsset_10 this arg
+    observer Just (nil @Party)
+    authority Nothing
+    do SimpleAsset:$$sc_SimpleAsset_11 self this arg
