@@ -206,10 +206,10 @@
             "rm -r -Force $dir\\msys64",
             "$ErrorActionPreference = 'Continue'",
             "iex \"$dir\\usr\\bin\\bash.exe -lc 'pacman --version'\"",
-            "iex \"$dir\\usr\\bin\\bash.exe -lc 'pacman -U --noconfirm --needed /*.msys2'\"",
+            "iex \"$dir\\usr\\bin\\bash.exe -lc 'pacman -U --noconfirm --needed /*.msys2 > /pacman-install.log 2>&1'\"",
             "$pacmanExitCode = $LASTEXITCODE",
             "$ErrorActionPreference = 'Stop'",
-            "if ($pacmanExitCode -ne 0) { throw \"pacman -U failed with exit code $pacmanExitCode\" }",
+            "if ($pacmanExitCode -ne 0) { throw \"pacman -U failed with exit code ${pacmanExitCode}:`n$(Get-Content -Raw $dir\\pacman-install.log)\" }",
             "rm $dir\\*.msys2",
             "cp \"$dir\\ucrt64\\bin\\*.dll\" \"$dir\\usr\\bin\\\""
         ]
