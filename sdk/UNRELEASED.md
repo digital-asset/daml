@@ -18,6 +18,12 @@ Wednesday after your change.
   unchanged. When the rounding unit `10^(-n)` is larger than every number of
   that scale, it now throws an `ArithmeticError` (or returns 0 for a zero
   input). (Issue #23538)
+- Daml Stdlib: `roundNumeric` in `DA.Numeric` now rounds correctly with
+  `RoundingHalfUp` and `RoundingHalfDown`. Before, it gave the wrong result
+  for inputs that are one unit of their own scale away from a tie. For
+  example, `roundNumeric 0 RoundingHalfUp (1.49 : Numeric 2)` returned `2.0`.
+  It now returns `1.0`. This change can alter results in code that relied on
+  the old behavior. (Issue #23710)
 - `zipFormulas` in `DA.Logic` now fails if two matching conjunctions or
   disjunctions have a different number of elements. Before, it dropped the extra
   elements.
