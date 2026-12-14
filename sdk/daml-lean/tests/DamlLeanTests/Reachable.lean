@@ -1,6 +1,5 @@
 import DamlLean.Target.SimpleAsset
 import DamlLean.LF.Validity
-import LedgerModel.Basis.Privacy
 
 /-!
 `Reachable` is usable: the ledger after a create and a transfer is reachable, by evaluation.
@@ -30,17 +29,6 @@ example : Reachable SimpleAsset.package afterTransfer :=
   .commit (req := transfer) (.commit (req := create) .empty rfl) rfl
 
 example : afterTransfer.active.map (·.1) = [1] := rfl
-
-/-! The projection lens (`DamlLean.LF.reachable_project_consistent`) is not vacuous: parties see
-different parts of the ledger. Alice sees both commits; Bob, the new owner, sees only the
-create of his asset, as a consequence of the transfer; Carol sees nothing. -/
-
-def sizes (p : Party) : List Nat :=
-  (Ledger.project (· = p) afterTransfer.ledger).map (·.tx.nodes.length)
-
-example : sizes "Alice" = [1, 2] := rfl
-example : sizes "Bob" = [1] := rfl
-example : sizes "Carol" = [] := rfl
 
 /-! The binding of `reachable_valid` is the data of the Creates: contract 1, created by the
 transfer, is the Bank's asset with Bob as owner and observer. -/

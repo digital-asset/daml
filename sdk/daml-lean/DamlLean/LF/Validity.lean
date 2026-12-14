@@ -284,6 +284,33 @@ theorem commit_txOk {pkg : Package} (hd : WellBehaved pkg) {s s' : LedgerState}
   have : s'.view = st.view := by simp only [LedgerState.view, St.view, ha, hn]
   rw [this]; exact hinv
 
+/-! ## The code's contract model is closed under subactions -/
+
+/-- The contract model of well-behaved code contains every subaction of its actions: the
+property of Daml models that LMD:635 relies on (`LedgerModel.Model.SubactionClosed`). An
+exercise is in the model through a run of its body, and that run keeps `RunValid`, so its
+consequences are a valid transaction, every subaction of which conforms.
+
+Nothing here needs it yet: `LedgerModel`'s conformance checks every subaction, not only the root
+actions (LMD:620), so a projection, whose actions are subactions, conforms whenever the ledger
+does. It is needed where conformance is checked on root actions only, or on projections alone:
+when each party validates its own projection against the code it vetted (plan, step 3.3). -/
+theorem codeModel_subactionClosed {pkg : Package} (hd : WellBehaved pkg) :
+    (codeModel pkg).SubactionClosed := by
+  intro a ha b hb
+  match a, ha with
+  | .create n, ha => rwa [Action.sub_create.1 hb]
+  | .exercise n cs, ha =>
+    rcases Action.sub_exercise.1 hb with rfl | ⟨c, hc, hbc⟩
+    · exact ha
+    · obtain ⟨e, hpkg, sc, hsc, -, -, t, arg, -, -, -, -, st, st', r, hst, hrun, hcs, -⟩ := ha
+      have h0 : RunValid pkg st.view (n.actors ++ n.signatories) st := by
+        simp only [RunValid, hst, List.reverse_nil]; exact .nil
+      have h1 := hd.bodies _ e hpkg sc hsc n.cid t arg _ _ _ _ _ h0 hrun
+      unfold RunValid at h1
+      rw [hcs] at h1
+      exact (((txOk_iff (m := codeModel pkg) cs).1 h1).2 c hc).2 b hbc
+
 /-! ## The contract binding -/
 
 /-- The binding of contract ids that a ledger's Creates give: each id is bound to the data its

@@ -530,7 +530,9 @@ Decided by the maintainer:
   the design decisions and their status.
 - Renamed: `Inv` → `RunValid`, `Preserves` → `PreservesRunValid`, `Disciplined` → `WellBehaved`.
 - Postponed work is tracked by `TODO(<topic>)` and `TECH_DEBT.md` (AGENTS.md, "Postponed work").
-- Projections are added as another validation lens.
+- Projections are added to `LedgerModel` as another validation lens on it
+  (`Basis/ConsistencyProjection.lean`); a theorem applying them to reachable ledgers was dropped
+  as adding nothing.
 
 Done:
 
@@ -543,13 +545,16 @@ Done:
   (codeModel pkg)`: the binding is the data each contract's Create records, as the maintainer
   decided over the weaker `∃ bind`. `wellFormed_createBinding` shows that consistent nodes that
   agree on their contracts' data record what their Creates bind.
-- New: `reachable_project_consistent`, the projection lens: on every reachable ledger, each
-  party's projection is consistent for every contract it is a stakeholder of, by the data of
-  its Create. Checked for axioms
-  by the gate. `tests/DamlLeanTests/Reachable.lean` shows that projections differ (Alice sees
-  two commits, Bob one node, Carol nothing).
+- Asked: does `codeModel` need to be closed under projection, and where? Projections consist
+  of subactions, so the property that matters is closure under subactions
+  (`LedgerModel.Model.SubactionClosed`, LMD:635). It is not needed yet because `LedgerModel`'s
+  conformance checks every subaction, not only the root actions (LMD:620): a projection of a
+  conformant ledger conforms with no assumption on the model. It holds anyway for well-behaved
+  code (`codeModel_subactionClosed`: a body's run keeps `RunValid`, so its consequences conform).
+  It becomes necessary where conformance is checked on roots only, or on a projection alone:
+  when each party validates its own projection against the code it vetted (step 3.3).
 - Plan: step 2.0 (proof infrastructure, with measures of automation and build time, and a check
   at the end of each phase) and step 2.5 (stable names for damlc's lifted definitions, by a
   renaming pass, with proof-repair instructions; generated round-trip lemmas).
 
-Awaiting review: the changed statement of `reachable_valid`, and `reachable_project_consistent`.
+Awaiting review: the changed statement of `reachable_valid`.
