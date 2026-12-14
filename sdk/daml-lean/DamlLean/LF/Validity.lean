@@ -122,27 +122,6 @@ theorem _root_.LedgerModel.LedgerOk.snoc {m : Model} {s s₁ s₂ : LedgerModel.
 
 /-! ## The primitives keep the invariant -/
 
-theorem lookup_filter_ne {A : List (ContractId × Contract)} {cid c : ContractId} :
-    (A.filter (·.1 != cid)).lookup c = if c = cid then none else A.lookup c := by
-  induction A with
-  | nil => simp [List.lookup]
-  | cons p A ih =>
-    obtain ⟨k, d⟩ := p
-    by_cases hk : k = cid
-    · subst hk
-      simp only [List.filter_cons, bne_self_eq_false, Bool.false_eq_true, ite_false, ih]
-      by_cases hc : c = k
-      · simp [hc]
-      · have : (c == k) = false := by simpa using hc
-        simp only [hc, ite_false, List.lookup, this]
-    · have : (k != cid) = true := by simpa using hk
-      simp only [List.filter_cons, this, ite_true, List.lookup, ih]
-      by_cases hc : c = cid
-      · subst hc
-        have : (c == k) = false := by simpa using Ne.symm hk
-        simp [this]
-      · simp [hc]
-
 /-- `create` keeps the invariant, for a vetted template. -/
 theorem create_preserves {pkg : Package} {α : Type} {T : Template α}
     {chs : List (SomeChoice α)} (hT : pkg T.id = some ⟨T, chs⟩) (x : α) :
@@ -187,7 +166,7 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
       (P := fun ctx s => ctx = ⟨auths⟩ ∧ s = st) ⟨rfl, rfl⟩ hrun
   -- The state the body starts from, and the invariant there.
   let st1 : St := { st with
-    active := if ch.consuming then st.active.filter (·.1 != cid) else st.active,
+    active := if ch.consuming then st.active ⊖ cid else st.active,
     consumed := if ch.consuming then cid :: st.consumed else st.consumed,
     actions := [] }
   have h1 : RunValid pkg st1.view (ctrls ++ c.signatories) st1 := by
@@ -200,7 +179,7 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
     · simp [St.view]
     · simp only [ite_true, LedgerModel.State.archive, St.view, LedgerModel.State.mk.injEq,
         true_and]
-      funext c'; rw [lookup_filter_ne]; by_cases h : c' = cid <;> simp [h]
+      funext c'; rw [Active.lookup_without]; by_cases h : c' = cid <;> simp [h]
   unfold RunValid at hinv ⊢
   simp only [withActions, List.reverse_cons]
   refine hinv.snoc ?_

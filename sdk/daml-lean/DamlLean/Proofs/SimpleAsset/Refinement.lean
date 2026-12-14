@@ -30,7 +30,7 @@ def ofInstrument (admin : Party) (name : String) (c : Contract) : Option SimpleA
   else none
 
 /-- The assets of instrument `(admin, name)` among the active contracts. -/
-def assets (admin : Party) (name : String) (A : List (ContractId × Contract)) : List SimpleAsset :=
+def assets (admin : Party) (name : String) (A : Active) : List SimpleAsset :=
   A.filterMap (ofInstrument admin name ·.2)
 
 /-- Supply: the number of the instrument's assets; nothing is approved to mint. -/
@@ -66,74 +66,23 @@ theorem steps_trans {σ : Type} {S : System σ} {ps : List Daml.Party} {a b c : 
 theorem steps_one {σ : Type} {S : System σ} {ps : List Daml.Party} {a b : σ}
     (h : S.step a ps b) : S.Steps ps a b := .cons h (.refl _)
 
-/-- Contract ids are distinct and below the counter. -/
-def WF (A : List (ContractId × Contract)) (n : ContractId) : Prop :=
-  (A.map (·.1)).Nodup ∧ ∀ p ∈ A, p.1 < n
+/-- Contract ids are distinct and below the counter (`Active.WF`). -/
+abbrev WF (A : Active) (n : ContractId) : Prop := A.WF n
 
-theorem lookup_mem {A : List (ContractId × Contract)} {cid : ContractId} {c : Contract}
-    (h : A.lookup cid = some c) : (cid, c) ∈ A := by
-  induction A with
-  | nil => simp at h
-  | cons p A ih =>
-    obtain ⟨k, d⟩ := p
-    by_cases hk : cid = k
-    · subst hk; simp [List.lookup] at h; subst h; simp
-    · have hk' : (cid == k) = false := by simpa using hk
-      simp [List.lookup, hk'] at h; exact List.mem_cons_of_mem _ (ih h)
-
-theorem filter_ne_wf {A : List (ContractId × Contract)} {n cid : ContractId} (h : WF A n) :
-    WF (A.filter (·.1 != cid)) n := by
-  refine ⟨?_, fun p hp => h.2 p (List.mem_filter.mp hp).1⟩
-  exact (List.filter_sublist.map _).nodup h.1
-
-theorem eff_wf {ps : List Party} {A A' : List (ContractId × Contract)} {n n' : ContractId}
+theorem eff_wf {ps : List Party} {A A' : Active} {n n' : ContractId}
     (he : Eff ps A n A' n') (h : WF A n) : WF A' n' := by
   cases he with
   | present => exact h
-  | archive => exact filter_ne_wf h
-  | create a _ =>
-    refine ⟨List.nodup_cons.mpr ⟨fun hm => ?_, h.1⟩, fun p hp => ?_⟩
-    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm; exact Nat.lt_irrefl _ (h.2 p hp)
-    · rcases List.mem_cons.mp hp with rfl | hp
-      · exact Nat.lt_succ_self _
-      · exact Nat.lt_succ_of_lt (h.2 p hp)
-  | transfer cid c a o _ _ _ _ =>
-    have hf := filter_ne_wf (cid := cid) h
-    refine ⟨List.nodup_cons.mpr ⟨fun hm => ?_, hf.1⟩, fun p hp => ?_⟩
-    · obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hm; exact Nat.lt_irrefl _ (hf.2 p hp)
-    · rcases List.mem_cons.mp hp with rfl | hp
-      · exact Nat.lt_succ_self _
-      · exact Nat.lt_succ_of_lt (hf.2 p hp)
+  | archive => exact h.without
+  | create a _ => exact h.cons _
+  | transfer cid c a o _ _ _ _ => exact h.without.cons _
 
 /-- Removing the contract at `cid` removes its asset, if any, and nothing else. -/
-theorem assets_filter_perm {admin : Party} {name : String} {A : List (ContractId × Contract)}
+theorem assets_filter_perm {admin : Party} {name : String} {A : Active}
     {cid : ContractId} {c : Contract} (hnd : (A.map (·.1)).Nodup) (hl : A.lookup cid = some c) :
     (assets admin name A).Perm
-      ((ofInstrument admin name c).toList ++ assets admin name (A.filter (·.1 != cid))) := by
-  induction A with
-  | nil => simp at hl
-  | cons p A ih =>
-    obtain ⟨k, d⟩ := p
-    simp only [List.map_cons, List.nodup_cons] at hnd
-    by_cases hk : cid = k
-    · subst hk
-      simp [List.lookup] at hl; subst hl
-      have hA : A.filter (·.1 != cid) = A := by
-        rw [List.filter_eq_self]
-        intro q hq; simp only [bne_iff_ne, ne_eq]
-        intro he; exact hnd.1 (he ▸ List.mem_map_of_mem hq)
-      simp [assets, List.filterMap_cons, hA]
-      cases ofInstrument admin name d <;> simp
-    · have hk'' : (cid == k) = false := by simpa using hk
-      simp [List.lookup, hk''] at hl
-      have := ih hnd.2 hl
-      have hk' : (k != cid) = true := by simp [bne_iff_ne]; exact Ne.symm hk
-      simp only [assets, List.filterMap_cons, List.filter_cons, hk', ite_true] at this ⊢
-      cases hd : ofInstrument admin name d <;> simp only [Option.toList] at this ⊢
-      · exact this
-      · cases ho : ofInstrument admin name c <;> simp only [ho] at this ⊢
-        · exact this.cons _
-        · exact (this.cons _).trans (List.Perm.swap _ _ _)
+      ((ofInstrument admin name c).toList ++ assets admin name (A ⊖ cid)) :=
+  Active.filterMap_perm_without _ hnd hl
 
 theorem ofInstrument_stored {admin : Party} {name : String} (a : SimpleAsset) :
     ofInstrument admin name (stored a) =
@@ -158,7 +107,7 @@ theorem rat_succ (k : Nat) : ((k + 1 : Nat) : Rat) = (k : Rat) + 1 := by
 /-- A commit of `SimpleAsset.package` keeps contract ids well-formed, and is zero or more steps
 of `S` by its requesters, if every effect is, under the abstraction `f` of the active
 contracts. -/
-theorem commit_steps {α : Type} (S : System α) (f : List (ContractId × Contract) → α)
+theorem commit_steps {α : Type} (S : System α) (f : Active → α)
     (hf : ∀ ps A n A' n', Eff ps A n A' n' → WF A n → S.Steps ps (f A) (f A'))
     {s s' : LedgerState} {req : CommitReq} {cm : Commit} (hwf : WF s.active s.nextCid)
     (h : s.commit SimpleAsset.package req = .ok (s', cm)) :
@@ -187,11 +136,11 @@ theorem reachable_wf {s : LedgerState} (h : (ledgerSystem SimpleAsset.package).R
 /-! ## The supply model -/
 
 /-- The supply abstraction of a list of active contracts. -/
-def supplyOf (admin : Party) (name : String) (A : List (ContractId × Contract)) : Supply.State :=
+def supplyOf (admin : Party) (name : String) (A : Active) : Supply.State :=
   ⟨(assets admin name A).length, fun _ => 0⟩
 
 theorem supply_eff {admin : Party} {name : String} {ps : List Party}
-    {A A' : List (ContractId × Contract)} {n n' : ContractId}
+    {A A' : Active} {n n' : ContractId}
     (he : Eff ps A n A' n') (hwf : WF A n) :
     (supply admin).Steps ps (supplyOf admin name A) (supplyOf admin name A') := by
   cases he with
@@ -209,7 +158,7 @@ theorem supply_eff {admin : Party} {name : String} {ps : List Party}
   | transfer cid c a o hl ht hd ho =>
     have hp := assets_filter_perm (admin := admin) (name := name) hwf.1 hl
     rw [ofInstrument_of_decode ht hd] at hp
-    have : (assets admin name ((n, stored { a with owner := o }) :: A.filter (·.1 != cid))).length
+    have : (assets admin name ((n, stored { a with owner := o }) :: A ⊖ cid)).length
         = (assets admin name A).length := by
       rw [hp.length_eq]
       simp only [assets, List.filterMap_cons, ofInstrument_stored, List.length_append]
@@ -222,14 +171,14 @@ theorem supply_eff {admin : Party} {name : String} {ps : List Party}
     by_cases hc : a.issuer = admin ∧ a.asset = name
     · simp only [hc, and_self, ite_true, Option.toList, List.length_singleton]
       refine steps_one ⟨a.issuer, hi, ?_⟩
-      have hle : (1 : Rat) ≤ ((1 + (assets admin name (A.filter (·.1 != cid))).length : Nat) : Rat) := by
-        have := Rat.natCast_nonneg (a := (assets admin name (A.filter (·.1 != cid))).length)
+      have hle : (1 : Rat) ≤ ((1 + (assets admin name (A ⊖ cid)).length : Nat) : Rat) := by
+        have := Rat.natCast_nonneg (a := (assets admin name (A ⊖ cid)).length)
         simp only [Rat.natCast_add]; grind
       have := Supply.Step.burn (admin := admin)
-        ⟨((1 + (assets admin name (A.filter (·.1 != cid))).length : Nat) : Rat), fun _ => 0⟩
+        ⟨((1 + (assets admin name (A ⊖ cid)).length : Nat) : Rat), fun _ => 0⟩
         a.issuer 1 (by decide) hle
-      have heq : ((1 + (assets admin name (A.filter (·.1 != cid))).length : Nat) : Rat) - 1 =
-          ((assets admin name (A.filter (·.1 != cid))).length : Rat) := by
+      have heq : ((1 + (assets admin name (A ⊖ cid)).length : Nat) : Rat) - 1 =
+          ((assets admin name (A ⊖ cid)).length : Rat) := by
         simp only [Rat.natCast_add]; grind
       rw [heq] at this; exact this
     · simp only [hc, ite_false, Option.toList, List.length_nil, Nat.zero_add]; exact .refl _
@@ -259,7 +208,7 @@ theorem cnt_perm {L L' : List SimpleAsset} (h : L.Perm L') : cnt L = cnt L' := b
 theorem cnt_nonneg (L : List SimpleAsset) (p : Party) : 0 ≤ cnt L p := Rat.natCast_nonneg
 
 /-- The ownership abstraction of a list of active contracts. -/
-def ownershipOf (admin : Party) (name : String) (A : List (ContractId × Contract)) :
+def ownershipOf (admin : Party) (name : String) (A : Active) :
     Ownership.State :=
   ⟨cnt (assets admin name A), fun _ => 0⟩
 
@@ -270,7 +219,7 @@ theorem ownershipAbs_eq (admin : Party) (name : String) (s : LedgerState) :
     ownershipAbs admin name s = ownershipOf admin name s.active := rfl
 
 theorem ownership_eff {admin : Party} {name : String} {ps : List Party}
-    {A A' : List (ContractId × Contract)} {n n' : ContractId}
+    {A A' : Active} {n n' : ContractId}
     (he : Eff ps A n A' n') (hwf : WF A n) :
     (ownership admin).Steps ps (ownershipOf admin name A) (ownershipOf admin name A') := by
   cases he with
@@ -290,11 +239,11 @@ theorem ownership_eff {admin : Party} {name : String} {ps : List Party}
   | transfer cid c a o hl ht hd ho =>
     have hp := assets_filter_perm (admin := admin) (name := name) hwf.1 hl
     rw [ofInstrument_of_decode ht hd] at hp
-    obtain ⟨F, hF⟩ : ∃ F, F = assets admin name (A.filter (·.1 != cid)) := ⟨_, rfl⟩
+    obtain ⟨F, hF⟩ : ∃ F, F = assets admin name (A ⊖ cid) := ⟨_, rfl⟩
     rw [← hF] at hp
     by_cases hc : a.issuer = admin ∧ a.asset = name
     · simp only [hc, and_self, ite_true, Option.toList, List.cons_append, List.nil_append] at hp
-      have hA' : assets admin name ((n, stored { a with owner := o }) :: A.filter (·.1 != cid)) =
+      have hA' : assets admin name ((n, stored { a with owner := o }) :: A ⊖ cid) =
           { a with owner := o } :: F := by
         simp [assets, ofInstrument_stored, hc, hF]
       have hbal : cnt (assets admin name A) = cnt (a :: F) := cnt_perm hp
@@ -307,14 +256,14 @@ theorem ownership_eff {admin : Party} {name : String} {ps : List Party}
             have := cnt_nonneg F a.owner; grind)
         simpa [ownershipOf, hbal, mid] using this
       have h2 : Ownership.Step admin mid ps (ownershipOf admin name
-          ((n, stored { a with owner := o }) :: A.filter (·.1 != cid))) := by
+          ((n, stored { a with owner := o }) :: A ⊖ cid)) := by
         refine step_of_eq (Ownership.Step.credit mid ps o 1 (by decide)) ?_
         simp only [ownershipOf, hA', mid, Ownership.State.mk.injEq, and_true]
         funext p; simp only [cnt_cons, Ownership.credit]
         by_cases hpo : p = o <;> by_cases hpa : p = a.owner <;> simp_all <;> grind
       exact .cons h1 (steps_one h2)
     · simp only [hc, ite_false, Option.toList, List.nil_append] at hp
-      have hA' : assets admin name ((n, stored { a with owner := o }) :: A.filter (·.1 != cid)) =
+      have hA' : assets admin name ((n, stored { a with owner := o }) :: A ⊖ cid) =
           F := by
         simp [assets, ofInstrument_stored, hc, hF]
       simp only [ownershipOf, hA', cnt_perm hp]; exact .refl _
@@ -323,13 +272,13 @@ theorem ownership_eff {admin : Party} {name : String} {ps : List Party}
     rw [ofInstrument_of_decode ht hd] at hp
     by_cases hc : a.issuer = admin ∧ a.asset = name
     · simp only [hc, and_self, ite_true, Option.toList, List.cons_append, List.nil_append] at hp
-      have hbal : cnt (assets admin name A) = cnt (a :: assets admin name (A.filter (·.1 != cid))) :=
+      have hbal : cnt (assets admin name A) = cnt (a :: assets admin name (A ⊖ cid)) :=
         cnt_perm hp
       refine steps_one ?_
       refine step_of_eq (Ownership.Step.seize (ownershipOf admin name A) ps
         (hc.1 ▸ hi) a.owner 1 (by decide) (by
           simp only [ownershipOf, hbal, cnt_cons, ite_true]
-          have := cnt_nonneg (assets admin name (A.filter (·.1 != cid))) a.owner; grind)) ?_
+          have := cnt_nonneg (assets admin name (A ⊖ cid)) a.owner; grind)) ?_
       simp only [ownershipOf, hbal, Ownership.State.mk.injEq, and_true]
       funext p; simp only [cnt_cons, Ownership.credit]
       by_cases h : p = a.owner <;> simp [h] <;> grind

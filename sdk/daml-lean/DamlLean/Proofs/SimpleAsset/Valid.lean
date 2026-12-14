@@ -33,8 +33,7 @@ theorem wellBehaved : WellBehaved SimpleAsset.package := by
       exact create_preserves package_template _
     rcases List.mem_cons.mp hsc with rfl | hsc
     · -- Present: an assertion, then `pure`.
-      show PreservesRunValid _ («$$sc_SimpleAsset_9» cid t b)
-      unfold «$$sc_SimpleAsset_9» «$$sc_SimpleAsset_8» DA.Internal.Assert.assert_Update
+      simp only [SimpleAsset.Choices.Present, daml_gen]
       refine bind_preserves ?_ (fun _ => pure_preserves _)
       split
       · exact pure_preserves _

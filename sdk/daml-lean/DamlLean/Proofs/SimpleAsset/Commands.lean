@@ -22,8 +22,8 @@ theorem decode_encode (a : SimpleAsset) : SimpleAsset.decode (SimpleAsset.encode
 
 /-- The four effects a command of `SimpleAsset.package` can have on the active contracts and
 the counter, from `A` and `n` to `A'` and `n'`, with authority `ps`. -/
-inductive Eff (ps : List Party) (A : List (ContractId × Contract)) (n : ContractId) :
-    List (ContractId × Contract) → ContractId → Prop
+inductive Eff (ps : List Party) (A : Active) (n : ContractId) :
+    Active → ContractId → Prop
   /-- A create: a new contract `a` under the next id, if its signatory, the issuer, is among
   the authorizers. -/
   | create (a : SimpleAsset) : a.issuer ∈ ps → Eff ps A n ((n, stored a) :: A) (n + 1)
@@ -32,14 +32,14 @@ inductive Eff (ps : List Party) (A : List (ContractId × Contract)) (n : Contrac
   | transfer (cid : ContractId) (c : Contract) (a : SimpleAsset) (o : Party) :
       A.lookup cid = some c → c.templateId = SimpleAsset.templateId →
       SimpleAsset.decode c.arg = some a → a.owner ∈ ps →
-      Eff ps A n ((n, stored { a with owner := o }) :: A.filter (·.1 != cid)) (n + 1)
+      Eff ps A n ((n, stored { a with owner := o }) :: A ⊖ cid) (n + 1)
   /-- `Present`: a non-consuming exercise; the contracts and the counter stay as they are. -/
   | present : Eff ps A n A n
   /-- `Archive` on the active `SimpleAsset` contract `cid`, by its issuer: `cid` is removed. -/
   | archive (cid : ContractId) (c : Contract) (a : SimpleAsset) :
       A.lookup cid = some c → c.templateId = SimpleAsset.templateId →
       SimpleAsset.decode c.arg = some a → a.issuer ∈ ps →
-      Eff ps A n (A.filter (·.1 != cid)) n
+      Eff ps A n (A ⊖ cid) n
 
 /-- `x` and then `pure ()`, as `resolve` wraps a command. -/
 theorem run_discard {α : Type} {x : Update α} {ps : List Party} {s s' : St}

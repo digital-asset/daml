@@ -97,6 +97,13 @@ in a linked worktree without caches of its own, links them to the main worktree'
 main worktree when you can; in a linked one, expect a first build of some minutes, as Bazel's
 output base is per checkout. (Added after a review session lost an hour to a cold build.)
 
+An output base takes about 17 GB once damlc and the script service are built, so a new worktree
+can fill the disk. Do not let a new worktree start its own: point it at an existing one whose
+checkout is not building, by linking its entry in `~/.cache/bazel/_bazel_agent/` (named by the
+hash of the workspace path; `bazel info output_base` prints it) to that output base, after
+`bazel shutdown` in the other checkout. Two checkouts must not build in one output base at once.
+(Added after a second worktree filled the sandbox's root disk.)
+
 ## Speed
 
 This is a proof of concept: optimise for getting it delivered, with no ceremony beyond the

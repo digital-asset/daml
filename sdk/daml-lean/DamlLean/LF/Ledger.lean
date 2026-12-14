@@ -98,7 +98,7 @@ def Command.resolve (pkg : Package) : Command → Except PreprocessErr (Update U
 Model: the active contract set of the participant, plus the ledger of `LedgerModel` -/
 structure LedgerState where
   /-- The active contracts: template id, argument and the metadata stored at creation. -/
-  active : List (ContractId × Contract)
+  active : Active
   /-- The contracts consumed so far. -/
   consumed : List ContractId
   /-- The next fresh contract id (`ASSUMPTIONS.md`, A4). -/

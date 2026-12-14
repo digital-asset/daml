@@ -1,3 +1,4 @@
+import DamlLean.LF.Attr
 import DamlLean.LF.Builtins
 import DamlLean.Stdlib.Phase1
 import DamlLean.LF.Ledger
@@ -16,6 +17,8 @@ Do not edit: change the generator and regenerate.
 - A template becomes a `Template` value `<T>.template`, each choice a `Choice` value
   `<T>.Choices.<choice>`.
 - Templates are identified by package name and qualified name, not package id.
+- Every definition, template and choice is in the simp set `daml_gen`, so that proofs can
+  unfold the code without naming damlc's lifted definitions.
 - `ensure` translates damlc's `PreconditionFailed` throw without its message
   (`ASSUMPTIONS.md`, A1).
 -/
@@ -75,30 +78,30 @@ def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:Simpl
 /-! ## Definitions, as damlc emitted them -/
 
 /-- LF: `SimpleAsset:$csignatory` -/
-def «$csignatory» (this : SimpleAsset) :
+@[daml_gen] def «$csignatory» (this : SimpleAsset) :
     LF (List Party) := do
   let ds : Party := this.issuer
   DA.Internal.Template.Functions.«$ctoParties» ds
 
 /-- LF: `SimpleAsset:$cobserver` -/
-def «$cobserver» (this : SimpleAsset) :
+@[daml_gen] def «$cobserver» (this : SimpleAsset) :
     LF (List Party) := do
   let ds1 : Party := this.owner
   DA.Internal.Template.Functions.«$ctoParties» ds1
 
 /-- LF: `SimpleAsset:$censure` -/
-def «$censure» (_this : SimpleAsset) :
+@[daml_gen] def «$censure» (_this : SimpleAsset) :
     LF Bool :=
   pure true
 
 /-- The template's `ensure` clause. -/
-def ensure (this : SimpleAsset) : LF Bool := do
+@[daml_gen] def ensure (this : SimpleAsset) : LF Bool := do
   match ← «$censure» this with
   | true => pure true
   | false => throw (Err.preconditionFailed SimpleAsset.templateId (SimpleAsset.encode this))
 
 /-- LF: `template SimpleAsset:SimpleAsset`, Daml line 6 -/
-def SimpleAsset.template : Template SimpleAsset where
+@[daml_gen] def SimpleAsset.template : Template SimpleAsset where
   id := SimpleAsset.templateId
   encode := SimpleAsset.encode
   decode := SimpleAsset.decode
@@ -107,41 +110,41 @@ def SimpleAsset.template : Template SimpleAsset where
   ensure := ensure
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_3` -/
-def «$$sc_SimpleAsset_3» (this : SimpleAsset) (_arg : Transfer) :
+@[daml_gen] def «$$sc_SimpleAsset_3» (this : SimpleAsset) (_arg : Transfer) :
     LF (List Party) := do
   let ds1 : Party := this.owner
   DA.Internal.Template.Functions.«$ctoParties» ds1
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_4` -/
-def «$$sc_SimpleAsset_4» (this : SimpleAsset) :
+@[daml_gen] def «$$sc_SimpleAsset_4» (this : SimpleAsset) :
     Update ContractId :=
   create SimpleAsset.template this
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_5` -/
-def «$$sc_SimpleAsset_5» (_self : ContractId) (this : SimpleAsset) (arg : Transfer) :
+@[daml_gen] def «$$sc_SimpleAsset_5» (_self : ContractId) (this : SimpleAsset) (arg : Transfer) :
     Update ContractId := do
   let ds3 : Party := arg.newOwner
   «$$sc_SimpleAsset_4» { this with owner := ds3 }
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_6` -/
-def «$$sc_SimpleAsset_6» (_this : SimpleAsset) (arg : Present) :
+@[daml_gen] def «$$sc_SimpleAsset_6» (_this : SimpleAsset) (arg : Present) :
     LF (List Party) := do
   let ds3 : Party := arg.actor
   DA.Internal.Template.Functions.«$ctoParties» ds3
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_7` -/
-def «$$sc_SimpleAsset_7» (_this : SimpleAsset) (arg : Present) :
+@[daml_gen] def «$$sc_SimpleAsset_7» (_this : SimpleAsset) (arg : Present) :
     LF (List Party) := do
   let ds4 : Party := arg.viewer
   DA.Internal.Template.Functions.«$ctoParties» ds4
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_8` -/
-def «$$sc_SimpleAsset_8» (x1 : Bool) :
+@[daml_gen] def «$$sc_SimpleAsset_8» (x1 : Bool) :
     Update Unit :=
   DA.Internal.Assert.assert_Update x1
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_9` -/
-def «$$sc_SimpleAsset_9» (_self : ContractId) (this : SimpleAsset) (arg : Present) :
+@[daml_gen] def «$$sc_SimpleAsset_9» (_self : ContractId) (this : SimpleAsset) (arg : Present) :
     Update SimpleAsset := do
   let ds : Party := this.issuer
   let ds1 : Party := this.owner
@@ -150,37 +153,37 @@ def «$$sc_SimpleAsset_9» (_self : ContractId) (this : SimpleAsset) (arg : Pres
   pure this
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_10` -/
-def «$$sc_SimpleAsset_10» (this : SimpleAsset) (_arg : Give) :
+@[daml_gen] def «$$sc_SimpleAsset_10» (this : SimpleAsset) (_arg : Give) :
     LF (List Party) := do
   let ds1 : Party := this.owner
   DA.Internal.Template.Functions.«$ctoParties» ds1
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_11` -/
-def «$$sc_SimpleAsset_11» (_this : SimpleAsset) (arg : Give) :
+@[daml_gen] def «$$sc_SimpleAsset_11» (_this : SimpleAsset) (arg : Give) :
     LF (List Party) := do
   let ds3 : Party := arg.recipient
   DA.Internal.Template.Functions.«$ctoParties» ds3
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_12` -/
-def «$$sc_SimpleAsset_12» (_self : ContractId) (this : SimpleAsset) (arg : Give) :
+@[daml_gen] def «$$sc_SimpleAsset_12» (_self : ContractId) (this : SimpleAsset) (arg : Give) :
     Update ContractId := do
   let ds3 : Party := arg.recipient
   «$$sc_SimpleAsset_4» { this with owner := ds3 }
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_13` -/
-def «$$sc_SimpleAsset_13» (this : SimpleAsset) (_ds : DA.Internal.Template.Archive) :
+@[daml_gen] def «$$sc_SimpleAsset_13» (this : SimpleAsset) (_ds : DA.Internal.Template.Archive) :
     LF (List Party) :=
   «$csignatory» this
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_14` -/
-def «$$sc_SimpleAsset_14» (_ds : ContractId) (_ds1 : SimpleAsset) (_ds2 : DA.Internal.Template.Archive) :
+@[daml_gen] def «$$sc_SimpleAsset_14» (_ds : ContractId) (_ds1 : SimpleAsset) (_ds2 : DA.Internal.Template.Archive) :
     Update Unit :=
   pure ()
 
 /-! ## Choices -/
 
 /-- LF: `choice Transfer` of `SimpleAsset:SimpleAsset` -/
-def SimpleAsset.Choices.Transfer : Choice SimpleAsset Transfer ContractId where
+@[daml_gen] def SimpleAsset.Choices.Transfer : Choice SimpleAsset Transfer ContractId where
   name := "Transfer"
   consuming := true
   controllers := «$$sc_SimpleAsset_3»
@@ -191,7 +194,7 @@ def SimpleAsset.Choices.Transfer : Choice SimpleAsset Transfer ContractId where
   body := «$$sc_SimpleAsset_5»
 
 /-- LF: `choice Present` of `SimpleAsset:SimpleAsset` -/
-def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
+@[daml_gen] def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
   name := "Present"
   consuming := false
   controllers := «$$sc_SimpleAsset_6»
@@ -202,7 +205,7 @@ def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
   body := «$$sc_SimpleAsset_9»
 
 /-- LF: `choice Give` of `SimpleAsset:SimpleAsset` -/
-def SimpleAsset.Choices.Give : Choice SimpleAsset Give ContractId where
+@[daml_gen] def SimpleAsset.Choices.Give : Choice SimpleAsset Give ContractId where
   name := "Give"
   consuming := true
   controllers := «$$sc_SimpleAsset_10»
@@ -213,7 +216,7 @@ def SimpleAsset.Choices.Give : Choice SimpleAsset Give ContractId where
   body := «$$sc_SimpleAsset_12»
 
 /-- LF: `choice Archive` of `SimpleAsset:SimpleAsset` -/
-def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archive Unit where
+@[daml_gen] def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archive Unit where
   name := "Archive"
   consuming := true
   controllers := «$$sc_SimpleAsset_13»

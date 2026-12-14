@@ -558,3 +558,52 @@ Done:
   renaming pass, with proof-repair instructions; generated round-trip lemmas).
 
 Awaiting review: the changed statement of `reachable_valid`.
+
+## 2026-12-14 — Phase 2 starts; 2.0 Proof infrastructure
+
+Asked: the maintainer started phase 2 on a new branch, stacked on the shared snapshot.
+
+**The measures** (`gate/measures.py`, run at the end of every phase):
+
+- *Automation:* the share of effect summaries that the standard tactic `daml_eff` closes alone
+  (counted by the script), and the share of refinement cases (one per constructor of a package's
+  `Eff` and model) that one tactic closes (counted by hand).
+- *Size:* hand-written lines under `Proofs/` per line of Daml template code; statements,
+  definitions and proofs together, comments and blank lines not counted.
+- *Build time:* seconds to re-check each proof module with its imports built
+  (`lake env lean <file>`).
+
+| Measure | Phase 1 (baseline) | After 2.0 |
+|---|---|---|
+| Effect summaries closed by one standard tactic | 0 of 5 (4 to 7 lines each, each naming the lifted definitions it unfolds) | 5 of 5 (`daml_eff [stored]`) |
+| Refinement cases closed by one tactic | 2 of 8 (`Present`: `.refl`) | 2 of 8 |
+| Proof lines per Daml line | 477 / 30 = 15.9 | 405 / 30 = 13.5 |
+| Re-check time per proof module | 0.2 to 0.5 s | 0.5 to 0.8 s |
+
+Build time is no concern at this size; Lean 4.36 elaborates in parallel.
+
+Done:
+
+- **`A ⊖ cid`** (`DamlLean/LF/Active.lean`): the active contracts without `cid`, with its lemmas
+  (`lookup_without`, `mem_without`, `without_of_not_mem`, `WF.without`, `WF.cons`, and
+  `filterMap_perm_without`: an abstraction that reads contracts one by one sees `A` as the
+  contract at `cid` plus `A ⊖ cid`). `Contract` and `Active.WF` moved there from `Update.lean`
+  and the refinement proofs. `exercise`, the effect summaries and the proofs use it.
+- **The simp set `daml_gen`**: the generator puts every definition, template and choice it emits
+  in it, and the hand-written standard library and builtins are in it too. `simp only
+  [daml_gen]` unfolds a choice down to the primitives without naming damlc's numbered
+  definitions. No proof names them any more; this takes the sting out of the renumbering of
+  step 1.8 for proofs (step 2.5 still makes the names stable).
+- **The tactic `daml_eff [lemmas]`** (`DamlLean/LF/Tactics.lean`): unfold, `vcgen`, destructure
+  the standard precondition, `simp_all [lemmas]`, then `grind`, which splits the `match`es that
+  `||` becomes (what `present_eff` did by hand).
+
+Learned:
+
+- The effect summaries were not hard; their cost was the list of definitions to unfold. A simp
+  set emitted by the generator removes it.
+- What the numbers call for next: the refinement cases (6 of 8 by hand, 20 to 40 lines each, the
+  same arithmetic on counts repeated per model) and the per-package dispatch `command_eff`
+  (12 lines per choice, all alike). Both grow with every choice; `SimpleDvP` will show by how much.
+
+Next: step 2.1.

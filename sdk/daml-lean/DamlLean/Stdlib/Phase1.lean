@@ -1,4 +1,5 @@
 import DamlLean.LF.Update
+import DamlLean.LF.Attr
 
 /-!
 # The standard library, as far as `SimpleAsset` reaches it
@@ -19,7 +20,7 @@ namespace DA.Internal.Template.Functions
 /-- `$ctoParties : Party -> List Party = \(p : Party). cons @Party p (nil @Party)`, the
 `IsParties Party` instance's method.
 LF: daml-stdlib, `DA.Internal.Template.Functions:$ctoParties` -/
-def «$ctoParties» (p : Party) : LF (List Party) := pure [p]
+@[daml_gen] def «$ctoParties» (p : Party) : LF (List Party) := pure [p]
 
 end DA.Internal.Template.Functions
 
@@ -43,7 +44,7 @@ namespace DA.Internal.Assert
 `$cassertFail`, which throws `AssertionFailed {message = msg}`.
 LF: daml-stdlib, `DA.Internal.Assert:assert`, `assertMsg`, `$fCanAssertUpdate`, `$cassertFail`;
 daml-prim, `DA.Exception.AssertionFailed:AssertionFailed` -/
-def assert_Update (b : Bool) : Update Unit :=
+@[daml_gen] def assert_Update (b : Bool) : Update Unit :=
   match b with
   | true => pure ()
   | false => throw (Err.throw "DA.Exception.AssertionFailed:AssertionFailed"

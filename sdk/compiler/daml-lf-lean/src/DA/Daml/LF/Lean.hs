@@ -121,7 +121,8 @@ moduleNs = T.intercalate "." . unModuleName . envModule
 
 header :: Env -> [Text]
 header env =
-    [ "import DamlLean.LF.Builtins"
+    [ "import DamlLean.LF.Attr"
+    , "import DamlLean.LF.Builtins"
     , "import DamlLean.Stdlib.Phase1"
     , "import DamlLean.LF.Ledger"
     , ""
@@ -139,6 +140,8 @@ header env =
     , "- A template becomes a `Template` value `<T>.template`, each choice a `Choice` value"
     , "  `<T>.Choices.<choice>`."
     , "- Templates are identified by package name and qualified name, not package id."
+    , "- Every definition, template and choice is in the simp set `daml_gen`, so that proofs can"
+    , "  unfold the code without naming damlc's lifted definitions."
     , "- `ensure` translates damlc's `PreconditionFailed` throw without its message"
     , "  (`ASSUMPTIONS.md`, A1)."
     , "-/"
@@ -570,7 +573,7 @@ valueDecl env v = do
     ls' <- comp env noScope b
     pure $
         [ "/-- LF: `" <> moduleNs env <> ":" <> unExprValName (dvalName v) <> "`" <> loc (dvalLocation v) <> " -/"
-        , "def " <> ident (unExprValName (dvalName v)) <> " " <> T.unwords params <> " :" ]
+        , "@[daml_gen] def " <> ident (unExprValName (dvalName v)) <> " " <> T.unwords params <> " :" ]
         ++ defn ("    " <> res <> " :=") ls' ++ [""]
 
 loc :: Maybe SourceLoc -> Text
@@ -601,10 +604,10 @@ templateDecl env t = do
         isThrow _ = False
     pure $
         [ "/-- The template's `ensure` clause. -/" ]
-        ++ defn ("def " <> ensureName env q <> " (" <> thisP <> " : " <> tn <> ") : LF Bool :=") ens ++
+        ++ defn ("@[daml_gen] def " <> ensureName env q <> " (" <> thisP <> " : " <> tn <> ") : LF Bool :=") ens ++
         [ ""
         , "/-- LF: `template " <> tyConLF env q <> "`" <> loc (tplLocation t) <> " -/"
-        , "def " <> tn <> ".template : Template " <> tn <> " where"
+        , "@[daml_gen] def " <> tn <> ".template : Template " <> tn <> " where"
         , "  id := " <> tn <> ".templateId"
         , "  encode := " <> tn <> ".encode"
         , "  decode := " <> tn <> ".decode"
@@ -645,7 +648,7 @@ choiceDecl env t c = do
     enc <- resultEncoder env (chcReturnType c)
     pure
         [ "/-- LF: `choice " <> cn <> "` of `" <> tyConLF env q <> "`" <> loc (chcLocation c) <> " -/"
-        , "def " <> tn <> ".Choices." <> ident cn <> " : Choice " <> tn <> " " <> argT' <> " " <> resT <> " where"
+        , "@[daml_gen] def " <> tn <> ".Choices." <> ident cn <> " : Choice " <> tn <> " " <> argT' <> " " <> resT <> " where"
         , "  name := " <> lit cn
         , "  consuming := " <> (if chcConsuming c then "true" else "false")
         , "  controllers := " <> ctrl

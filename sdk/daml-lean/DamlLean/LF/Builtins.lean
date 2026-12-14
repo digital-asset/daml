@@ -1,4 +1,5 @@
 import DamlLean.LF.Monad
+import DamlLean.LF.Attr
 
 /-!
 # LF builtins
@@ -14,6 +15,6 @@ open LedgerModel
 
 /-- `EQUAL @Party`: parties are equal as identifier strings. Pure and total.
 Engine: `SBEqual`, `SBuiltinFun.scala:1334-1343` (`svalue.Equality.areEqual`) -/
-def EQUAL_Party (a b : Party) : Bool := a == b
+@[daml_gen] def EQUAL_Party (a b : Party) : Bool := a == b
 
 end DamlLean.LF

@@ -1,4 +1,4 @@
-import LedgerModel.Basis.Structure
+import DamlLean.LF.Active
 import DamlLean.LF.Monad
 
 /-!
@@ -16,16 +16,6 @@ namespace DamlLean.LF
 
 open LedgerModel
 
-/-- A contract as stored: untyped, as Canton stores it (design decision 7), with the metadata
-computed at creation.
-Model: the stored contract of the engine's `ContractInfo` -/
-structure Contract where
-  templateId : TemplateId
-  arg : Value
-  signatories : List Party
-  observers : List Party
-  deriving Repr
-
 /-- The context of a run: the parties whose authority it has. For the root of a commit, the
 requesters; inside an exercise, the controllers and the contract's signatories.
 Engine: `PartialTransaction.scala:172-176` (`ExercisesContextInfo.authorizers`) -/
@@ -36,7 +26,7 @@ structure Ctx where
 Model: the engine's `PartialTransaction`, reduced to what the examples need -/
 structure St where
   /-- The active contracts. A consumed contract is removed. -/
-  active : List (ContractId × Contract)
+  active : Active
   /-- The contracts consumed so far, to tell `ContractNotActive` from `ContractNotFound`
   (`SBuiltinFun.scala:3768-3779`). -/
   consumed : List ContractId
@@ -130,8 +120,7 @@ def exercise {α β γ : Type} (T : Template α) (ch : Choice α β γ) (cid : C
     failWith (.failedAuthorization
       s!"exercise {ch.name}: controllers {ctrls} not all among {ctx.authorizers}")
   let outer := s.actions
-  -- TODO(proof-infrastructure): a primitive for removing a contract id, with notation and lemmas.
-  set { s with active := if ch.consuming then s.active.filter (·.1 != cid) else s.active,
+  set { s with active := if ch.consuming then s.active ⊖ cid else s.active,
                consumed := if ch.consuming then cid :: s.consumed else s.consumed,
                actions := [] }
   let r ← withReader (fun _ => ⟨ctrls ++ c.signatories⟩) (ch.body cid t arg)
