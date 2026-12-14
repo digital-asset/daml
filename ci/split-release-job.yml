@@ -165,7 +165,7 @@ jobs:
         else
           EXTRA_RELEASE_FLAG=""
         fi
-        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload $EXTRA_RELEASE_FLAG
+        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload --maven-central $EXTRA_RELEASE_FLAG
       env:
         DAML_SDK_RELEASE_VERSION: $(release_tag)
         GPG_KEY: $(gpg-code-signing)
