@@ -76,7 +76,7 @@ theorem exercise_gen {α β γ : Type} (T : Template α) (ch : Choice α β γ) 
         T.decode c.arg = some t ∧ (ch.controllers t arg).run = some (.ok ctrls) ∧
         (ch.observers t arg).run = some (.ok obs) ∧ ctrls ≠ [] ∧ ctrls ⊆ c0.authorizers ∧
         (ch.body cid t arg).run (ctrls ++ c.signatories)
-          { s0 with active := if ch.consuming then s0.active ⊖ cid else s0.active,
+          { s0 with active := if ch.consuming then s0.active - cid else s0.active,
                     consumed := if ch.consuming then cid :: s0.consumed else s0.consumed,
                     actions := [] } = some (.ok (r, st2)) ∧
         ctx = c0 ∧

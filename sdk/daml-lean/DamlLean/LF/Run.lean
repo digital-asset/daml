@@ -134,4 +134,53 @@ theorem LedgerState.commit_ok {pkg : Package} {s s' : LedgerState} {req : Commit
         obtain ⟨rfl, rfl⟩ := h
         exact ⟨us, st, resolve_mapM_ok hm, hr, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
+/-- `x` and then `pure ()`, as `Command.resolve` wraps a command. -/
+theorem Update.run_discard {α : Type} {x : Update α} {ps : List Party} {s s' : St}
+    (h : (do let _ ← x; pure () : Update Unit).run ps s = some (.ok ((), s'))) :
+    ∃ a, x.run ps s = some (.ok (a, s')) := by
+  obtain ⟨a, s₁, hx, hp⟩ := Update.run_bind_ok h
+  obtain ⟨-, rfl⟩ := Update.run_pure_ok hp
+  exact ⟨a, hx⟩
+
+/-- **From an effect summary to a command's run.** A summary with the standard precondition
+(`s.active = A ∧ s.nextCid = n`) gives its postcondition for a successful run of the command
+that wraps the code, from the state's contracts and counter. -/
+theorem Update.post_of_eff {α : Type} {x : Update α}
+    {Q : Active → ContractId → α → Ctx → St → Prop}
+    (h : ∀ A n, ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄ x
+      ⦃ Q A n; (fun _ => True, fun _ => True) ⦄)
+    {ps : List Party} {s s' : St}
+    (hrun : (do let _ ← x; pure () : Update Unit).run ps s = some (.ok ((), s'))) :
+    ∃ a, Q s.active s.nextCid a ⟨ps⟩ s' := by
+  obtain ⟨a, hx⟩ := Update.run_discard hrun
+  exact ⟨a, Update.run_ok_of_triple (h _ _) ⟨rfl, rfl⟩ hx⟩
+
+/-- **What a command is.** A command that resolves is a `create` of a vetted template, or an
+`exercise` of one of its choices: the dispatch of every package, once. -/
+theorem Command.resolve_ok {pkg : Package} {cmd : Command} {u : Update Unit}
+    (h : cmd.resolve pkg = .ok u) :
+    (∃ tid, ∃ α, ∃ (T : Template α), ∃ chs x, pkg tid = some ⟨T, chs⟩ ∧
+      u = (do let _ ← DamlLean.LF.create T x; pure ())) ∨
+    (∃ tid, ∃ α, ∃ (T : Template α), ∃ chs, pkg tid = some ⟨T, chs⟩ ∧ ∃ sc ∈ chs, ∃ cid b,
+      u = (do let _ ← DamlLean.LF.exercise T sc.ch cid b; pure ())) := by
+  cases cmd with
+  | create tid arg =>
+    simp only [Command.resolve] at h
+    split at h <;> try contradiction
+    rename_i e he
+    split at h <;> try contradiction
+    rename_i x _
+    cases h
+    exact .inl ⟨tid, e.α, e.T, e.choices, x, he, rfl⟩
+  | exercise tid cid ch arg =>
+    simp only [Command.resolve] at h
+    split at h <;> try contradiction
+    rename_i e he
+    split at h <;> try contradiction
+    rename_i sc hf
+    split at h <;> try contradiction
+    rename_i b _
+    cases h
+    exact .inr ⟨tid, e.α, e.T, e.choices, he, ⟨sc⟩, List.mem_of_find?_eq_some hf, cid, b, rfl⟩
+
 end DamlLean.LF

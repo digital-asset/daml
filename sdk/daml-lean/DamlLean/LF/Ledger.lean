@@ -1,4 +1,4 @@
-import DamlLean.LF.Update
+import DamlLean.LF.Contracts
 
 /-!
 # The ledger model: commands, commits, reachable ledgers

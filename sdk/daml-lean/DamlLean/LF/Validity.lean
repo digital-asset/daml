@@ -168,7 +168,7 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
       (P := fun ctx s => ctx = ⟨auths⟩ ∧ s = st) ⟨rfl, rfl⟩ hrun
   -- The state the body starts from, and the invariant there.
   let st1 : St := { st with
-    active := if ch.consuming then st.active ⊖ cid else st.active,
+    active := if ch.consuming then st.active - cid else st.active,
     consumed := if ch.consuming then cid :: st.consumed else st.consumed,
     actions := [] }
   have h1 : RunValid pkg st1.view (ctrls ++ c.signatories) st1 := by
@@ -249,31 +249,13 @@ theorem throw_preserves {pkg : Package} {α : Type} (e : Err) : PreservesRunVali
 /-- A command the well-behaved code accepts keeps the invariant. -/
 theorem command_preserves {pkg : Package} (hd : WellBehaved pkg) {cmd : Command}
     {u : Update Unit} (hres : cmd.resolve pkg = .ok u) : PreservesRunValid pkg u := by
-  cases cmd with
-  | create tid arg =>
-    simp only [Command.resolve] at hres
-    split at hres <;> try contradiction
-    rename_i e he
-    split at hres <;> try contradiction
-    rename_i x _
-    cases hres
-    obtain ⟨T, chs⟩ := e
-    have hT : pkg T.id = some ⟨T, chs⟩ := (hd.filed _ _ he) ▸ he
+  rcases Command.resolve_ok hres with ⟨tid, α, T, chs, x, he, rfl⟩ |
+      ⟨tid, α, T, chs, he, sc, hsc, cid, b, rfl⟩
+  · have hT : pkg T.id = some ⟨T, chs⟩ := (hd.filed _ _ he) ▸ he
     exact bind_preserves (create_preserves hT x) (fun _ => pure_preserves _)
-  | exercise tid cid ch arg =>
-    simp only [Command.resolve] at hres
-    split at hres <;> try contradiction
-    rename_i e he
-    split at hres <;> try contradiction
-    rename_i sc hf
-    split at hres <;> try contradiction
-    rename_i b _
-    cases hres
-    obtain ⟨T, chs⟩ := e
-    have hT : pkg T.id = some ⟨T, chs⟩ := (hd.filed _ _ he) ▸ he
-    have hmem := List.mem_of_find?_eq_some hf
-    exact bind_preserves
-      (exercise_preserves hT hmem (hd.bodies _ _ he _ hmem) cid b) (fun _ => pure_preserves _)
+  · have hT : pkg T.id = some ⟨T, chs⟩ := (hd.filed _ _ he) ▸ he
+    exact bind_preserves (exercise_preserves hT hsc (hd.bodies _ _ he _ hsc) cid b)
+      (fun _ => pure_preserves _)
 
 /-- A commit of well-behaved code adds a transaction that is valid from the contracts before to
 the contracts after, with the requesters' authority. -/

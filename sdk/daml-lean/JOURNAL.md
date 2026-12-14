@@ -659,3 +659,59 @@ Learned:
 
 Next: the maintainer's draft review on PR #23743 asks for another pass on the proof
 infrastructure first; then step 2.2.
+
+## 2026-12-14 — 2.0, second pass: proof infrastructure after `SimpleDvP`
+
+Asked: the maintainer's draft review of PR #23743 asks for a primitive for a fetch with its
+decode (`?`) and one for storing a contract (`+`), for the other common patterns around active
+contracts, lookups and assertions, and for the generic parts of the refinement cases: "avoid
+overbuilding, but reap the low hanging fruit". Decided by the maintainer (asked in the session):
+plain `+`, `?` and `-`. `⊕` is Lean's `Sum`, so it could not pair with `⊖`, and `⊖` became `-`.
+
+Done:
+
+- **Typed active contracts** (`DamlLean/LF/Contracts.lean`). The generator emits, per record, the
+  round trip `<T>.decode_encode` (from step 2.5), and per template an `IsTemplate` instance. On
+  them:
+  - `A ? cid = some a`: the contract at `cid` is active, of `a`'s template, and decodes to `a`.
+    It replaces the three facts (lookup, template id, decode) in every summary and effect.
+    `?` binds weaker than `+`, `-` and stronger than `=`; `?_` stays a hole.
+  - `A + (n, a)`: `a` stored under `n`, with the metadata its template computes. It replaces the
+    per-package `stored`.
+  - `A - cid`: was `A ⊖ cid`.
+  - `A.all α` and `A.count α P`, the arguments of a template's contracts and how many satisfy
+    `P`, with `count_store` and `count_without`: what refinement cases count with.
+- **Commands, once.** `Command.resolve_ok` (`Run.lean`): a command that resolves is a create of a
+  vetted template or an exercise of one of its choices. Lookups in the vetted code are now done
+  once, for every package. `Update.post_of_eff` applies an effect summary to a command's run.
+  `Validity.command_preserves` uses `resolve_ok` too.
+- **Commits, once.** `CommandEffects pkg E`, `commit_steps`, `reachable_wf` and
+  `refines_of_effects` (`System.lean`). A package states what its commands do (`E`) and shows
+  that each effect keeps ids well-formed and is model steps; the rest is generic.
+- **SimpleAsset proofs rewritten on these.** `Commands.lean` is the effects and a dispatch of one
+  line per choice; `Refinement.lean` is one case per effect and model.
+- **Assertions**: nothing new was needed; `assert` unfolds through `daml_gen`, and a summary
+  states its condition (`present_eff`).
+- `gate/measures.py`: the ratio is now per package (with `SimpleDvP` in, the total mixed them).
+
+**For review**: `SupplyRefinement` and `OwnershipRefinement` now state the abstraction as
+`fun s => supplyOf admin name s.active`, counting with `Active.count`, instead of `supplyAbs` over
+`assets`. Same meaning, new wording, in the statements marked `PROPOSAL`.
+
+| Measure | Phase 1 | After 2.0 | Now |
+|---|---|---|---|
+| Effect summaries closed by `daml_eff` alone | 0 of 5 | 5 of 5 | 5 of 5 |
+| Refinement cases closed by one line | 2 of 8 | 2 of 8 | 3 of 8; the others 5 to 12 lines (were 20 to 40) |
+| Dispatch `command_eff` | 60 lines | 60 lines | 20 lines |
+| Proof lines per Daml line, SimpleAsset | 477 / 30 = 15.9 | 405 / 30 = 13.5 | 227 / 30 = 7.6 |
+| Re-check time per proof module | 0.2 to 0.5 s | 0.5 to 0.8 s | 0.5 to 0.8 s |
+
+Learned:
+
+- What a package must prove is now its effects (`Eff`, `commandEffects`) and, per model, one case
+  per effect; everything about commits is generic. What is left in a case is the model's step and
+  its arithmetic (a `grind` after the counts are rewritten).
+- Not done, to avoid overbuilding: a tactic for the refinement cases (the steps differ per model
+  and per effect, and five cases do not show the pattern yet); `SimpleDvP` in 2.2 and 2.3 will.
+
+Next: step 2.2.

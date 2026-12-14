@@ -11,11 +11,13 @@ Do not edit: change the generator and regenerate.
 
 - One Lean namespace per LF module; LF names kept verbatim, in `«…»` where Lean needs it.
 - Only what the templates of the packages translated together reach is translated.
-- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional.
+- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional,
+  and the round-trip lemma `decode_encode`.
 - Every definition is a function into `LF`, or into `Update` if its type ends in `Update`;
   a pure subexpression stays a Lean term, `let` stays `let`, `case` becomes `match`.
 - A template becomes a `Template` value `<T>.template`, each choice a `Choice` value
-  `<T>.Choices.<choice>`.
+  `<T>.Choices.<choice>`, and the type of its argument an instance of `IsTemplate`, through
+  which proofs read the active contracts (`DamlLean.LF.Contracts`).
 - Templates are identified by package name and qualified name, not package id.
 - Every definition, template and choice is in the simp set `daml_gen`, so that proofs can
   unfold the code without naming damlc's lifted definitions.
@@ -57,20 +59,32 @@ def Give.decode : Value → Option Give
   | .record [.party recipient] => some ⟨recipient⟩
   | _ => none
 
+@[simp] theorem Give.decode_encode (r : Give) : Give.decode (Give.encode r) = some r := by
+  cases r; simp [Give.encode, Give.decode]
+
 def Present.encode (r : Present) : Value := .record [.party r.actor, .party r.viewer]
 def Present.decode : Value → Option Present
   | .record [.party actor, .party viewer] => some ⟨actor, viewer⟩
   | _ => none
+
+@[simp] theorem Present.decode_encode (r : Present) : Present.decode (Present.encode r) = some r := by
+  cases r; simp [Present.encode, Present.decode]
 
 def Transfer.encode (r : Transfer) : Value := .record [.party r.newOwner]
 def Transfer.decode : Value → Option Transfer
   | .record [.party newOwner] => some ⟨newOwner⟩
   | _ => none
 
+@[simp] theorem Transfer.decode_encode (r : Transfer) : Transfer.decode (Transfer.encode r) = some r := by
+  cases r; simp [Transfer.encode, Transfer.decode]
+
 def SimpleAsset.encode (r : SimpleAsset) : Value := .record [.party r.issuer, .party r.owner, .text r.asset]
 def SimpleAsset.decode : Value → Option SimpleAsset
   | .record [.party issuer, .party owner, .text asset] => some ⟨issuer, owner, asset⟩
   | _ => none
+
+@[simp] theorem SimpleAsset.decode_encode (r : SimpleAsset) : SimpleAsset.decode (SimpleAsset.encode r) = some r := by
+  cases r; simp [SimpleAsset.encode, SimpleAsset.decode]
 
 /-- The template's id: package name and `Module:Entity`. -/
 def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:SimpleAsset"⟩
@@ -108,6 +122,10 @@ def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:Simpl
   signatories := «$csignatory»
   observers := «$cobserver»
   ensure := ensure
+
+instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode_encode⟩
+
+@[simp] theorem SimpleAsset.tpl : tpl SimpleAsset = SimpleAsset.template := rfl
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_3` -/
 @[daml_gen] def «$$sc_SimpleAsset_3» (this : SimpleAsset) (_arg : Transfer) :

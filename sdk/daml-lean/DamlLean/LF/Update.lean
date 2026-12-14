@@ -120,7 +120,7 @@ def exercise {α β γ : Type} (T : Template α) (ch : Choice α β γ) (cid : C
     failWith (.failedAuthorization
       s!"exercise {ch.name}: controllers {ctrls} not all among {ctx.authorizers}")
   let outer := s.actions
-  set { s with active := if ch.consuming then s.active ⊖ cid else s.active,
+  set { s with active := if ch.consuming then s.active - cid else s.active,
                consumed := if ch.consuming then cid :: s.consumed else s.consumed,
                actions := [] }
   let r ← withReader (fun _ => ⟨ctrls ++ c.signatories⟩) (ch.body cid t arg)

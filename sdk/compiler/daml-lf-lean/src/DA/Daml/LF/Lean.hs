@@ -222,11 +222,13 @@ header env imports =
     , ""
     , "- One Lean namespace per LF module; LF names kept verbatim, in `«…»` where Lean needs it."
     , "- Only what the templates of the packages translated together reach is translated."
-    , "- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional."
+    , "- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional,"
+    , "  and the round-trip lemma `decode_encode`."
     , "- Every definition is a function into `LF`, or into `Update` if its type ends in `Update`;"
     , "  a pure subexpression stays a Lean term, `let` stays `let`, `case` becomes `match`."
     , "- A template becomes a `Template` value `<T>.template`, each choice a `Choice` value"
-    , "  `<T>.Choices.<choice>`."
+    , "  `<T>.Choices.<choice>`, and the type of its argument an instance of `IsTemplate`, through"
+    , "  which proofs read the active contracts (`DamlLean.LF.Contracts`)."
     , "- Templates are identified by package name and qualified name, not package id."
     , "- Every definition, template and choice is in the simp set `daml_gen`, so that proofs can"
     , "  unfold the code without naming damlc's lifted definitions."
@@ -513,6 +515,9 @@ codecDecl env d = do
         ++ tail rhs ++
         [ "  | _ => none"
         , ""
+        , "@[simp] theorem " <> t <> ".decode_encode (r : " <> t <> ") : " <> t <> ".decode (" <> t <> ".encode r) = some r := by"
+        , "  cases r; simp [" <> T.intercalate ", " ([t <> ".encode", t <> ".decode"] ++ [ n <> ".decode_encode" | (_, n) <- nested ]) <> "]"
+        , ""
         ]
 
 templateIdDecl :: Env -> Template -> [Text]
@@ -784,6 +789,10 @@ templateDecl env t = do
         , "  signatories := " <> sigs
         , "  observers := " <> obs
         , "  ensure := " <> ensureName env q
+        , ""
+        , "instance : IsTemplate " <> tn <> " := ⟨" <> tn <> ".template, " <> tn <> ".decode_encode⟩"
+        , ""
+        , "@[simp] theorem " <> tn <> ".tpl : tpl " <> tn <> " = " <> tn <> ".template := rfl"
         , "" ]
 
 -- | The encoder of a value of a type, as a function: point-free where it is one constructor or

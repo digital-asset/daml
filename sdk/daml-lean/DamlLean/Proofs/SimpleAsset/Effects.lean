@@ -23,18 +23,14 @@ namespace DamlLean.Proofs.SimpleAsset
 open Std.WP LedgerModel DamlLean.LF _root_.SimpleAsset
 set_option experimental.vcgen true
 
-/-- The stored contract of an asset. -/
-def stored (a : SimpleAsset) : Contract :=
-  ⟨SimpleAsset.templateId, SimpleAsset.encode a, [a.issuer], [a.owner]⟩
-
 /-- `create @SimpleAsset a`: adds the asset under a fresh id; the issuer authorizes it. -/
 theorem create_eff (a : SimpleAsset) (A : Active) (n : ContractId) :
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     create SimpleAsset.template a
     ⦃ fun r ctx s => a.issuer ∈ ctx.authorizers ∧ r = n ∧
-        s.active = (n, stored a) :: A ∧ s.nextCid = n + 1;
+        s.active = A + (n, a) ∧ s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
-  daml_eff [stored]
+  daml_eff
 
 /-- `Transfer` on `cid`: the asset at `cid` is archived and recreated with the new owner,
 under a fresh id; the owner authorizes it. -/
@@ -42,12 +38,11 @@ theorem transfer_eff (cid : ContractId) (arg : Transfer) (A : Active)
     (n : ContractId) :
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Transfer cid arg
-    ⦃ fun r ctx s => ∃ c a, A.lookup cid = some c ∧ c.templateId = SimpleAsset.templateId ∧
-        SimpleAsset.decode c.arg = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
-        s.active = (n, stored { a with owner := arg.newOwner }) :: A ⊖ cid ∧
+    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
+        s.active = A - cid + (n, { a with owner := arg.newOwner }) ∧
         s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
-  daml_eff [stored]
+  daml_eff
 
 /-- `Present` on `cid`: changes no contract; the actor authorizes it and is the issuer or the
 owner (the `assert`). -/
@@ -55,34 +50,31 @@ theorem present_eff (cid : ContractId) (arg : Present) (A : Active)
     (n : ContractId) :
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Present cid arg
-    ⦃ fun r ctx s => ∃ c a, A.lookup cid = some c ∧ c.templateId = SimpleAsset.templateId ∧
-        SimpleAsset.decode c.arg = some a ∧ arg.actor ∈ ctx.authorizers ∧
+    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ arg.actor ∈ ctx.authorizers ∧
         (arg.actor = a.issuer ∨ arg.actor = a.owner) ∧ r = a ∧
         s.active = A ∧ s.nextCid = n;
       (fun _ => True, fun _ => True) ⦄ := by
-  daml_eff [stored]
+  daml_eff
 
 /-- `Give` on `cid` (step 1.8): as `Transfer`, to the recipient. -/
 theorem give_eff (cid : ContractId) (arg : Give) (A : Active)
     (n : ContractId) :
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Give cid arg
-    ⦃ fun r ctx s => ∃ c a, A.lookup cid = some c ∧ c.templateId = SimpleAsset.templateId ∧
-        SimpleAsset.decode c.arg = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
-        s.active = (n, stored { a with owner := arg.recipient }) :: A ⊖ cid ∧
+    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
+        s.active = A - cid + (n, { a with owner := arg.recipient }) ∧
         s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
-  daml_eff [stored]
+  daml_eff
 
 /-- `Archive` on `cid`: the asset at `cid` is archived; the issuer authorizes it. -/
 theorem archive_eff (cid : ContractId) (arg : DA.Internal.Template.Archive)
     (A : Active) (n : ContractId) :
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Archive cid arg
-    ⦃ fun _ ctx s => ∃ c a, A.lookup cid = some c ∧ c.templateId = SimpleAsset.templateId ∧
-        SimpleAsset.decode c.arg = some a ∧ a.issuer ∈ ctx.authorizers ∧
-        s.active = A ⊖ cid ∧ s.nextCid = n;
+    ⦃ fun _ ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.issuer ∈ ctx.authorizers ∧
+        s.active = A - cid ∧ s.nextCid = n;
       (fun _ => True, fun _ => True) ⦄ := by
-  daml_eff [stored]
+  daml_eff
 
 end DamlLean.Proofs.SimpleAsset

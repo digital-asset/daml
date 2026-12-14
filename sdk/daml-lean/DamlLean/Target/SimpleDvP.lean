@@ -12,11 +12,13 @@ Do not edit: change the generator and regenerate.
 
 - One Lean namespace per LF module; LF names kept verbatim, in `«…»` where Lean needs it.
 - Only what the templates of the packages translated together reach is translated.
-- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional.
+- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional,
+  and the round-trip lemma `decode_encode`.
 - Every definition is a function into `LF`, or into `Update` if its type ends in `Update`;
   a pure subexpression stays a Lean term, `let` stays `let`, `case` becomes `match`.
 - A template becomes a `Template` value `<T>.template`, each choice a `Choice` value
-  `<T>.Choices.<choice>`.
+  `<T>.Choices.<choice>`, and the type of its argument an instance of `IsTemplate`, through
+  which proofs read the active contracts (`DamlLean.LF.Contracts`).
 - Templates are identified by package name and qualified name, not package id.
 - Every definition, template and choice is in the simp set `daml_gen`, so that proofs can
   unfold the code without naming damlc's lifted definitions.
@@ -77,20 +79,32 @@ def Execute.decode : Value → Option Execute
   | .record [.contractId proposal, .contractId toBeAllocated] => some ⟨proposal, toBeAllocated⟩
   | _ => none
 
+@[simp] theorem Execute.decode_encode (r : Execute) : Execute.decode (Execute.encode r) = some r := by
+  cases r; simp [Execute.encode, Execute.decode]
+
 def AcceptAndSettleDvP.encode (r : AcceptAndSettleDvP) : Value := .record [.party r.counterparty]
 def AcceptAndSettleDvP.decode : Value → Option AcceptAndSettleDvP
   | .record [.party counterparty] => some ⟨counterparty⟩
   | _ => none
+
+@[simp] theorem AcceptAndSettleDvP.decode_encode (r : AcceptAndSettleDvP) : AcceptAndSettleDvP.decode (AcceptAndSettleDvP.encode r) = some r := by
+  cases r; simp [AcceptAndSettleDvP.encode, AcceptAndSettleDvP.decode]
 
 def AcceptAndSettle.encode (r : AcceptAndSettle) : Value := .record [.contractId r.toBeAllocated]
 def AcceptAndSettle.decode : Value → Option AcceptAndSettle
   | .record [.contractId toBeAllocated] => some ⟨toBeAllocated⟩
   | _ => none
 
+@[simp] theorem AcceptAndSettle.decode_encode (r : AcceptAndSettle) : AcceptAndSettle.decode (AcceptAndSettle.encode r) = some r := by
+  cases r; simp [AcceptAndSettle.encode, AcceptAndSettle.decode]
+
 def Accept.encode (r : Accept) : Value := .record [.contractId r.toBeAllocated]
 def Accept.decode : Value → Option Accept
   | .record [.contractId toBeAllocated] => some ⟨toBeAllocated⟩
   | _ => none
+
+@[simp] theorem Accept.decode_encode (r : Accept) : Accept.decode (Accept.encode r) = some r := by
+  cases r; simp [Accept.encode, Accept.decode]
 
 def ProposeSimpleDvP.encode (r : ProposeSimpleDvP) : Value := .record [.party r.proposer, .party r.counterparty, .contractId r.allocated, SimpleAsset.SimpleAsset.encode r.expected]
 def ProposeSimpleDvP.decode : Value → Option ProposeSimpleDvP
@@ -99,15 +113,24 @@ def ProposeSimpleDvP.decode : Value → Option ProposeSimpleDvP
     pure ⟨proposer, counterparty, allocated, expected⟩
   | _ => none
 
+@[simp] theorem ProposeSimpleDvP.decode_encode (r : ProposeSimpleDvP) : ProposeSimpleDvP.decode (ProposeSimpleDvP.encode r) = some r := by
+  cases r; simp [ProposeSimpleDvP.encode, ProposeSimpleDvP.decode, SimpleAsset.SimpleAsset.decode_encode]
+
 def Settle.encode (r : Settle) : Value := .record [.party r.actor]
 def Settle.decode : Value → Option Settle
   | .record [.party actor] => some ⟨actor⟩
   | _ => none
 
+@[simp] theorem Settle.decode_encode (r : Settle) : Settle.decode (Settle.encode r) = some r := by
+  cases r; simp [Settle.encode, Settle.decode]
+
 def SimpleDvP.encode (r : SimpleDvP) : Value := .record [.party r.party1, .party r.party2, .contractId r.asset1, .contractId r.asset2]
 def SimpleDvP.decode : Value → Option SimpleDvP
   | .record [.party party1, .party party2, .contractId asset1, .contractId asset2] => some ⟨party1, party2, asset1, asset2⟩
   | _ => none
+
+@[simp] theorem SimpleDvP.decode_encode (r : SimpleDvP) : SimpleDvP.decode (SimpleDvP.encode r) = some r := by
+  cases r; simp [SimpleDvP.encode, SimpleDvP.decode]
 
 /-- The template's id: package name and `Module:Entity`. -/
 def AcceptAndSettleDvP.templateId : TemplateId := ⟨"simple-dvp", "SimpleDvP:AcceptAndSettleDvP"⟩
@@ -151,6 +174,10 @@ def SimpleDvP.templateId : TemplateId := ⟨"simple-dvp", "SimpleDvP:SimpleDvP"�
   observers := «$cobserver1»
   ensure := AcceptAndSettleDvP.ensure
 
+instance : IsTemplate AcceptAndSettleDvP := ⟨AcceptAndSettleDvP.template, AcceptAndSettleDvP.decode_encode⟩
+
+@[simp] theorem AcceptAndSettleDvP.tpl : tpl AcceptAndSettleDvP = AcceptAndSettleDvP.template := rfl
+
 /-- LF: `SimpleDvP:$csignatory1` -/
 @[daml_gen] def «$csignatory1» (this : ProposeSimpleDvP) :
     LF (List Party) := do
@@ -183,6 +210,10 @@ def SimpleDvP.templateId : TemplateId := ⟨"simple-dvp", "SimpleDvP:SimpleDvP"�
   observers := «$cobserver2»
   ensure := ProposeSimpleDvP.ensure
 
+instance : IsTemplate ProposeSimpleDvP := ⟨ProposeSimpleDvP.template, ProposeSimpleDvP.decode_encode⟩
+
+@[simp] theorem ProposeSimpleDvP.tpl : tpl ProposeSimpleDvP = ProposeSimpleDvP.template := rfl
+
 /-- LF: `SimpleDvP:$csignatory2` -/
 @[daml_gen] def «$csignatory2» (this : SimpleDvP) :
     LF (List Party) := do
@@ -214,6 +245,10 @@ def SimpleDvP.templateId : TemplateId := ⟨"simple-dvp", "SimpleDvP:SimpleDvP"�
   signatories := «$csignatory2»
   observers := «$cobserver»
   ensure := SimpleDvP.ensure
+
+instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encode⟩
+
+@[simp] theorem SimpleDvP.tpl : tpl SimpleDvP = SimpleDvP.template := rfl
 
 /-- LF: `SimpleDvP:$$sc_AcceptAndSettleDvP_3` -/
 @[daml_gen] def «$$sc_AcceptAndSettleDvP_3» (this : AcceptAndSettleDvP) (_ds : DA.Internal.Template.Archive) :

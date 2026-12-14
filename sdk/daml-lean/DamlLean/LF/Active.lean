@@ -5,7 +5,7 @@ import LedgerModel.Basis.Structure
 
 A contract as the ledger stores it, and the active contracts as a list of ids with their
 contracts, with the one operation the proofs use everywhere: removing a contract id, written
-`A ⊖ cid` (plan, step 2.0). Its lemmas are here, so that the statements of effect summaries and
+`A - cid` (plan, step 2.0). Its lemmas are here, so that the statements of effect summaries and
 the proofs about them do not unfold a `filter`.
 -/
 
@@ -29,7 +29,9 @@ abbrev Active := List (ContractId × Contract)
 /-- The active contracts without `cid`: what a consuming exercise of `cid` leaves. -/
 def Active.without (A : Active) (cid : ContractId) : Active := A.filter (·.1 != cid)
 
-@[inherit_doc] infixl:70 " ⊖ " => Active.without
+instance : HSub Active ContractId Active := ⟨Active.without⟩
+
+theorem Active.sub_def (A : Active) (cid : ContractId) : A - cid = A.without cid := rfl
 
 /-- Contract ids are distinct and below the counter `n`: the shape of every reachable set of
 active contracts. -/
@@ -40,19 +42,19 @@ namespace Active
 
 variable {A : Active} {cid c : ContractId} {k : Contract}
 
-@[simp] theorem without_nil : ([] : Active) ⊖ cid = [] := rfl
+@[simp] theorem without_nil : ([] : Active) - cid = [] := rfl
 
 theorem without_cons (p : ContractId × Contract) (A : Active) :
-    (p :: A) ⊖ cid = if p.1 = cid then A ⊖ cid else p :: (A ⊖ cid) := by
-  by_cases h : p.1 = cid <;> simp [without, h]
+    (p :: A) - cid = if p.1 = cid then A - cid else p :: (A - cid) := by
+  by_cases h : p.1 = cid <;> simp [sub_def, without, h]
 
-@[simp] theorem mem_without {p : ContractId × Contract} : p ∈ A ⊖ cid ↔ p ∈ A ∧ p.1 ≠ cid := by
-  simp [without]
+@[simp] theorem mem_without {p : ContractId × Contract} : p ∈ A - cid ↔ p ∈ A ∧ p.1 ≠ cid := by
+  simp [sub_def, without]
 
-theorem without_sublist : (A ⊖ cid).Sublist A := List.filter_sublist
+theorem without_sublist : (A - cid).Sublist A := List.filter_sublist (l := A)
 
 @[simp] theorem lookup_without :
-    (A ⊖ cid).lookup c = if c = cid then none else A.lookup c := by
+    (A - cid).lookup c = if c = cid then none else A.lookup c := by
   induction A with
   | nil => simp [List.lookup]
   | cons p A ih =>
@@ -73,8 +75,8 @@ theorem without_sublist : (A ⊖ cid).Sublist A := List.filter_sublist
       · simp [hc]
 
 /-- Removing an id that is not there changes nothing. -/
-theorem without_of_not_mem (h : cid ∉ A.map (·.1)) : A ⊖ cid = A := by
-  rw [without, List.filter_eq_self]
+theorem without_of_not_mem (h : cid ∉ A.map (·.1)) : A - cid = A := by
+  rw [sub_def, without, List.filter_eq_self]
   intro q hq; simp only [bne_iff_ne, ne_eq]
   intro he; exact h (he ▸ List.mem_map_of_mem hq)
 
@@ -89,7 +91,7 @@ theorem lookup_mem (h : A.lookup cid = some k) : (cid, k) ∈ A := by
       simp [List.lookup, hj'] at h; exact List.mem_cons_of_mem _ (ih h)
 
 /-- Removing a contract keeps ids well-formed. -/
-theorem WF.without {n : ContractId} (h : A.WF n) : (A ⊖ cid).WF n :=
+theorem WF.without {n : ContractId} (h : A.WF n) : (A - cid).WF n :=
   ⟨(without_sublist.map _).nodup h.1, fun p hp => h.2 p (mem_without.mp hp).1⟩
 
 /-- Adding a contract under the counter, and moving the counter on, keeps ids well-formed. -/
@@ -101,10 +103,10 @@ theorem WF.cons {n : ContractId} (h : A.WF n) (k : Contract) : Active.WF ((n, k)
     · exact Nat.lt_succ_of_lt (h.2 p hp)
 
 /-- What an abstraction that reads each contract separately (`f`) sees of `A` is what it sees
-of the contract at `cid` and of `A ⊖ cid`, up to order. The workhorse of refinement proofs. -/
+of the contract at `cid` and of `A - cid`, up to order. The workhorse of refinement proofs. -/
 theorem filterMap_perm_without {β : Type} (f : Contract → Option β)
     (hnd : (A.map (·.1)).Nodup) (hl : A.lookup cid = some k) :
-    (A.filterMap (f ·.2)).Perm ((f k).toList ++ (A ⊖ cid).filterMap (f ·.2)) := by
+    (A.filterMap (f ·.2)).Perm ((f k).toList ++ (A - cid).filterMap (f ·.2)) := by
   induction A with
   | nil => simp at hl
   | cons p A ih =>

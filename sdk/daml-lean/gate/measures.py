@@ -8,7 +8,8 @@ Run from sdk/daml-lean after `lake build`:  python3 -I gate/measures.py [--no-ti
 - Daml: non-blank, non-comment lines of each vendored package's templates (daml/<pkg>/daml,
   test packages excluded).
 - Proof lines: non-blank, non-comment lines of the hand-written Lean, per file. Statements,
-  definitions and proofs are counted together; generated files are not counted.
+  definitions and proofs are counted together; generated files are not counted. The ratio is
+  per package: `Proofs/<Package>/` against the package's template lines.
 - Effect summaries: the theorems `*_eff` of each `Proofs/*/Effects.lean`, with the number of
   lines of their proof, and whether the standard tactic `daml_eff` alone closes them (a proof of
   one line that starts with `daml_eff`).
@@ -73,7 +74,14 @@ def proof_files() -> list:
 
 
 INFRA = ["DamlLean/LF/Effects.lean", "DamlLean/LF/Run.lean", "DamlLean/LF/Validity.lean",
-         "DamlLean/LF/Active.lean", "DamlLean/LF/Tactics.lean"]
+         "DamlLean/LF/Active.lean", "DamlLean/LF/Contracts.lean", "DamlLean/LF/System.lean",
+         "DamlLean/LF/Tactics.lean"]
+
+
+def package_of(f: Path) -> str:
+    """The Daml package a proof file is about: `Proofs/SimpleAsset/…` is `simple-asset`."""
+    d = f.relative_to(ROOT / "DamlLean" / "Proofs").parts[0]
+    return re.sub(r"(?<!^)(?=[A-Z])", "-", d).lower()
 
 
 def effect_summaries(f: Path) -> list:
@@ -119,16 +127,17 @@ def main() -> None:
     print()
     print("| Hand-written Lean | lines |" + (" check time (s) |" if timing else "") +
           "\n|---|---|" + ("---|" if timing else ""))
-    total = 0
+    per_pkg = {}
     for f in proof_files() + [ROOT / p for p in INFRA if (ROOT / p).exists()]:
         n = code_lines(f.read_text(), "lean")
         if "Proofs" in f.parts:
-            total += n
+            per_pkg[package_of(f)] = per_pkg.get(package_of(f), 0) + n
         t = f" {build_time(f):.1f} |" if timing else ""
         print(f"| {f.relative_to(ROOT)} | {n} |{t}")
     print()
-    dl = sum(daml.values())
-    print(f"Proof lines (Proofs/) per line of Daml: {total} / {dl} = {total / dl:.1f}")
+    for pkg, total in per_pkg.items():
+        dl = daml[pkg]
+        print(f"Proof lines (Proofs/) per line of Daml, {pkg}: {total} / {dl} = {total / dl:.1f}")
     print()
     print("| Effect summary | proof lines | `daml_eff` alone |\n|---|---|---|")
     closed = count = 0
