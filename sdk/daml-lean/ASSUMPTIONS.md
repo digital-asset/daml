@@ -1,9 +1,12 @@
 # Assumptions of the Lean ledger model
 
 Where the Lean ledger model is simpler than Canton: what, why, whether it makes the model reach
-more states or fewer, and what it does to each property proved so far (AGENTS.md). Step 1.3 went
-through the experiment's `DEVIATIONS.md` (at `a78d763`) as a checklist; its positions are at the
-end.
+more states or fewer, and what it does to each property proved so far (AGENTS.md). "The experiment" below is
+`daml-lean-verification-experiment`: an earlier Lean mirror of two test tokens, written by hand,
+which is not public ([plan](docs/plan.md#what-was-taken-from-earlier-work)). Its `DEVIATIONS.md`
+(at `a78d763`) lists the ways that mirror is simpler than Canton, as D1 to D11. Step 1.3 went
+through them as a checklist; the positions taken here are at the end, with each entry
+summarised, so the file itself is not needed.
 
 **The proved properties** (reassessed 2026-12-14 for each entry, in its "Properties" line):
 
@@ -93,7 +96,7 @@ translated code. With `try`, rollback nodes need to enter `LedgerModel` first; i
 
 **What.** `Reachable` lets any list of parties request any commit, and step 1.6 targets
 `Ledger.Valid` (all parties honest). Canton guarantees validity only for the honest parties.
-**Why.** As in the experiment, where the maintainer accepted it (2026-11-15): an adversary
+**Why.** As in the experiment (D7), where the maintainer accepted it (2026-11-15): an adversary
 already has every party's authority except the honest owner's.
 **Reach.** More commits than an honest-only ledger, fewer than a ledger with malicious
 participants (whose commits need not follow the code).
@@ -141,7 +144,7 @@ D2 applies: each commit picks its time freely, which is more states.
 drops is one more commit here, so sound; rejected commits do not touch the ledger in either.
 Code that reads time needs the position of D2, which is sound for the same reason.
 
-## Positions on the experiment's `DEVIATIONS.md`
+## Positions on the experiment's deviations (D1 to D11)
 
 | Entry | Position here |
 |---|---|

@@ -24,4 +24,4 @@ and its own lemmas would make both easier to read and to automate.
 
 damlc numbers the definitions it lifts out of a template (`$$sc_SimpleAsset_N`) in source order,
 so a new choice renames everything after it, and proofs that name them break (journal, step
-1.8). Plan, phase 2, has the options.
+1.8). Plan, step 2.5, has the fix.

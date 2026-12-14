@@ -498,7 +498,8 @@ What phase 1 taught:
     eta-expansion, a split between pure terms and monadic calls, recognition of damlc's
     `PreconditionFailed` pattern, and class dictionaries dropped in favour of names per
     instance.
-  - The one stability problem is damlc's numbering of lifted definitions (above).
+  - The one stability problem is damlc's numbering of lifted definitions (step 1.8, "What a
+    change costs").
 - **Engine oracle:**
   - The JSON route needs the damlc of this branch, and with it a daml-script and script service
     built from the same checkout, because the released 3.5.x ones do not fit. A cold build is

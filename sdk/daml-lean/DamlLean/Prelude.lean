@@ -1,9 +1,10 @@
 /-!
 # Daml built-in types
 
-The Daml primitive types the targets use, as Lean types. Each choice of
-representation that differs from Daml is an entry in `DEVIATIONS.md` of
-`daml-lean-verification-experiment`, where this file comes from.
+The Daml primitive types the models use, as Lean types. Each choice of
+representation that differs from Daml is a deviation of the earlier,
+hand-written experiment this file comes from (D1, D2); `ASSUMPTIONS.md`, at the
+end, says where this directory stands on each.
 -/
 
 namespace Daml
@@ -13,7 +14,7 @@ Spec: canton/community/daml-lf/spec/daml-lf-2.rst:L572 -/
 abbrev Party := String
 
 /-- Ledger time: microseconds since the epoch. The Daml range bounds are not
-modelled (the experiment's DEVIATIONS.md, D2).
+modelled (D2 in `ASSUMPTIONS.md`).
 Spec: canton/community/daml-lf/spec/daml-lf-2.rst:L564-L568 -/
 abbrev Time := Int
 
@@ -22,7 +23,7 @@ Daml: daml/sdk/compiler/damlc/daml-stdlib-src/DA/Time/Types.daml:L11 -/
 abbrev RelTime := Int
 
 /-- `Decimal` (`Numeric 10`) as an exact rational: no scale, no rounding, no
-overflow (the experiment's DEVIATIONS.md, D1).
+overflow (D1 in `ASSUMPTIONS.md`).
 Spec: canton/community/daml-lf/spec/daml-lf-2.rst:L621 -/
 abbrev Decimal := Rat
 

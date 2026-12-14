@@ -104,6 +104,8 @@ The maintainer reviews at the points below. Only some of them block.
   change to a model, to `Refinement.lean` or to `LedgerModel`. The end of each phase.
 - **Not blocking: report, and go on unless told otherwise.** The layout of the new directory, the
   adapted rules, the positions in `ASSUMPTIONS.md`, the intermediate specs, the generated Lean.
+  From phase 2 on, at the end of each phase: the proof-infrastructure measures of step 2.0,
+  with what to improve next.
 
 While waiting, do the steps that do not depend on the answer, and say which you did.
 
@@ -158,13 +160,15 @@ hand-written target, engine comparison, proofs, generator, gate.
 
 | Step | Do | Teaches |
 |---|---|---|
+| 2.0 Proof infrastructure | Before the proofs grow, review the libraries and proofs of phase 1 for readability and automation, starting from `TECH_DEBT.md` (topics `proof-infrastructure` and `vcgen`). First define how to tell that automation is good enough and proofs build fast enough, for example: the share of effect summaries and refinement cases that one standard tactic script closes, lines of proof per line of Daml, and `lake build` time per proof module. Record phase 1's numbers as a baseline. Then add what the numbers call for, at least a primitive for removing a contract id from the active contracts, with notation and lemmas. | What the proofs need besides the code; a baseline that later phases are measured against. |
 | 2.1 Translate | Extend target and generator to `SimpleDvP`. | Nested exercises and recursion through the choice table; type classes and generic equality, through `fetchedAsset == expected`; references between modules; the first standard-library functions. |
 | 2.2 Compose specs | Prove the summary of `Settle` from the summary of `Transfer`, and of `AcceptAndSettle` from `Accept` and `Settle`. Do it in the competing formulations (direct, effect summary, and separation logic if the first two are painful; background, section 6). | Which formulation composes; this decides the spec shape for everything later. |
 | 2.3 Properties | The refinements of `SimpleAsset` are about `SimpleAsset` alone, and stay as proved. With the DvP package on the ledger, record as a Lean `example` the run in which one party, by accepting a proposal, moves the other's asset in a commit that it requests alone: the owner lent its authority by signing the proposal. Do not go further; phase 4 treats other code. | The first case of other code acting for an owner. |
 | 2.4 Standard library | For each standard-library function the example uses: translate it, and prove the lemma that links it to Lean's function. | The cost per library function; whether dictionaries can be turned back into classes. |
+| 2.5 Stable names | damlc numbers the definitions it lifts out of a template in source order (`$$sc_SimpleAsset_N`), so a new choice renames those after it (journal, step 1.8). Add a renaming pass to the generator that makes the names as stable as possible: by the template, choice and clause each definition comes from, and by order only among those that share a name. Add proof-repair instructions to `AGENTS.md` whose first pass realigns the numbers when the order of definitions in the source changes. Also generate each template's round-trip lemma, `decode (encode x) = some x`, which `codeModel` relies on implicitly and which `SimpleAsset` proves by hand. | How much proof repair a reordering costs. |
 
-End of phase (blocking): the chosen spec formulation, and the list of LF features met so far
-with how each was translated.
+End of phase (blocking): the chosen spec formulation, the list of LF features met so far
+with how each was translated, and the measures of 2.0 against the baseline.
 
 ## Phase 3: upgrades, on `SimpleAsset` v2
 
