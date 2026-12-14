@@ -45,7 +45,7 @@ elab "daml_split" : tactic => splitHyps
 
 open Lean Meta Elab Tactic in
 /-- For every hypothesis `List.lookup cid A = some c` with a hypothesis `D c.arg = some t`, add
-`A ? cid = some t`, if the template of `t`'s type checks and decodes so (`Active.get?_of_lookup`,
+`A ? cid = some t`, if the template of `t`'s type checks and decodes so (`Active.fetch?_of_lookup`,
 the remaining facts by `simp_all`). -/
 def foldLookups : TacticM Unit := withMainContext do
   let lctx ← getLCtx
@@ -62,7 +62,7 @@ def foldLookups : TacticM Unit := withMainContext do
       let ty ← inferType r.appArg!
       let g ← getMainGoal
       try
-        let f ← mkAppOptM ``Active.get?_of_lookup
+        let f ← mkAppOptM ``Active.fetch?_of_lookup
           #[ty, none, none, none, r.appArg!, c, mkFVar hl.fvarId]
         let (side, _, _) ← forallMetaTelescopeReducing (← inferType f)
         for m in side do
@@ -94,14 +94,14 @@ macro_rules
       all_goals first
         -- A choice that exercises none: unfold the views into what the primitives check and
         -- store.
-        | (simp_all [subsetB, Active.get?_eq_some, Active.store_def, Contract.of, LF.value?,
+        | (simp_all [subsetB, Active.fetch?_eq_some, Active.store_def, Contract.of, LF.value?,
             daml_gen, daml_tpl, $ts,*] <;> grind)
         -- A choice that exercises others: take their summaries apart and reason with the
         -- views, the ids of well-formed contracts below the counter.
         | ((try simp_all [subsetB, daml_gen, daml_tpl, $ts,*]) <;> daml_fold <;> daml_split <;>
            (try simp_all [$ts,*]) <;> (try subst_vars) <;> (try simp_all [$ts,*]) <;>
-           grind [Active.get?_store, Active.without_store, Active.without_comm,
-             Active.get?_without, → Active.WF.lt_of_get?, Active.WF.without_self,
+           grind [Active.fetch?_store, Active.without_store, Active.without_comm,
+             Active.fetch?_without, → Active.WF.lt_of_get?, Active.WF.without_self,
              Active.signatories_of_lookup])))
 
 end DamlLean.LF

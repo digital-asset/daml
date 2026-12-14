@@ -836,3 +836,14 @@ proved from theirs."
 | Re-check time per proof module | 0.2 to 0.5 s | 0.5 to 0.8 s | 0.5 to 0.8 s; `SimpleDvP/Effects` 3.1 s |
 
 Next: step 2.3.
+
+## 2026-12-14 — Tech debt `daml-names`
+
+Asked: the maintainer chose, after 2.2, to settle `daml-names` before step 2.3, so that the
+statements of the rest of the phase use the final names. The names were left to me; easy to
+change at the end-of-phase review.
+
+Done: the views of `DamlLean/LF/Contracts.lean` are named after the Daml functions with the same
+meaning: `Contract.as?` is `Contract.fromAnyTemplate`, `Active.get?` (`A ? cid`) is
+`Active.fetch?`, `Active.all` is `Active.query`, and their lemmas accordingly. The notation
+`A ? cid` stays. No statement changes meaning.

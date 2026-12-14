@@ -42,7 +42,7 @@ theorem transfer_supply (admin : Party) (name : String) (cid : ContractId)
   all_goals daml_split
   all_goals simp_all only
   · exact ‹Active.WF _ _›.without.store _
-  · have := Active.count_without (P := Instr admin name) ‹Active.WF _ _›.1 ‹Active.get? _ _ _ = _›
+  · have := Active.count_without (P := Instr admin name) ‹Active.WF _ _›.1 ‹Active.fetch? _ _ _ = _›
     simp_all [supplyOf, Active.count_store]
 
 /-- `Settle` keeps the supply: from `Transfer`'s, and the archived `SimpleDvP` does not count. -/
@@ -76,7 +76,7 @@ theorem accept_supply (admin : Party) (name : String) (cid : ContractId) (arg : 
   · exact ‹Active.WF _ _›.without.store _
   · simp only [supplyOf, Active.count_store_other (α := SimpleAsset) (β := SimpleDvP)
       (by simp [daml_tpl, SimpleDvP.templateId, _root_.SimpleAsset.SimpleAsset.templateId]),
-      Active.count_without_other (α := SimpleAsset) ‹Active.WF _ _›.1 ‹Active.get? ProposeSimpleDvP _ _ = _›
+      Active.count_without_other (α := SimpleAsset) ‹Active.WF _ _›.1 ‹Active.fetch? ProposeSimpleDvP _ _ = _›
       (by simp [daml_tpl, ProposeSimpleDvP.templateId, _root_.SimpleAsset.SimpleAsset.templateId])]
     simpa [supplyOf] using ‹supplyOf admin name _ = S›
 

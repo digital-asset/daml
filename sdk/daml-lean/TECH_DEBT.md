@@ -44,13 +44,6 @@ would allow recursion through the choice table and make a package's translation 
 which others are translated with it (now `SimpleAsset.lean` holds `$c==` only because
 `SimpleDvP` reaches it).
 
-## daml-names
-
-Name the Lean views of contracts after the Daml functions with the same meaning, so that Daml
-developers can read the statements: `Contract.as?` is Daml's `fromAnyTemplate`; `Active.get?`
-(`A ? cid`) is a `fetch` that does not fail; `Active.all` resembles `query`. Asked in the review
-of PR #23743 (`DamlLean/LF/Contracts.lean`).
-
 ## assertion-lattice
 
 Statements about active contracts are written with the views of `DamlLean/LF/Contracts.lean`
