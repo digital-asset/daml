@@ -1102,3 +1102,13 @@ Done (mechanical):
   "A faster gate" said "CI builds it", which holds for damlc, not for this gate).
 - ASSUMPTIONS.md, A3: same-name packages and unchecked stored metadata (B4).
 - `gate/theorems.txt`: the phase-2 summaries, direct specs and two stdlib lemmas (B6, last point).
+
+Then: the plan changes drafted in `docs/plan.md`, all marked `REVIEW(maintainer)`: a new phase
+F between phases 2 and 3 (F.0 close the reviews; F.1 three probes without proofs: Amulet LF
+inventory, MainNet supply replay, diff of two `splice-amulet` versions; F.2 runs, link and
+enabledness for the refinements; F.3 counting by stored metadata; F.4 validity for several
+packages; F.5 the final ledger system early, with the lifted ownership statement for
+`SimpleAsset` with `SimpleDvP`; F.6 honest parties; F.7 loops and amounts); 3.6 decides 2.5;
+4.1 no longer meets amounts and loops first; 4.5 identifies counted contracts by stored
+signatories; 5.1 and the MainNet replay start in F.1. The status line says phase 2 is done.
+Rationale: front-load what decides reachability of the goal, while the proofs are small.

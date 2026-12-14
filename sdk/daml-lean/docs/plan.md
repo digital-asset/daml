@@ -5,9 +5,9 @@ The steps towards the goal stated in [START.md](START.md), following the
 will profit from review and refinement; expect the later phases to change with what the earlier
 ones teach.
 
-**Status (2026-12-14): phases 0 and 1 are done** ([JOURNAL.md](../JOURNAL.md)). Their steps
+**Status (2026-12-14): phases 0, 1 and 2 are done** ([JOURNAL.md](../JOURNAL.md)). Their steps
 below are kept as they were set, as the record of what was asked; the journal says where the
-outcome differed. Phase 2 is next.
+outcome differed. Next: phase F (proposed; REVIEW(maintainer)).
 
 ## How the plan is built
 
@@ -170,6 +170,29 @@ hand-written target, engine comparison, proofs, generator, gate.
 End of phase (blocking): the chosen spec formulation, the list of LF features met so far
 with how each was translated, and the measures of 2.0 against the baseline.
 
+## Phase F: foundations and early probes (REVIEW(maintainer): proposed after the review of phases 0–2)
+
+Goal: settle, before upgrades and real registries pile proofs on them, the questions that decide
+whether the end goal is reachable, and that phases 0–2 did not touch: whether the refinements say
+what they are meant to, whether the ledger system has its final shape, and whether the real code
+(Amulet, its versions, its loops and amounts) fits the models and the translation. Most steps are
+statements or measurements, not large proofs. Motivated by the independent review recorded in the
+journal ("Independent review of phases 0–2"), findings A1–A6 and B1–B7.
+
+| Step | Do | Done when | Teaches |
+|---|---|---|---|
+| F.0 Close the reviews | The maintainer accepts or rejects every item marked `REVIEW(maintainer)` (the statements of 1.5 and the code model of 1.6 among them). | No statement that later steps build on is unreviewed. | (B1) |
+| F.1 Probes, no proofs | (a) Run the generator in a report-only mode on the Amulet DAR and its dependencies: the LF constructs, builtins and type features used, and which the generator rejects (moved forward from 5.1). (b) Replay MainNet history through the supply abstraction (moved forward from before phase 6; scan data in BigQuery). (c) Diff the LF of two consecutive released `splice-amulet` versions and classify the changes against background, section 3. Downloads: ask first. | Three short reports, each with what it changes in the plan. | Whether LF, the models and the upgrade story fit the real code, before proofs depend on them (A2, A4, A6). |
+| F.2 What the refinements mean | For `SimpleAsset`: an executable run per step of each model, taken through the abstraction functions; a lemma that links the two abstractions (the supply's holdings are the ownership balances); enabledness: the owner can always move its asset, the issuer can always mint and burn (propose the statements, blocking). | The runs are checked `example`s, the link and enabledness are proved. | That the abstraction functions carry the meaning, since `Refines` alone is weak (B2). |
+| F.3 Stored metadata | The abstraction functions count only contracts whose stored signatories and observers the template recomputes; prove that every reachable contract satisfies this, and restate the refinements and summaries on it. | The refinements pass again with the stricter counting. | Soundness against look-alike packages and stale metadata (B4; `stored-metadata`). |
+| F.4 Validity for several packages | `WellBehaved` is preserved by `Package.union`; `SimpleDvP`'s code is well-behaved, nested exercises included; `reachable_valid` for both packages. | Proved without `sorry`. | Step 1.6 for code that calls other code (B6, A11). |
+| F.5 The final ledger system, early | State, as statements only, the forms of 3.3 (vetted versions, per party, over time) and 4.3 (steps are the registry's outermost actions, each with its authorizers). Restate `SimpleAsset`'s refinements on them, and prove the lifted ownership statement for `SimpleAsset` with `SimpleDvP` vetted (the run of 2.3 is its first instance). | The statements are agreed (blocking); the lifted ownership statement is proved for the two packages. | Whether the agreed proof idea of phase 4 works, before the refinements are proved again in phases 3 and 4 (A1, B3). |
+| F.6 Honest parties | State validity for honest parties (`ValidFor P` of `LedgerModel`): commits whose requesters are outside `P` need not follow the code. State what the refinements promise then (an honest owner's balance falls only by its own steps, by those it delegated to, or by the admin), and prove it for `SimpleAsset`. | The statement is agreed (blocking) and proved for `SimpleAsset`. | The threat model of Canton rather than A7's (A5, B7). |
+| F.7 Loops and amounts | Vendor a small template whose choice iterates in `Update` over held contract ids (`forA`), archives them and sums `Numeric 10` amounts with rounding into one new holding; translate it, state and prove its summary and both refinements. | Proved; proof size and check time against phase 2's measures. | The cost of the shape of every token-standard choice, apart from interfaces (A3). |
+
+End of phase (blocking): the three reports of F.1 and what they change, the agreed statements of
+F.2, F.5 and F.6, and the measures of F.7.
+
 ## Phase 3: upgrades, on `SimpleAsset` v2
 
 Goal: several versions of a package on one ledger. The state is already untyped; what is new is
@@ -182,6 +205,7 @@ that a contract is read by code of another version. Read background, section 3, 
 | 3.3 Several versions | `Reachable` takes the set of vetted versions, and a commit picks the version it runs (one way to model vetting, from `dar-distribution-design`: each party has, at each ledger time, its own contract model (the actions of the code it vetted); a commit is well-vetted if every subaction is in the model of each of its required confirmers at the commit's time; well-vetting replaces conformance in validity, and one model shared by all parties gives back conformance). Re-prove step 1.6: `LedgerModel`'s well-formedness asks nodes on a contract to agree on its template id and argument, which upgrades break as stated; propose the adjusted definition (blocking). When a party checks only its projection against its own model, that model must be closed under subactions: `codeModel_subactionClosed` shows it for one package; extend it to the models of several versions. | The proofs of phases 1 and 2 pass again, and reachable ledgers are valid under the adjusted definition. |
 | 3.4 The typed view | Generate `upcast` and its lemmas. Prove that every reachable contract decodes at v2. | The theorem is proved for the two versions. |
 | 3.5 Properties across versions | Prove the two compatibility obligations, and from them the refinements of phase 1 for a ledger on which v1 and v2 are both vetted. | The same refinement statements as in phase 1 hold, now over v2's templates. |
+| 3.6 Stable names, decided (REVIEW(maintainer)) | With the generated diff of v1 against v2 in hand, decide whether step 2.5's renaming pass is needed (`TECH_DEBT.md`, `generator-names`). | Done, or recorded as not needed with the diff as evidence. |
 
 End of phase (blocking): the ledger model with several versions, and the cost of the new version
 in proof lines, split into generated and hand-written.
@@ -204,11 +228,11 @@ step to any group that includes the parties it needs, say the same.
 
 | Step | Do | Done when | Teaches |
 |---|---|---|---|
-| 4.1 `TestTokenV1` | Generate it from Splice's released DAR (a download; ask first) and prove the two refinements, over its own packages. | Both refinements are proved without `sorry`. | Amounts, lists, `Numeric` and interfaces; proof size, with Stage 1 of the experiment as a rough comparison. |
+| 4.1 `TestTokenV1` | Generate it from Splice's released DAR (a download; ask first) and prove the two refinements, over its own packages. | Both refinements are proved without `sorry`. | Interfaces, and the token standard's shapes; amounts and loops are met in F.7 (REVIEW(maintainer)); proof size, with Stage 1 of the experiment as a rough comparison. |
 | 4.2 Packages in the ledger model | `Reachable` takes the set of vetted packages; the registry's packages are a subset of it. Generate the trading app. | The proofs of 4.1 are statements about the registry's packages alone, and still pass; a trading-app settlement runs in the Lean model. | What a ledger with foreign code needs. |
 | 4.3 State non-interference | Propose the statement (blocking): the ledger with any vetted set, seen as a system whose steps are the registry's outermost actions with their authorizers, refines the models. | The statement is agreed. | Whether the agreed idea can be stated simply. |
 | 4.4 Prove it once | Prove the lifting theorem for any registry: its refinement over its own packages implies the statement of 4.3. The authorization rule of the ledger model (step 1.6) is the likely main lemma. | The theorem is proved without `sorry`; the test token next to the trading app is an instance. | The cost of other code per registry: ideally none. |
-| 4.5 Interfaces | State and prove *interface non-interference*. Inwards: other packages can implement the registry's interfaces, so the contracts that count for an instrument must be identifiable. The token standard was designed for this without requiring it explicitly: the `admin` party identifies the packages whose templates count, under the assumption that the admin makes no commit on other packages. State that assumption. Outwards: where registry code exercises an interface choice, it runs whatever code implements it; list those places. | The statement is agreed (blocking) and proved for the test token. | What a registry has to assume of its admin, and of the interfaces it calls. |
+| 4.5 Interfaces | State and prove *interface non-interference*. Inwards: other packages can implement the registry's interfaces, so the contracts that count for an instrument must be identifiable. The token standard was designed for this without requiring it explicitly: the `admin` party identifies the contracts that count. (REVIEW(maintainer): the earlier premise, that the admin makes no commit on other packages, is false for Splice, whose DSO commits on governance and naming packages; and an interface view's `admin` is computed by the implementing template, so a foreign template can claim any admin.) Identify the contracts that count by the admin being among their *stored signatories*, which the ledger authenticates, and state what the registry then assumes of the admin's own commits. Outwards: where registry code exercises an interface choice, it runs whatever code implements it; list those places. | The statement is agreed (blocking) and proved for the test token. | What a registry has to assume of its admin, and of the interfaces it calls. |
 
 `SimpleDvP` is a first, small case of other code (step 2.3); it is recorded there and not
 pursued before this phase.
@@ -222,7 +246,7 @@ measures one thing.
 
 | Step | Do | Measures |
 |---|---|---|
-| 5.1 Coverage | Run the generator, without proofs, on the Amulet DAR and everything it depends on. | The share of definitions Lean accepts, and why the rest fail (positivity, universes, generic builtins). Decides whether LF remains the level to generate from (background, section 2). |
+| 5.1 Coverage | (REVIEW(maintainer): a first inventory moves to F.1.) Run the generator, without proofs, on the Amulet DAR and everything it depends on. | The share of definitions Lean accepts, and why the rest fail (positivity, universes, generic builtins). Decides whether LF remains the level to generate from (background, section 2). |
 | 5.2 Build | Build all generated Lean of 5.1. | Build time and memory. |
 | 5.3 History | Replay a series of real Splice commits to one package, and one SDK bump. | The size of the generated diff and of the repair per commit. |
 | 5.4 Differential tests | Automate the comparison of step 1.4 for whole test suites. | How much of the translation the existing tests cover. |
@@ -230,6 +254,7 @@ measures one thing.
 
 Before the Amulet proofs of phase 6, replay MainNet history through the supply model's
 abstraction function, to test the model before proving against it (background, section 6).
+(REVIEW(maintainer): a first replay moves to F.1; repeat it here with the full abstraction of phase 6.)
 
 ## Phase 6: Amulet
 
