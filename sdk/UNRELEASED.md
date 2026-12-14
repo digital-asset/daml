@@ -12,6 +12,8 @@ Wednesday after your change.
 - JavaScript codegen: `@daml/types` now imports the lodash functions it uses
   individually, so bundlers no longer include all of lodash. The lodash part
   of a minified bundle shrinks from 71 kB to 31 kB.
+- `damlc build`: the `source` field in `daml.yaml` must now name a path inside
+  the package directory.
 
 ### Daml Stdlib
 - `roundNumeric` in `DA.Numeric` no longer fails with `fromSome: None` when
