@@ -15,7 +15,7 @@ abbrev Model := Action → Prop
 def Action.Conforms (m : Model) (a : Action) : Prop := m a
 
 /-- LMD:620: all the actions of the transaction, i.e., every subaction of every
-root action (Q43). -/
+root action. -/
 def Transaction.Conforms (m : Model) (tx : Transaction) : Prop :=
   ∀ a ∈ tx, ∀ b ⊑ a, b.Conforms m
 

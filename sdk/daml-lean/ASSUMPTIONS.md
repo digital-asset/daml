@@ -3,7 +3,25 @@
 Where the Lean ledger model is simpler than Canton: what, why, whether it makes the model reach
 more states or fewer, and what it does to each property proved so far (AGENTS.md). Step 1.3 went
 through the experiment's `DEVIATIONS.md` (at `a78d763`) as a checklist; its positions are at the
-end. No property is proved yet, so every entry's effect is "none so far".
+end.
+
+**The proved properties** (reassessed 2026-12-14 for each entry, in its "Properties" line):
+
+- *the refinements* (step 1.5): `supplyRefinement` and `ownershipRefinement`, for a ledger on
+  which only `SimpleAsset` is vetted;
+- *validity* (step 1.6): `reachable_valid`, for any disciplined vetted code, and its instance for
+  `SimpleAsset`.
+
+All of them speak about every successful commit from every reachable state. So an assumption
+that lets the model make *more* commits than Canton is sound for them: if Canton's commits are
+among the model's, the theorems carry over to Canton. That inclusion is what the engine
+comparison (step 1.4) tests; it is not a theorem. An assumption that makes the model make
+*fewer* commits limits what the theorems cover.
+
+In short: no entry invalidates a proved theorem for `SimpleAsset`. What they cover is limited by
+A7 (participants that run the code), A8 (only `SimpleAsset` vetted, and fixed) and A11
+(disciplined code). A2, A3, A6 and A10 have to be revisited when phases 2 and 3 bring time,
+`try` or several versions.
 
 ## A1. The `ensure` failure message is not computed (step 1.2)
 
@@ -16,7 +34,8 @@ escaping, party rendering, dictionaries), all of them only to produce a message.
 **Reach.** The same: the branch fails exactly when the engine's does, and `show` on a template
 argument cannot fail or diverge. It differs only for code that catches `PreconditionFailed`
 and inspects its message; no `try` is translated.
-**Properties.** None affected.
+**Properties.** None. All four theorems concern successful commits, and the failing branch is
+the same.
 
 ## A2. A fetched contract's metadata is not recomputed (step 1.2)
 
@@ -25,7 +44,9 @@ the code's template type and recomputes `ensure`, signatories and observers, com
 what was stored (`SBuiltinFun.scala:3226-3260`, `importCreateArg`). The model only decodes.
 **Why.** With one package version the recomputation gives what was stored.
 **Reach.** The same while one version is vetted. Phase 3 (several versions) must add the check.
-**Properties.** None affected.
+**Properties.** None with one version. With several, the check can only make commits fail, so the
+refinements survive it; `codeModel` (validity) will have to include the check, which is phase
+3's re-proof of step 1.6.
 
 ## A3. Templates are identified by package name (step 1.2)
 
@@ -33,7 +54,9 @@ what was stored (`SBuiltinFun.scala:3226-3260`, `importCreateArg`). The model on
 package id.
 **Why.** The generated Lean must not change when the DAR's package id does (recommendation 6).
 **Reach.** The same while one version of each package is vetted. Phase 3 adds versions.
-**Properties.** None affected.
+**Properties.** None with one version. Note for phase 3: the abstraction functions of the
+refinements recognise an asset by template id, so they count the contracts of every version of
+the package. That is the intended reading, but phase 3 has to state it.
 
 ## A4. Contract ids come from a counter (step 1.3; was D3)
 
@@ -41,7 +64,9 @@ package id.
 suffixes.
 **Why.** Executable and deterministic; the code uses ids only for equality and lookup.
 **Reach.** The same, up to renaming: in both, every create gets an id never used before.
-**Properties.** None so far.
+**Properties.** None. The proofs use only freshness: the refinements through the invariant that
+active ids are distinct and below the counter (`reachable_wf`), validity through `LedgerModel`'s
+consistency. In Canton freshness rests on the collision resistance of the id derivation.
 
 ## A5. No privacy (step 1.3; was D5)
 
@@ -53,14 +78,16 @@ disclosure). There is no `readAs`.
 `NotVisible` before the choice runs; the Lean model runs it and fails at the `assert`. The
 comparison scripts give such submitters `readAs` a stakeholder, so that the engine reaches the
 same check.
-**Properties.** None so far; sound for safety properties.
+**Properties.** None: more commits, so sound for all four theorems. A property that depends on
+who can see a contract cannot be stated yet.
 
 ## A6. No rollback (step 1.3; was D6)
 
 **What.** No `try`/`catch` is translated, so no rollback nodes.
 **Why.** `SimpleAsset` catches nothing. A Daml exception aborts the commit (`Err.throw`).
 **Reach.** The same for code without `try`. Code with `try` cannot be translated yet.
-**Properties.** None so far.
+**Properties.** None: `SimpleAsset` has no `try`, and the generic `reachable_valid` covers only
+translated code. With `try`, rollback nodes need to enter `LedgerModel` first; it has none.
 
 ## A7. Any parties may request a commit; validity is for all parties (step 1.3; was D7)
 
@@ -70,7 +97,12 @@ same check.
 already has every party's authority except the honest owner's.
 **Reach.** More commits than an honest-only ledger, fewer than a ledger with malicious
 participants (whose commits need not follow the code).
-**Properties.** None so far. A property about one owner is expected to carry over.
+**Properties.** More commits, so the theorems are sound for a ledger whose participants all run
+the vetted code, whatever their requesters intend. They do not cover a malicious participant's
+commits that do not follow the code: for those, Canton guarantees validity only towards the
+honest parties. That the ownership property carries over to that setting for an honest owner
+(its balance falls only by steps that include it, or by its delegates or the admin) is expected,
+not proved.
 
 ## A8. The vetted code is a parameter, fixed for the ledger's life (step 1.3; was D8)
 
@@ -81,7 +113,10 @@ resolve against it. It does not change over time, and every party vets the same 
 **Reach.** With `pkg` = the target package alone: the experiment's closed package set, an
 under-approximation of a ledger running other packages too. Taking `pkg` larger is how other
 code comes in (phase 4).
-**Properties.** None so far. A property proved for one `pkg` holds for that vetting state.
+**Properties.** The refinements are stated for `pkg` = `SimpleAsset.package` alone: they say
+nothing yet about a ledger with other packages vetted, which is phase 4's lifting theorem.
+`reachable_valid` holds for any fixed disciplined `pkg`, but not for vetting that changes over
+time (phase 3).
 
 ## A9. Fewer command kinds (step 1.3)
 
@@ -92,7 +127,8 @@ through an interface.
 test needs it.
 **Reach.** Fewer commits. Two root commands, a create and an exercise of the id it gets, reach
 the same states as `CreateAndExercise`; the transactions are the same.
-**Properties.** None so far.
+**Properties.** None: `CreateAndExercise` is covered as two root commands, and the other kinds do
+not apply to `SimpleAsset`.
 
 ## A10. No ledger time, no deduplication, no rejected commits on the ledger (step 1.3; D2)
 
@@ -101,7 +137,9 @@ fails leaves no trace. Update ids are `tx<n>`, the commit's position.
 **Why.** `SimpleAsset` reads no time; deduplication and rejections are not in `LedgerModel`.
 **Reach.** The same for code that reads no time. When code does (`getTime`), the experiment's
 D2 applies: each commit picks its time freely, which is more states.
-**Properties.** None so far.
+**Properties.** None for `SimpleAsset`, which reads no time. A deduplicated command that Canton
+drops is one more commit here, so sound; rejected commits do not touch the ledger in either.
+Code that reads time needs the position of D2, which is sound for the same reason.
 
 ## Positions on the experiment's `DEVIATIONS.md`
 

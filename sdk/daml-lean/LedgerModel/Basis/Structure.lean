@@ -33,7 +33,7 @@ Deviations: the node records the input contract's
   records them on the node (`Node.scala:230` at Canton `v3.7.3`).
 - `arg`: neither LMD nor Canton records it on the node. The Daml code computes
   the controllers (and the choice body) from it, so conformance of the action
-  alone needs it (LMD:694-697; Q46). -/
+  alone needs it (LMD:694-697). -/
 structure ExerciseNode where
   kind : ExerciseKind
   cid : ContractId

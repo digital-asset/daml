@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 # Run a Daml package's scripts with `damlc test --transactions-json` (this branch's damlc) and
 # write one JSON file per script: the script service's `RunScriptResponse`, with the
 # transactions, their `actAs`/`readAs`, structured values, the `trace_log`, and for a failing

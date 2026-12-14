@@ -107,7 +107,7 @@ inductive Step (admin : Party) : State → List Party → State → Prop
       (a : Decimal) (ha : 0 ≤ a) (hle : a ≤ s.delegated (i, o)) :
       Step admin s ps { s with delegated := credit s.delegated (i, o) (-a) }
   /-- The admin debits `a` from party `q`'s balance; e.g., Amulet expiring
-  dust, the DA registry's `Holding_ForceTransfer`. -/
+  dust. -/
   | seize (s : State) (ps : List Party) (hp : admin ∈ ps) (q : Party)
       (a : Decimal) (ha : 0 ≤ a) (hle : a ≤ s.balance q) :
       Step admin s ps { s with balance := credit s.balance q (-a) }

@@ -1,9 +1,9 @@
 /-
-Well-formedness: nodes agree on the data of their contract (Q44).
+Well-formedness: nodes agree on the data of their contract.
 
 Not in LMD. LMD assumes that it is always clear which template governs a
 contract (LMD:614-615); this makes that assumption explicit for the data
-that nodes record. The increments revisit it: with upgrades, nodes on the same
+that nodes record. It needs revisiting for upgrades: there, nodes on the same
 contract may name different template versions.
 -/
 import LedgerModel.Basis.Structure

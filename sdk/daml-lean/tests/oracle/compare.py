@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Compare the Lean ledger model with the engine (plan step 1.4; JSON since step 1.8).
 
 Usage: compare.py ENGINE_JSON_DIR LEAN_DIR

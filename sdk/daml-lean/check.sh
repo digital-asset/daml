@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 # The gate (AGENTS.md): must pass before every commit.
 #   1. the generated Lean and dars.lock are what the generator gives for the Daml under daml/
 #      (`generate.sh --check`, plan step 1.8);

@@ -5,6 +5,10 @@ The steps towards the goal stated in [START.md](START.md), following the
 will profit from review and refinement; expect the later phases to change with what the earlier
 ones teach.
 
+**Status (2026-12-14): phases 0 and 1 are done** ([JOURNAL.md](../../JOURNAL.md)). Their steps
+below are kept as they were set, as the record of what was asked; the journal says where the
+outcome differed. Phase 2 is next.
+
 ## How the plan is built
 
 - **Small code first.** Every part of the pipeline (generator, builtin library, ledger model,
@@ -35,7 +39,8 @@ progress is easy to share with open-source contributors; damlc is easy to change
 examples of the early phases become the generator's unit and integration tests. There is no
 separate repository to set up.
 
-Repositories are named as they sit under the workspace's `repos/` directory.
+The repositories named here are listed, with links, in
+[the directory's README](../../README.md#related-repositories).
 
 | What | Where | Notes |
 |---|---|---|
@@ -44,36 +49,36 @@ Repositories are named as they sit under the workspace's `repos/` directory.
 | The Lean build | a Lake package in the new directory, **to the side of Bazel** | The gate script calls `lake` itself. Put Lean under Bazel only if that turns out to be easy; do not spend a phase on it. |
 | The Daml of phases 1 to 3 | vendored into the new directory, changed where required | Each example has a `SOURCE.md` next to its code: where it came from (repository, commit, path) and every change made to it, with the reason. |
 | The Daml of phases 4 to 6 | the DARs of Splice's releases, as published (the Splice repository keeps them under `daml/dars/`) | Not vendored and not changed: the proofs are about what ships. Large generated Lean is produced by the gate, not checked in. |
-| The reference for semantics | the Canton version that the branch's `daml` pins (`sdk/bazel/versions/canton.version.bzl`; at the time of writing a snapshot of commit `ef9dd45c`; on 2026-12-13, when the branch was made, `fcef04fb`), directory `community/daml-lf`. Read its source in `canton-private` at that commit | Read only. It is also the engine that `daml`'s own tests run, so the code read and the code run agree. |
+| The reference for semantics | the Canton version that the branch's `daml` pins (`sdk/bazel/versions/canton.version.bzl`; at the time of writing a snapshot of commit `ef9dd45c`; on 2026-12-13, when the branch was made, `fcef04fb`), directory `community/daml-lf`. Cite its public open-source snapshot nearest to the pin (now [`main-open-source-2026-12-02.07`](https://github.com/digital-asset/canton/tree/main-open-source-2026-12-02.07/community/daml-lf), whose cited files are identical to the pin's) | Read only. It is also the engine that `daml`'s own tests run, so the code read and the code run agree. |
 
-**Optimise for the speed of the proof of concept.** Commit in the maintainer's name, as the
-workspace's rules say; the maintainer stands behind the code and can open-source all of it. No
-extra ceremony for the branch being public. The branch will fall behind `main`: do not rebase or
-merge on your own; say when it starts to hurt.
+**Optimise for the speed of the proof of concept.** No ceremony beyond the rules in
+[AGENTS.md](../../AGENTS.md). The branch will fall behind `main`: do not rebase or merge on your
+own; say when it starts to hurt.
 
 Once these documents are copied to the branch (step 0.2), that copy is the one to maintain.
 
 ## What to take from earlier work
 
-`daml-lean-verification-experiment` holds the first forays into the topic: a Lean mirror of two
+[`daml-lean-verification-experiment`](https://github.com/meiersi/daml-lean-verification-experiment)
+holds the first forays into the topic: a Lean mirror of two
 test tokens, written by hand, with proofs, and the abstract models. They taught what the
 recommendation says, and the recommendation departs from most of what they did. A session that
 browses that repository will imitate what is there. Take along only what the table marks.
 
 | What | Status | Use it |
 |---|---|---|
-| `docs/lf-embedding/` (recommendation, background, this plan, rules template, `poc/`) | initial foray, under review | **Copy.** It is the brief. |
+| `docs/lf-embedding/` (recommendation, background, this plan, rules template, `poc/`; the template is now [AGENTS.md](../../AGENTS.md)) | initial foray, under review | **Copy.** It is the brief. |
 | `SpliceLean/Sidequest/SupplyModel.lean` | proposed; revised over several reviews; five registries refine it by *informal* proof (`docs/supply-refinement/`); nothing is proved against code | **Copy**, as a given statement (below). |
 | `SpliceLean/Sidequest/OwnershipModel.lean`, the high-level ownership model | agreed by the maintainer as of commit `0ba14e7` (2026-12-13); no refinement, formal or informal, has been attempted | **Copy**, as a given statement. |
 | `SpliceLean/Sidequest/Refinement.lean` | proposed 2026-12-13, awaiting review: what "refines" means, for both models | **Copy**, as a given statement that may still change. |
 | `SpliceLean/Daml/Prelude.lean` | the few types the models use (`Party`, `Decimal` as `Rat`) | **Copy** what the models import. |
 | `SpliceLean/Sidequest/DetailedOwnershipModel.lean` | a draft, not agreed, not aligned with the high-level model | Leave it. |
-| `lean/LedgerModel/Basis` and `lean/LedgerModel/Validation` in `dar-distribution-design` (commit `02f9ff8`) | a Lean formalisation of the detailed ledger model of the Canton documentation: values, nodes, actions, commits, ledgers; consistency, conformance, authorization and validity; and a second, inductive definition of validity proved equivalent. About 1,400 lines, Lean 4.36, no `sorry` | **Copy**; the maintainer owns it and has agreed to the copy under Apache 2.0. Use its types for transactions and stored values, and its validity as a check (step 1.6). Leave `PartyVetting/` and `AppInstances/` there; read `PartyVetting/` in phases 3 and 4. |
+| `lean/LedgerModel/Basis` and `lean/LedgerModel/Validation` in `dar-distribution-design` (commit `02f9ff8`) | a Lean formalisation of the detailed ledger model of the Canton documentation: values, nodes, actions, commits, ledgers; consistency, conformance, authorization and validity; and a second, inductive definition of validity proved equivalent. About 1,400 lines, Lean 4.36, no `sorry` | **Copy**; the maintainer owns it and has agreed to the copy under Apache 2.0. Use its types for transactions and stored values, and its validity as a check (step 1.6). Leave `PartyVetting/` and `AppInstances/` there; step 3.3 sums up what `PartyVetting/` offers. |
 | `DEVIATIONS.md` | complete for the hand-written mirror | Read as a **checklist**: the new ledger model has to take a position on each entry (amounts, time, contract ids, privacy, vetting, requesters). Do not copy the positions. |
 | `docs/supply-refinement/` | informal proofs, some chapters awaiting review | Read for phase 6: it shows what the abstraction functions of real registries look like. |
 | `SpliceLean/Ledger*.lean` | works; hand-written `Update` type, typed state, one requester, one command, closed package set | Read once for the authorization rules and for the idea of an effect (`Effect`, `Lawful`). **Do not port it.** |
 | `SpliceLean/Stage1`, `Stage2`, `daml/stage*`, and their properties `ownership`, `total_supply` and the escrow specs | mirrors of *stripped-down* Daml; Stage 1 proved, Stage 2 not | Do not imitate. Superseded as property statements by the models. Stage 1's proofs serve once, as a size comparison in step 4.1. |
-| `docs/EXPERIMENT.md`, the root `AGENTS.md`, `scripts/lint.py`, `tests/…/Pins.lean` | the rules and gates of the mirror experiment | Superseded by [AGENTS.template.md](AGENTS.template.md) and by `daml`'s own contribution rules. "Mirror, don't redesign", source citations on every definition and the stages were about code written by hand. |
+| `docs/EXPERIMENT.md`, the root `AGENTS.md`, `scripts/lint.py`, `tests/…/Pins.lean` | the rules and gates of the mirror experiment | Superseded by [AGENTS.md](../../AGENTS.md) and by `daml`'s own contribution rules. "Mirror, don't redesign", source citations on every definition and the stages were about code written by hand. |
 | `JOURNAL.md`, `docs/stage*.md` | history | Not needed. |
 
 The copy was made in step 0.2: the models and `Prelude.lean` are now under `DamlLean/`, the ledger
@@ -121,16 +126,16 @@ there is anything to prove. Keep it minimal; every later phase adds to the gate 
 
 | Step | Do | Done when |
 |---|---|---|
-| 0.1 Branch | In `daml`, fetch upstream and create the branch from the most recent upstream `main`, named by the workspace's rules. Create the new directory. | The branch exists, with the directory and a one-paragraph README that says what it is for. |
-| 0.2 Contents and rules | Copy in what the table above marks, recording for each file the repository and commit it came from. One Lake package, one Lean toolchain. Install [AGENTS.template.md](AGENTS.template.md) as the directory's `AGENTS.md` and fill in its bracketed names. Start `JOURNAL.md`, `ASSUMPTIONS.md` and the proof-debt file, all empty. Fix what the copied documents say about their old location: links to the model files, the models' references to files left behind, and the table above. | `lake build` builds the models, `Refinement.lean` and `LedgerModel`. |
-| 0.3 Tools | Make these work from a fresh shell: a Lean toolchain of 4.36 or later (the ledger model needs it; 4.35.0 is installed under `~/.elan`); a JDK (Daml Script tests need one; none is installed); `dpm` (installed at `~/.dpm/bin/dpm`, not on the path). Path changes go into `/etc/sandbox-persistent.sh`; write the steps down in the new directory so that they can be repeated. **Before downloading a release (a toolchain, a JDK, an SDK), ask, and wait for permission.** | `lean`, `java` and `dpm` run from a fresh shell; an empty Daml package builds and its empty test suite passes. |
+| 0.1 Branch | In `daml`, fetch upstream and create the branch from the most recent upstream `main`. Create the new directory. | The branch exists, with the directory and a one-paragraph README that says what it is for. |
+| 0.2 Contents and rules | Copy in what the table above marks, recording for each file the repository and commit it came from. One Lake package, one Lean toolchain. Install the rules template as the directory's `AGENTS.md` and fill in its bracketed names. Start `JOURNAL.md`, `ASSUMPTIONS.md` and the proof-debt file, all empty. Fix what the copied documents say about their old location: links to the model files, the models' references to files left behind, and the table above. | `lake build` builds the models, `Refinement.lean` and `LedgerModel`. |
+| 0.3 Tools | Make these work from a fresh shell: a Lean toolchain of 4.36 or later (the ledger model needs it); a JDK (Daml Script tests need one); `dpm`. Write the steps down in the new directory so that they can be repeated. **Before downloading a release (a toolchain, a JDK, an SDK), ask, and wait for permission.** | `lean`, `java` and `dpm` run from a fresh shell; an empty Daml package builds and its empty test suite passes. |
 | 0.4 The proof of concept, on the new Lean | Port `poc/VcgenPoc.lean` from Lean 4.35 to the chosen version. | It builds; the journal says what had to change. This is a first measure of how fast `vcgen` moves. |
-| 0.5 Build damlc | Build damlc from source on the branch (the repository has a Nix-based `dev-env`; `nix` is installed, `bazel` and `ghc` are not on the path). Downloads need permission, as in 0.3. | The built damlc compiles the empty Daml package of 0.3, or the journal says exactly where the build stops. Steps 1.1 to 1.6 do not need it: they can use the damlc that `dpm` installs. |
+| 0.5 Build damlc | Build damlc from source on the branch (the plan assumed a Nix-based `dev-env`; it turned out to be Bazel through `bazelisk`, see the journal). Downloads need permission, as in 0.3. | The built damlc compiles the empty Daml package of 0.3, or the journal says exactly where the build stops. Steps 1.1 to 1.6 do not need it: they can use the damlc that `dpm` installs. |
 | 0.6 An engine oracle | Find out how to obtain, from a Daml Script run, the transactions the engine produced, as trees of nodes with their arguments and parties. Record the command, and which engine version it runs; if it is not the Canton version that `daml` pins, note the difference. | One script's transactions are in a file. If no way is found, say so; the worked transactions of the ledger-model documentation then serve as the first oracle. |
 | 0.7 Gate | Write `check.sh` in the new directory, with what exists so far: the Lean build without warnings; `sorry` only where the proof-debt file lists it; the Daml build and tests. | It passes on the directory as it is, and fails when a `sorry` is added to a definition. |
 
 Steps 0.5 and 0.6 are spikes: they find out early whether two things the plan relies on are
-practical in the sandbox. A negative result is a result; report it and do not work around it.
+practical where the work is done. A negative result is a result; report it and do not work around it.
 
 End of phase (blocking): the branch as set up, and the outcome of the two spikes.
 
@@ -182,7 +187,7 @@ that a contract is read by code of another version. Read background, section 3, 
 |---|---|---|
 | 3.1 Make the upgrade | Release `SimpleAsset` as v1. Make v2: a new `Optional` field and a new choice that sets it. Check it with the upgrade checker; run a script in which v1 and v2 code use each other's contracts. | You have seen an upgrade, a downgrade, and a downgrade that fails. |
 | 3.2 Freeze | Write the `freeze` script and freeze v1 (background, section 3, "File layout"). | v1 and the working copy build side by side. |
-| 3.3 Several versions | `Reachable` takes the set of vetted versions, and a commit picks the version it runs (`LedgerModel/PartyVetting` shows one way to model vetting). Re-prove step 1.6: `LedgerModel`'s well-formedness asks nodes on a contract to agree on its template id and argument, which upgrades break as stated; propose the adjusted definition (blocking). | The proofs of phases 1 and 2 pass again, and reachable ledgers are valid under the adjusted definition. |
+| 3.3 Several versions | `Reachable` takes the set of vetted versions, and a commit picks the version it runs (one way to model vetting, from `dar-distribution-design`: each party has, at each ledger time, its own contract model (the actions of the code it vetted); a commit is well-vetted if every subaction is in the model of each of its required confirmers at the commit's time; well-vetting replaces conformance in validity, and one model shared by all parties gives back conformance). Re-prove step 1.6: `LedgerModel`'s well-formedness asks nodes on a contract to agree on its template id and argument, which upgrades break as stated; propose the adjusted definition (blocking). | The proofs of phases 1 and 2 pass again, and reachable ledgers are valid under the adjusted definition. |
 | 3.4 The typed view | Generate `upcast` and its lemmas. Prove that every reachable contract decodes at v2. | The theorem is proved for the two versions. |
 | 3.5 Properties across versions | Prove the two compatibility obligations, and from them the refinements of phase 1 for a ledger on which v1 and v2 are both vetted. | The same refinement statements as in phase 1 hold, now over v2's templates. |
 
@@ -247,8 +252,7 @@ Point a new session at [START.md](START.md); it is written to be the only thing 
 to be told:
 
 ```
-Read repos/daml/sdk/daml-lean/docs/lf-embedding/START.md (branch doris/lf-embedding) and take
-up the work where it stands.
+Read sdk/daml-lean/docs/lf-embedding/START.md and take up the work where it stands.
 ```
 
 One session per step, or per phase for the short ones. Later sessions find their place from the
@@ -258,7 +262,7 @@ journal on the branch.
 
 | After phase | Decided |
 |---|---|
-| 0 | The rules and the layout of the directory; whether damlc can be built and the engine observed in the sandbox. |
+| 0 | The rules and the layout of the directory; whether damlc can be built and the engine observed. |
 | 1 | Is the pipeline workable at all; the shape of generated code; whether the Lean ledger model agrees with the engine and with the declarative ledger model; whether the models and the definition of refinement fit real code. |
 | 2 | The spec formulation; how type classes are translated. |
 | 3 | The ledger model with versions; the layout of versions. |

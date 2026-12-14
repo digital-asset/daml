@@ -6,8 +6,10 @@ import LedgerModel.Basis.Basic
 Every translated LF expression runs in `LF`: it returns a value, fails, or diverges
 (`docs/lf-embedding/README.md`, recommendation 2; background, section 1).
 
-Engine references are to `canton-private` at the commit that `daml` pins (`fcef04fb`), relative
-to `community/daml-lf/interpreter/src/main/scala/com/digitalasset/daml/lf/speedy/`.
+Engine references are to github.com/digital-asset/canton, branch
+`main-open-source-2026-12-02.07` (commit `8690455b`), relative to
+`community/daml-lf/interpreter/src/main/scala/com/digitalasset/daml/lf/speedy/`. The cited files
+are identical there to the Canton snapshot that `daml` pins.
 -/
 
 namespace DamlLean.LF

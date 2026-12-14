@@ -3,14 +3,15 @@
 > **A research note, not part of the plan.** Nothing in `docs/lf-embedding/` depends on it, and
 > no step of `plan.md` acts on it. Agents working on the plan: do not act on this note either.
 > Written 2026-12-13 from a review of the Canton engine, the LF spec in progress, the branch's
-> Lean code and the published prior art. It assumes that Canton will move to Rust over time;
-> that assumption decides the route recommended below.
+> Lean code and the published prior art. Its main route asks what would become possible if
+> Canton's engine were to move to Rust; it does not assume that it will. For an engine that
+> stays on the JVM, see "Alternatives considered".
 
 ## The gap
 
 The proofs are about the Lean generated from a DAR, the hand-written builtins, and the Lean
 ledger model. What runs is Canton's Daml-LF engine: Speedy and the transaction builder in
-`canton-private/community/daml-lf`, about 50k lines of Scala 2.13. Today two things connect
+Canton's `community/daml-lf`, about 50k lines of Scala 2.13. Today two things connect
 them. The Lean definitions cite the engine code they follow. Daml Script runs are compared node
 by node with the engine (`tests/oracle/`). That gives confidence in the model, but it is not
 evidence about the engine.
@@ -38,10 +39,9 @@ interface methods, builtins and try/catch. An outer ledger loop answers these an
 of the spec. That is the split Canton's engine already has: `Speedy.CmdMachine` asks
 `Question`s, and `TransactionConductor` holds the ledger state and applies the `Question.Cmd`s
 (create, fetch or exercise a template or interface, key lookups, external calls, time, try
-scopes). The spec has no gas yet. The gas work in Canton (`speedy/gas/GasMeter.scala`, canton
-#38249, and further `gas-*` branches) charges per step of Speedy's machine.
+scopes). The spec has no gas yet. The gas work in Canton (`speedy/gas/GasMeter.scala`) charges per step of Speedy's machine.
 
-## Target picture
+## Target picture, if the engine were written in Rust
 
 One executable semantics `S` sits in the middle, and everything is tied to it:
 
@@ -62,17 +62,17 @@ One executable semantics `S` sits in the middle, and everything is tied to it:
 - **(b) `S` to `LedgerModel`.** Prove once, for all contract code, that every ledger `S` can
   reach is valid. The plan already contains this theorem for its own model; with `S` it
   covers the engine's semantics.
-- **(c) `S` to the engine.** Write the engine in Rust that is safe and fits Aeneas. Aeneas
-  translates it into pure Lean, or Rocq; prove that this translation refines `S`, function by
+- **(c) `S` to the engine.** An engine written in safe Rust that fits Aeneas could be
+  translated by Aeneas into pure Lean, or Rocq; prove that this translation refines `S`, function by
   function. The spec's `stepf` is a natural target for the machine's step. Differential
-  testing between the Rust engine and `S` runs from the first day (generated LF programs, the
+  testing between the Rust engine and `S` would run from the first day (generated LF programs, the
   engine's test suites, re-interpretation of DevNet and MainNet transactions), so the proofs
   can follow. Cedar took the same approach (Lean model, proofs, millions of differential tests
   a night against the production code) and found 25 bugs before release.
-- **Into Canton.** The Rust engine runs in the JVM as Wasm through Chicory, which compiles
-  Wasm ahead of time to JVM bytecode without JNI, or natively through JNI. It runs in shadow
-  mode next to Speedy until it takes over. Later it runs natively in a Rust Canton. The same
-  Wasm module could let wallets re-interpret a prepared transaction before signing.
+- **Into Canton.** Such an engine could run in the JVM as Wasm through Chicory, which compiles
+  Wasm ahead of time to JVM bytecode without JNI, or natively through JNI, first in shadow mode
+  next to Speedy. The same Wasm module could let wallets re-interpret a prepared transaction
+  before signing.
 
 ## Proofs about the bytes that ship
 
@@ -103,8 +103,8 @@ the proofs changes.
 ## Order
 
 The ledger loop first. It is small, the most safety-critical part, and closest to
-`LedgerModel` (`Validation/Inductive` already walks a ledger operationally). It also tests
-Aeneas on our kind of code cheaply. The machine follows once the spec covers updates and gas.
+`LedgerModel` (`Validation/Inductive` already walks a ledger operationally). On the Rust route it
+would also test Aeneas on our kind of code cheaply. The machine follows once the spec covers updates and gas.
 
 ## Known
 

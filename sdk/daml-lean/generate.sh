@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 # Regenerate the Lean of the Daml packages under daml/ with the generator in damlc
 # (`compiler/daml-lf-lean`, also `damlc lean`), built here as its own small binary, and record
 # the DAR each file was made from in dars.lock.

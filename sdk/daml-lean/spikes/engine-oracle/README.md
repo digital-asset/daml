@@ -48,7 +48,7 @@ already received and so far only rendered as HTML. It contains:
 
 The reason a `trySubmit` failed is still not in the proto (`SubmissionFailed` has no error
 field; `TODO[SW] #18032`), so the `debug` trick stays. Making it structured would take a small
-change in both canton-private (`IdeLedger.SubmissionFailed`) and daml (proto,
+change in both Canton (`IdeLedger.SubmissionFailed`) and daml (proto,
 `Conversions.scala`).
 
 `json-run.sh PACKAGE OUT [DEPENDENCY...]` runs it. dpm's released stdlib, daml-script and

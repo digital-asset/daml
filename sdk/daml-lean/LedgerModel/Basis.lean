@@ -1,4 +1,4 @@
-/- The basis: the detailed ledger model (LMD), as the starting point for the increments. -/
+/- The basis: the detailed ledger model (LMD), as the starting point for design changes to it. -/
 import LedgerModel.Basis.Basic
 import LedgerModel.Basis.Structure
 import LedgerModel.Basis.WellFormedness

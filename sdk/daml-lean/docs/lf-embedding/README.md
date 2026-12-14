@@ -1,9 +1,12 @@
 # Embedding Daml-LF in Lean: a recommendation
 
 **Status: an initial foray (2026-12-13).** It rests on reading the Daml-LF spec, the compiler and
-the Lean sources, on prior art, and on one small Lean check. Nothing here has been tried on real
-Daml packages. It will profit from review and refinement, in particular by people who know damlc,
+the Lean sources, on prior art, and on one small Lean check. It will profit from review and refinement, in particular by people who know damlc,
 the Daml-LF engine, or Lean's verification tooling. The open risks are named below.
+
+**Since then (2026-12-14):** phases 0 and 1 of the plan have been done, on one template of 25
+lines; the end of phase 1 in [JOURNAL.md](../../JOURNAL.md) says what held up and what did not.
+This document is left as written, apart from references.
 
 ## Goal
 
@@ -11,7 +14,9 @@ Lean proofs of a Daml package's key correctness properties are maintained side b
 Daml code, shared across registries, about the Daml-LF that ships, and valid across upgrades.
 [START.md](START.md) states the goal in full.
 
-The first experiment (`daml-lean-verification-experiment`) mirrors Daml in Lean by hand. This
+The first experiment
+([`daml-lean-verification-experiment`](https://github.com/meiersi/daml-lean-verification-experiment))
+mirrors Daml in Lean by hand. This
 document recommends how to replace the hand-written mirror by a generated one, and what to try
 first. The work is done on one branch of the `daml` repository; [plan.md](plan.md) says where
 each part lives and which parts of the experiment to take along.
@@ -109,7 +114,7 @@ The properties to prove are refinements of two abstract models (`SupplyModel.lea
   authorize the registry's actions), but it is neither stated in Lean nor proved.
 - **Cost of change.** How much proof repair an ordinary PR, an upgrade and an SDK bump cause.
 - **Tooling churn.** `vcgen` replaced `mvcgen` in Lean 4.35 and is still being renamed.
-- **Building in the sandbox.** Whether damlc can be built from source where the agent works, and
+- **Building damlc.** Whether damlc can be built from source where the agent works, and
   whether the engine's transactions can be observed there, is not tried. Phase 0 tries both.
 - **Scale.** Lean's build time for a package of Amulet's size.
 
@@ -141,10 +146,10 @@ on the work, point it at [START.md](START.md).
   goal, what to read, where to begin.
 - [plan.md](plan.md): where the work lives, what to take from earlier work, and the steps phase
   by phase with what each one teaches and decides.
-- [AGENTS.template.md](AGENTS.template.md): the rules of engagement for the work on the `daml`
-  branch.
+- [AGENTS.md](../../AGENTS.md): the rules of engagement for the work on the `daml` branch
+  (installed from a template that was here).
 - [background.md](background.md): options, facts and sources for each point above, and what was
   not verified.
 - [poc/VcgenPoc.lean](poc/VcgenPoc.lean): the failure monad, a recursive function without a
   termination proof, and a supply-style property proved with `vcgen`. Run `lean VcgenPoc.lean`
-  in `poc/` (Lean 4.35.0).
+  in `poc/` (written for Lean 4.35.0; the gate builds it with the package's toolchain).

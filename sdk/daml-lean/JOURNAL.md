@@ -1,5 +1,10 @@
 # Journal
 
+The log of the work, written by the agents doing it, step by step (AGENTS.md). Entries about
+installing tools and network access describe the environment in which the work was done; how to
+set up your own is in [README.md](README.md). `doris/lf-embedding` is the name of the working
+branch in that environment; it is published as `meiersi/daml-lean-verification-poc`.
+
 Newest entry last. Per step: what was asked, what was done, what was learned, what was decided and
 by whom, what awaits review (AGENTS.md).
 

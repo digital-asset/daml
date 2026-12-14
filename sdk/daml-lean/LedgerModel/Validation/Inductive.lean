@@ -1,5 +1,5 @@
 /-
-Inductive validity (Q45).
+Inductive validity.
 
 A second reading of LMD's validity: walk the ledger in execution order with a
 state of created and active contracts, and check consistency, well-formedness,

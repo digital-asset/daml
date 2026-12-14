@@ -1,7 +1,11 @@
 # Working in this directory
 
-Installed from `docs/lf-embedding/AGENTS.template.md` in step 0.2. It is deliberately short: add a rule only when its absence has caused a
-problem, and say which. Paths below are relative to that directory.
+The rules for working on `sdk/daml-lean`, for people and coding agents alike. Deliberately short:
+add a rule only when its absence has caused a problem, and say which. Paths are relative to this
+directory.
+
+"The maintainer" below is the person who leads this work and reviews it:
+[@meiersi-da](https://github.com/meiersi-da).
 
 ## Purpose
 
@@ -48,9 +52,12 @@ problem, and say which. Paths below are relative to that directory.
 ## Semantics
 
 - **Canton's Daml-LF engine is the reference** for what Daml code does: `community/daml-lf` in
-  `canton-private`, at the Canton version that `daml` pins (`sdk/bazel/versions/canton.version.bzl`).
+  Canton ([digital-asset/canton](https://github.com/digital-asset/canton)), at the Canton
+  version that `daml` pins (`sdk/bazel/versions/canton.version.bzl`).
   When the behaviour of a builtin, a conversion or an `Update` is in doubt, read the engine and
-  cite file and line next to the Lean definition; where it can be run, run it.
+  cite file and line next to the Lean definition; where it can be run, run it. Cite the public
+  open-source snapshot of Canton nearest to the pin (branches `main-open-source-*`), after
+  checking that the cited file is the same there; [README.md](README.md) names the one in use.
 - The Daml-LF specification lags behind LF 2.x. Use it and the ledger-model documentation for
   structure and vocabulary, not as the authority.
 - `LedgerModel` is the declarative ledger model. Its definitions are the maintainer's; if a
@@ -73,15 +80,15 @@ so in the report; do not skip the step silently.
 
 ## Tools and downloads
 
-Ask, and wait for permission, before downloading a release: of a tool (a Lean toolchain, a JDK,
-an SDK) or of Splice's DARs. Write down how each tool was set up, so that the setup can be
-repeated.
+Agents: ask the person you work for, and wait for permission, before downloading a release: of
+a tool (a Lean toolchain, a JDK, an SDK) or of Splice's DARs. Write down how each tool was set
+up, so that the setup can be repeated ([README.md](README.md), "Building and checking").
 
 ## Speed
 
-This is a proof of concept: optimise for getting it delivered. Commit in the maintainer's name,
-as the workspace's rules say, with no extra ceremony. Do not rebase onto or merge upstream `main`
-on your own; say when the branch has fallen too far behind.
+This is a proof of concept: optimise for getting it delivered, with no ceremony beyond the
+rules here. Do not rebase onto or merge upstream `main` on your own; say when the branch has
+fallen too far behind.
 
 ## The journal
 
@@ -91,8 +98,8 @@ not there should be able to pick up the work from the last three.
 
 ## Git
 
-The workspace's instructions govern branches, identity, sign-off and how work is handed back;
-they are not repeated here. Commit messages say what changed and why in one line.
+Every commit carries a DCO sign-off (`git commit -s`), as everywhere in `daml`. Commit messages
+start with `daml-lean:` and say what changed and why in one line.
 
 ## When to stop and ask
 

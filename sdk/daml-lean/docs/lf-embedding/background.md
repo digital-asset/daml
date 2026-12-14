@@ -25,7 +25,8 @@ Cedar, PlutusCoreBlaster, Verity, ConCert). A small Lean check is in
 Evaluation is call-by-value, left to right, with strict `let`, so the first failure in that order
 wins. There is no pure catch; `try`/`catch` is an `Update`, catches only thrown exceptions, and is
 deprecated in the stdlib but still in every stable LF 2.x. Amulet, the token standard, the DA
-registry and Circle's stablecoin contain no `try`/`catch` outside tests (grep).
+registry (grep of the Daml source distributed in its DARs) and Circle's stablecoin contain no
+`try`/`catch` outside tests (grep).
 
 **Options.**
 
@@ -606,7 +607,8 @@ but not decide. In practice:
 
 **The declarative ledger model.** The Canton documentation defines when a ledger is valid:
 consistent, conformant to the contract model, well-authorized. A Lean formalisation of it exists
-(`lean/LedgerModel` in the `dar-distribution-design` repository). The Lean ledger model of this
+(`lean/LedgerModel` in the `dar-distribution-design` repository, which is not public; the parts used are now
+in `sdk/daml-lean/LedgerModel/`). The Lean ledger model of this
 work is operational: it executes commands and so defines which ledgers are reachable. The check
 is one theorem, proved once for any contract code: every reachable ledger is valid.
 
@@ -618,7 +620,7 @@ Is that formalisation suitable? Yes, with two adjustments.
 | Missing, harmless at first | Ledger time, contract keys, rollback nodes, privacy. |
 | To adjust | Well-formedness asks all nodes on a contract to agree on its template id and argument. With upgrades they name different package versions; the definition has to compare by package name and by the value in normal form (phase 3). Its comment already notes this. |
 | To add | `Value` has no decidable equality, and an executable model needs one, as does generic equality (section 2). It has to be written by hand. |
-| Practical | The repository is private; its owner has agreed to copying `Basis` and `Validation` under Apache 2.0. Its increments on vetting and app instances are a different topic, of which the vetting state is worth reading for phases 3 and 4. Lean 4.36. |
+| Practical | The repository is private; its owner has agreed to copying `Basis` and `Validation` under Apache 2.0. Its increments on vetting and app instances are a different topic. For phases 3 and 4, its way of modelling party-level vetting is worth taking along: each party has, at each ledger time, its own contract model (the actions of the code it vetted); a commit is well-vetted if every subaction is in the model of each of its required confirmers at the commit's time; well-vetting replaces conformance in validity, and one model shared by all parties gives back conformance. Lean 4.36. |
 
 What the theorem buys: the authorization and activeness rules of the Lean model are checked
 against a definition written independently, for another purpose, from the documentation. A
@@ -635,7 +637,7 @@ build time and the cost of change in phase 5.
 ## Not verified
 
 - Kiro's and Hax's details come from search summaries; lean-lang.org, arXiv and kiro.dev could not
-  be fetched from the sandbox. Lean facts were read from the 4.35 sources and the release-note
+  be fetched from where this was written. Lean facts were read from the 4.35 sources and the release-note
   sources on GitHub.
 - The PoC covers a toy `Update` without authorization, the action tree, or `exercise`; the
   recursive function in it is defined but nothing is proved about it.

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
 """Turn the HTML that `dpm test --transactions-output DIR` writes into plain text, one file per script."""
 import html, pathlib, re, sys
 src, dst = map(pathlib.Path, sys.argv[1:3])
