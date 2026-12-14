@@ -9,8 +9,8 @@ directory.
 
 ## Purpose
 
-`docs/lf-embedding/START.md` states the goal this work is for;
-`docs/lf-embedding/plan.md` has the steps. Read `START.md` at the start of every session.
+`docs/START.md` states the goal this work is for;
+`docs/plan.md` has the steps. Read `START.md` at the start of every session.
 
 ## The loop
 
@@ -36,7 +36,7 @@ directory.
   generator's tests.
 - **Vendored Daml** has a `SOURCE.md` next to it: where it came from, and every change made to
   it, with the reason. Released DARs are used as published.
-- `docs/lf-embedding/` is the maintainer's. Propose changes to it in the journal and the report.
+- `docs/` is the maintainer's. Propose changes to it in the journal and the report.
 
 ## Definitions and proofs
 

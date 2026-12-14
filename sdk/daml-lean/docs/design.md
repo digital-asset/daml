@@ -1,38 +1,26 @@
-# Embedding Daml-LF in Lean: a recommendation
+# The design of the embedding, and why
 
-**Status: an initial foray (2026-12-13).** It rests on reading the Daml-LF spec, the compiler and
-the Lean sources, on prior art, and on one small Lean check. It will profit from review and refinement, in particular by people who know damlc,
-the Daml-LF engine, or Lean's verification tooling. The open risks are named below.
+How Daml-LF gets into Lean, how the specs and proofs are organised, and the open risks: the
+design decisions behind this directory, each with a link to its reasons in
+[background.md](background.md). The [README](../README.md) says what is here and how far it
+got; [START.md](START.md) states the long-term goal; [plan.md](plan.md) has the steps.
 
-**Since then (2026-12-14):** phases 0 and 1 of the plan have been done, on one template of 25
-lines; the end of phase 1 in [JOURNAL.md](../../JOURNAL.md) says what held up and what did not.
-This document is left as written, apart from references.
-
-## Goal
-
-Lean proofs of a Daml package's key correctness properties are maintained side by side with its
-Daml code, shared across registries, about the Daml-LF that ships, and valid across upgrades.
-[START.md](START.md) states the goal in full.
-
-The first experiment
-([`daml-lean-verification-experiment`](https://github.com/meiersi/daml-lean-verification-experiment))
-mirrors Daml in Lean by hand. This
-document recommends how to replace the hand-written mirror by a generated one, and what to try
-first. The work is done on one branch of the `daml` repository; [plan.md](plan.md) says where
-each part lives and which parts of the experiment to take along.
+**Status.** Written on 2026-12-13, before phase 0, from the Daml-LF spec, the compiler and the
+Lean sources, prior art, and one small Lean check. Phase 1 has since tried decisions 1-3 and 8
+on one template of 25 lines, and they held; "End of phase 1" in [JOURNAL.md](../JOURNAL.md) has
+the details. Decisions 4-7 are untried. Review is welcome, in particular from people who know
+damlc, the Daml-LF engine, or Lean's verification tooling.
 
 The properties to prove are refinements of two abstract models (`SupplyModel.lean` and
-`OwnershipModel.lean`, under `DamlLean/Models/` of this directory):
+`OwnershipModel.lean`, under [`DamlLean/Models/`](../DamlLean/Models)):
 
-- the supply model: the admin controls the supply. Proposed; five registries refine it by
-  informal proof; nothing is proved against code yet.
+- the supply model: the admin controls the supply;
 - the ownership model: a balance falls only by its owner's steps, by executors within what the
-  owner delegated, or by the admin. Agreed on 2026-12-13; no refinement has been attempted.
+  owner delegated, or by the admin.
 
-`Refinement.lean`, next to them, proposes what "refines" means for both.
-[background.md](background.md) has the options considered and the reasons, section by section.
+`Refinement.lean`, next to them, defines what "refines" means for both.
 
-## Recommendation
+## Design decisions
 
 1. **Generate Lean from the DAR.** One Lean definition per Daml-LF definition, as ordinary Lean
    functions (a shallow embedding). Generated files are never edited; proofs import them. Read the
@@ -51,7 +39,7 @@ The properties to prove are refinements of two abstract models (`SupplyModel.lea
 
 3. **Make `Update` a standard monad transformer stack and use Lean's `vcgen`.** Then Lean's
    verification-condition generator and its support for general recursion work without custom
-   instances ([`poc/VcgenPoc.lean`](poc/VcgenPoc.lean) checks this on a toy ledger). `vcgen` is
+   instances (checked first on a toy ledger, then in phase 1). `vcgen` is
    still experimental and changing, so keep our specs behind a thin layer of our own.
    ([background §4](background.md#4-vcgen))
 
@@ -117,39 +105,3 @@ The properties to prove are refinements of two abstract models (`SupplyModel.lea
 - **Building damlc.** Whether damlc can be built from source where the agent works, and
   whether the engine's transactions can be observed there, is not tried. Phase 0 tries both.
 - **Scale.** Lean's build time for a package of Amulet's size.
-
-## First steps
-
-[plan.md](plan.md) has the steps in detail. They go from a very small example to Amulet, with one
-new difficulty per phase, so that what is learned arrives early and cheaply. To start a session
-on the work, point it at [START.md](START.md).
-
-0. **Setup.** A branch of `daml` with a directory for the Lean side and its rules, the tools,
-   and two early trials: building damlc from source, and getting the engine's transactions out
-   of a script run.
-1. **The whole pipeline on one template.** `SimpleAsset` from the ledger-model documentation, a
-   template of 25 lines: hand-written target, ledger model with untyped state, comparison with
-   the engine, first proofs, validity of reachable ledgers, first generator, the gate. This is
-   also the first test of the two models against code.
-2. **More of the language.** `SimpleDvP`: nested exercises, type classes, the first
-   standard-library functions. Decides the formulation of the specs.
-3. **Upgrades**, still on `SimpleAsset`: several vetted versions and the typed view.
-4. **The token standard, and other code.** `TestTokenV1` refines both models; then why that
-   stays valid when other Daml code, such as a trading app, is vetted next to it
-   (non-interference).
-5. **Scale.** Coverage, build time, real commit history and a real upgrade of Amulet's packages.
-6. **Amulet**, and a second registry that imports the property definitions.
-
-## Files
-
-- [START.md](START.md): the entry point for a session that takes up the work: the long-term
-  goal, what to read, where to begin.
-- [plan.md](plan.md): where the work lives, what to take from earlier work, and the steps phase
-  by phase with what each one teaches and decides.
-- [AGENTS.md](../../AGENTS.md): the rules of engagement for the work on the `daml` branch
-  (installed from a template that was here).
-- [background.md](background.md): options, facts and sources for each point above, and what was
-  not verified.
-- [poc/VcgenPoc.lean](poc/VcgenPoc.lean): the failure monad, a recursive function without a
-  termination proof, and a supply-style property proved with `vcgen`. Run `lean VcgenPoc.lean`
-  in `poc/` (written for Lean 4.35.0; the gate builds it with the package's toolchain).

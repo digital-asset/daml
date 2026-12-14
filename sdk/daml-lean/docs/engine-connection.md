@@ -1,6 +1,6 @@
 # Connecting the running engine to the Lean proofs
 
-> **A research note, not part of the plan.** Nothing in `docs/lf-embedding/` depends on it, and
+> **A research note, not part of the plan.** Nothing in `docs/` depends on it, and
 > no step of `plan.md` acts on it. Agents working on the plan: do not act on this note either.
 > Written 2026-12-13 from a review of the Canton engine, the LF spec in progress, the branch's
 > Lean code and the published prior art. Its main route asks what would become possible if

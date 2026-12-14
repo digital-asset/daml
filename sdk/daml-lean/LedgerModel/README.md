@@ -1,7 +1,8 @@
 # Lean model of the ledger model
 
-> Copied from `dar-distribution-design`, `lean/`, at commit `02f9ff8` (see `../SOURCES.md`); that
-> repository is not public. Only `Basis/` and `Validation/` were copied; this README is trimmed to
+> Copied from `dar-distribution-design`, `lean/`, at commit `02f9ff8`; that
+> repository is not public; it is copied under Apache 2.0 with the agreement of its owner, the
+> maintainer. Only `Basis/` and `Validation/` were copied; this README is trimmed to
 > them. Build with `lake build` from `sdk/daml-lean/`.
 
 A Lean 4 model of the detailed ledger model, written as a basis for checking design changes to it formally.

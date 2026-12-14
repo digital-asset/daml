@@ -1,11 +1,11 @@
 # Embedding Daml-LF in Lean: the steps
 
 The steps towards the goal stated in [START.md](START.md), following the
-[recommendation](README.md). Like the recommendation, this is an initial foray (2026-12-13) and
+[design](design.md). Like the design, this is an initial foray (2026-12-13) and
 will profit from review and refinement; expect the later phases to change with what the earlier
 ones teach.
 
-**Status (2026-12-14): phases 0 and 1 are done** ([JOURNAL.md](../../JOURNAL.md)). Their steps
+**Status (2026-12-14): phases 0 and 1 are done** ([JOURNAL.md](../JOURNAL.md)). Their steps
 below are kept as they were set, as the record of what was asked; the journal says where the
 outcome differed. Phase 2 is next.
 
@@ -40,7 +40,7 @@ examples of the early phases become the generator's unit and integration tests. 
 separate repository to set up.
 
 The repositories named here are listed, with links, in
-[the directory's README](../../README.md#related-repositories).
+[the directory's README](../README.md#related-repositories).
 
 | What | Where | Notes |
 |---|---|---|
@@ -52,38 +52,26 @@ The repositories named here are listed, with links, in
 | The reference for semantics | the Canton version that the branch's `daml` pins (`sdk/bazel/versions/canton.version.bzl`; at the time of writing a snapshot of commit `ef9dd45c`; on 2026-12-13, when the branch was made, `fcef04fb`), directory `community/daml-lf`. Cite its public open-source snapshot nearest to the pin (now [`main-open-source-2026-12-02.07`](https://github.com/digital-asset/canton/tree/main-open-source-2026-12-02.07/community/daml-lf), whose cited files are identical to the pin's) | Read only. It is also the engine that `daml`'s own tests run, so the code read and the code run agree. |
 
 **Optimise for the speed of the proof of concept.** No ceremony beyond the rules in
-[AGENTS.md](../../AGENTS.md). The branch will fall behind `main`: do not rebase or merge on your
+[AGENTS.md](../AGENTS.md). The branch will fall behind `main`: do not rebase or merge on your
 own; say when it starts to hurt.
 
 Once these documents are copied to the branch (step 0.2), that copy is the one to maintain.
 
-## What to take from earlier work
+## What was taken from earlier work
 
-[`daml-lean-verification-experiment`](https://github.com/meiersi/daml-lean-verification-experiment)
-holds the first forays into the topic: a Lean mirror of two
-test tokens, written by hand, with proofs, and the abstract models. They taught what the
-recommendation says, and the recommendation departs from most of what they did. A session that
-browses that repository will imitate what is there. Take along only what the table marks.
+Two earlier pieces of work, neither public, went into phase 0 (step 0.2):
 
-| What | Status | Use it |
-|---|---|---|
-| `docs/lf-embedding/` (recommendation, background, this plan, rules template, `poc/`; the template is now [AGENTS.md](../../AGENTS.md)) | initial foray, under review | **Copy.** It is the brief. |
-| `SpliceLean/Sidequest/SupplyModel.lean` | proposed; revised over several reviews; five registries refine it by *informal* proof (`docs/supply-refinement/`); nothing is proved against code | **Copy**, as a given statement (below). |
-| `SpliceLean/Sidequest/OwnershipModel.lean`, the high-level ownership model | agreed by the maintainer as of commit `0ba14e7` (2026-12-13); no refinement, formal or informal, has been attempted | **Copy**, as a given statement. |
-| `SpliceLean/Sidequest/Refinement.lean` | proposed 2026-12-13, awaiting review: what "refines" means, for both models | **Copy**, as a given statement that may still change. |
-| `SpliceLean/Daml/Prelude.lean` | the few types the models use (`Party`, `Decimal` as `Rat`) | **Copy** what the models import. |
-| `SpliceLean/Sidequest/DetailedOwnershipModel.lean` | a draft, not agreed, not aligned with the high-level model | Leave it. |
-| `lean/LedgerModel/Basis` and `lean/LedgerModel/Validation` in `dar-distribution-design` (commit `02f9ff8`) | a Lean formalisation of the detailed ledger model of the Canton documentation: values, nodes, actions, commits, ledgers; consistency, conformance, authorization and validity; and a second, inductive definition of validity proved equivalent. About 1,400 lines, Lean 4.36, no `sorry` | **Copy**; the maintainer owns it and has agreed to the copy under Apache 2.0. Use its types for transactions and stored values, and its validity as a check (step 1.6). Leave `PartyVetting/` and `AppInstances/` there; step 3.3 sums up what `PartyVetting/` offers. |
-| `DEVIATIONS.md` | complete for the hand-written mirror | Read as a **checklist**: the new ledger model has to take a position on each entry (amounts, time, contract ids, privacy, vetting, requesters). Do not copy the positions. |
-| `docs/supply-refinement/` | informal proofs, some chapters awaiting review | Read for phase 6: it shows what the abstraction functions of real registries look like. |
-| `SpliceLean/Ledger*.lean` | works; hand-written `Update` type, typed state, one requester, one command, closed package set | Read once for the authorization rules and for the idea of an effect (`Effect`, `Lawful`). **Do not port it.** |
-| `SpliceLean/Stage1`, `Stage2`, `daml/stage*`, and their properties `ownership`, `total_supply` and the escrow specs | mirrors of *stripped-down* Daml; Stage 1 proved, Stage 2 not | Do not imitate. Superseded as property statements by the models. Stage 1's proofs serve once, as a size comparison in step 4.1. |
-| `docs/EXPERIMENT.md`, the root `AGENTS.md`, `scripts/lint.py`, `tests/…/Pins.lean` | the rules and gates of the mirror experiment | Superseded by [AGENTS.md](../../AGENTS.md) and by `daml`'s own contribution rules. "Mirror, don't redesign", source citations on every definition and the stages were about code written by hand. |
-| `JOURNAL.md`, `docs/stage*.md` | history | Not needed. |
-
-The copy was made in step 0.2: the models and `Prelude.lean` are now under `DamlLean/`, the ledger
-model under `LedgerModel/`, these documents under `docs/lf-embedding/`; `SOURCES.md` records the
-repository and commit of each. The paths in the table are those of the originals.
+- **The experiment**, `daml-lean-verification-experiment`: a Lean mirror of two test tokens,
+  written by hand, with proofs, and the abstract models. It taught what the [design](design.md)
+  says, and the design departs from most of what it did. From it came the models and
+  `Prelude.lean` (now under `DamlLean/`), these documents, and its list of the ways the mirror
+  deviated from Canton (`DEVIATIONS.md`), which [ASSUMPTIONS.md](../ASSUMPTIONS.md) went through
+  as a checklist. Its informal refinement proofs for five registries are worth asking the
+  maintainer for in phase 6: they show what the abstraction functions of real registries look
+  like.
+- **`dar-distribution-design`**: a Lean formalisation of the detailed ledger model of the Canton
+  documentation, now under `LedgerModel/` ([its README](../LedgerModel/README.md)), copied under
+  Apache 2.0 with the agreement of the maintainer, who owns it.
 
 **The models are given, and may be wrong.** They are the property statements, and the maintainer
 owns them. Their role in phases 1 to 4 is to be tried on small code: if a model cannot express
@@ -252,7 +240,7 @@ Point a new session at [START.md](START.md); it is written to be the only thing 
 to be told:
 
 ```
-Read sdk/daml-lean/docs/lf-embedding/START.md and take up the work where it stands.
+Read sdk/daml-lean/docs/START.md and take up the work where it stands.
 ```
 
 One session per step, or per phase for the short ones. Later sessions find their place from the

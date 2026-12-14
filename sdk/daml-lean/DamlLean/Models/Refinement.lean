@@ -43,7 +43,7 @@ Open:
   With such code vetted, the parties of a step are those who authorize the
   registry's outermost actions in the commit; by monotonicity the models
   allow the step to them. The statement and its proof, once for all
-  registries, are a later phase of `docs/lf-embedding/plan.md`.
+  registries, are a later phase of `docs/plan.md`.
 * TODO: the supply model's steps have one actor; `Refinement.supply` lets
   any one of the acting parties be that actor.
 -/

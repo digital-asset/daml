@@ -1,14 +1,15 @@
 # Embedding Daml-LF in Lean: background and options
 
-Background to [README.md](README.md), which holds the recommendation. This file gives the options
+Background to [design.md](design.md), which holds the design decisions. This file gives the options
 considered for each question, the facts they rest on, and what was not verified. Like the
-recommendation, it is an initial foray (2026-12-13) and will profit from review and refinement.
+design, it is an initial foray (2026-12-13) and will profit from review and refinement.
 
 Sources: the Daml-LF spec and engine (`canton`, `community/daml-lf`), damlc (`daml`,
 `sdk/compiler`), the Lean 4.35 sources and the 4.36/4.37-rc release notes, and prior art (Aeneas,
-Cedar, PlutusCoreBlaster, Verity, ConCert). A small Lean check is in
-[`poc/VcgenPoc.lean`](poc/VcgenPoc.lean) (`lean VcgenPoc.lean` on Lean 4.35.0: no errors, no
-`sorry`).
+Cedar, PlutusCoreBlaster, Verity, ConCert). A small Lean check on a toy ledger (since
+removed; phase 1 uses `vcgen` in earnest) built on Lean 4.35.0 with no errors and no `sorry`.
+"The experiment" below is `daml-lean-verification-experiment`, an earlier, non-public Lean mirror
+of two test tokens, written by hand ([plan.md](plan.md#what-was-taken-from-earlier-work)).
 
 ## 1. Pure fragment: exception monad or junk values
 

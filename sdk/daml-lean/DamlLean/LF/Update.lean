@@ -5,7 +5,7 @@ import DamlLean.LF.Monad
 # The `Update` monad and its primitives
 
 `Update` is a standard transformer stack over `LF`, so that `vcgen` applies without custom
-instances (`docs/lf-embedding/README.md`, recommendation 3). This file has what the generated
+instances (`docs/design.md`, design decision 3). This file has what the generated
 code calls: templates and choices as data, and `create` and `exercise`, following the engine.
 The ledger state between commits, commits and `Reachable` are step 1.3.
 
@@ -16,7 +16,7 @@ namespace DamlLean.LF
 
 open LedgerModel
 
-/-- A contract as stored: untyped, as Canton stores it (recommendation 7), with the metadata
+/-- A contract as stored: untyped, as Canton stores it (design decision 7), with the metadata
 computed at creation.
 Model: the stored contract of the engine's `ContractInfo` -/
 structure Contract where

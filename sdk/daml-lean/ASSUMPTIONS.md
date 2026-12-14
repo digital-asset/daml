@@ -52,7 +52,7 @@ refinements survive it; `codeModel` (validity) will have to include the check, w
 
 **What.** `LedgerModel.TemplateId.packageId` holds the package *name* (`simple-asset`), not the
 package id.
-**Why.** The generated Lean must not change when the DAR's package id does (recommendation 6).
+**Why.** The generated Lean must not change when the DAR's package id does (design decision 6).
 **Reach.** The same while one version of each package is vetted. Phase 3 adds versions.
 **Properties.** None with one version. Note for phase 3: the abstraction functions of the
 refinements recognise an asset by template id, so they count the contracts of every version of

@@ -3,7 +3,7 @@
 The entry point for a session that takes up this work. Read this file first; it says what the
 work is for, what to read next, and where to begin.
 
-Status: an initial foray (2026-12-13). The goal is settled; the recommendation, the plan and the
+Status: an initial foray (2026-12-13). The goal is settled; the design, the plan and the
 models are proposals that will profit from review and refinement. Part of the job is to find out
 where they are wrong. Phases 0 and 1 of the plan were done on 2026-12-13; the journal says what
 they taught.
@@ -37,11 +37,10 @@ now? When the two pull apart, take the small step and write down what it leaves 
 
 | File | What it is |
 |---|---|
-| [README.md](README.md) | The recommendation, in brief: how to get Daml-LF into Lean and how to organise specs and proofs. |
-| [plan.md](plan.md) | Where the work lives, what to take from earlier work, and the phases and steps, from one template to Amulet. |
-| [background.md](background.md) | The options behind each recommendation. Read a section when the plan sends you there or when you doubt a recommendation. |
-| [AGENTS.md](../../AGENTS.md) | The rules of engagement for the work. |
-| [poc/VcgenPoc.lean](poc/VcgenPoc.lean) | A toy that shows the failure monad and `vcgen` working (written for Lean 4.35; builds unchanged on 4.36). |
+| [design.md](design.md) | The design, in brief: how to get Daml-LF into Lean and how to organise specs and proofs. |
+| [plan.md](plan.md) | Where the work lives, what was taken from earlier work, and the phases and steps, from one template to Amulet. |
+| [background.md](background.md) | The options behind each design decision. Read a section when the plan sends you there or when you doubt a decision. |
+| [AGENTS.md](../AGENTS.md) | The rules of engagement for the work. |
 | `SupplyModel.lean`, `OwnershipModel.lean` (in `sdk/daml-lean/DamlLean/Models/`) | The two abstract models: the property statements to prove refinements of. The supply model is proposed, the ownership model agreed; neither has been proved against code. |
 | `Refinement.lean`, same directory | What "refines" means: a proposal, awaiting review. |
 | `sdk/daml-lean/LedgerModel/` (copied from `dar-distribution-design`, which is not public) | A Lean formalisation of the ledger model of the Canton documentation. Its types describe transactions; its notion of a valid ledger is a check on ours. |
@@ -49,22 +48,22 @@ now? When the two pull apart, take the small step and write down what it leaves 
 | `daml` | The compiler. **All of the work is built on one branch of it**: the generator inside damlc, the Lean libraries, the examples and the proofs in a directory of their own. It also holds the first examples. |
 
 The repositories named here are listed, with links, in
-[the directory's README](../../README.md#related-repositories).
+[the directory's README](../README.md#related-repositories).
 
-The rest of `daml-lean-verification-experiment` is an earlier experiment with a different
-approach (a mirror of the Daml written by hand). It will mislead you if you browse it. `plan.md`
-has a table of the few parts worth a look, and why.
+An earlier, non-public experiment, `daml-lean-verification-experiment`, took a different
+approach (a mirror of the Daml written by hand); what was taken from it is in `plan.md`. If you
+have access to it, do not imitate it.
 
 ## What to do
 
-1. Read [README.md](README.md), then [plan.md](plan.md) as far as the end of phase 1, then the
+1. Read [design.md](design.md), then [plan.md](plan.md) as far as the end of phase 1, then the
    three model files, then of [background.md](background.md) sections 1, 2 and 4 (the embedding),
    6 (specs) and 7 (the engine and the ledger model). Section 3 (changes and upgrades) is needed
    from step 1.8 on.
-2. Find out where you are in the plan: the last entry of [JOURNAL.md](../../JOURNAL.md) says
+2. Find out where you are in the plan: the last entry of [JOURNAL.md](../JOURNAL.md) says
    which step was done last.
 3. Do the next step. One step at a time, in the plan's order, under the rules of
-   [AGENTS.md](../../AGENTS.md).
+   [AGENTS.md](../AGENTS.md).
 4. Stop where the plan's section "Reviews" says a review blocks, and whenever a step's "done
    when" cannot be met. Say what you found; do not work around it.
 
@@ -79,7 +78,7 @@ Splice's DARs. Nothing else needs asking before starting.
 At the end of a session, and at each review point:
 
 - what was done, with the commit;
-- what was learned, especially anything that contradicts the recommendation, the plan or a
+- what was learned, especially anything that contradicts the design, the plan or a
   model, with the example that shows it;
 - what should change in these documents, as a proposal;
 - the next step.

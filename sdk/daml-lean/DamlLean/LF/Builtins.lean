@@ -3,8 +3,8 @@ import DamlLean.LF.Monad
 /-!
 # LF builtins
 
-The builtins the current examples use, by hand: the trusted base (`docs/lf-embedding/README.md`,
-recommendation 4). Each cites the engine code it follows (paths as in `DamlLean.LF.Monad`).
+The builtins the current examples use, by hand: the trusted base (`docs/design.md`,
+design decision 4). Each cites the engine code it follows (paths as in `DamlLean.LF.Monad`).
 LF's builtin names are kept, with the type argument after an underscore.
 -/
 
