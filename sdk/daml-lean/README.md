@@ -99,13 +99,16 @@ Commands, from this directory:
 lake build                    # the Lean libraries and proofs
 lake exe daml-lean-tests      # the Lean tests of the ledger model
 ./generate.sh                 # regenerate DamlLean/Target/ and dars.lock from the Daml
-./check.sh                    # the full gate: what every commit must pass
+./check.sh                    # the gate: what every commit must pass (seconds when daml/ is unchanged)
+./check.sh --full             # also redo the Daml builds, tests and engine runs it caches
 ./check.sh --no-daml          # the Lean steps only, for iterating
 ```
 
 `check.sh` lists its steps at the top. The engine comparison builds damlc, daml-script and the
 script service from this checkout ([`tests/oracle/json-run.sh`](tests/oracle/README.md)), because the released
-ones do not fit this branch's damlc.
+ones do not fit this branch's damlc. The Daml steps depend only on `daml/`, so `check.sh` runs
+them when that changed and otherwise reuses their last result from `.gate-cache/`; the engine
+runs reuse the damlc already built, unless `--full`.
 
 ## Related repositories
 

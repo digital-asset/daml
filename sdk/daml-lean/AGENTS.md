@@ -84,6 +84,13 @@ the Daml build and Daml Script tests. Added when they exist: the Lean tests; reg
 generated files with no difference; the axioms of the agreed theorems. If a tool is missing, say
 so in the report; do not skip the step silently.
 
+To keep the gate fast (seconds, not minutes), the steps that depend only on the Daml under
+`daml/` (the DAR builds, the Daml Script tests, the engine's side of the comparison) run when
+that Daml changed since their last pass, and are otherwise reused from `.gate-cache/`; the
+engine runs reuse the damlc already built. The Lean side of the comparison always runs. Run
+`./check.sh --full` after changing damlc outside the generator, the engine, the SDK version, or
+`tests/oracle/`, and before the end-of-phase report.
+
 ## Tools and downloads
 
 Agents: ask the person you work for, and wait for permission, before downloading a release: of

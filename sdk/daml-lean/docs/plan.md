@@ -93,7 +93,7 @@ report with the example, not something to adjust on the way. They use `Rat` for 
 The first two are the examples of the ledger-model documentation, which also explains their
 transactions step by step. Vendor them: copy the templates into a package of their own, with
 the scripts in a test package, so that the DAR to translate depends only on the standard
-library, and log that change in the example's `SOURCE.md`.
+library and the earlier examples, and log that change in the example's `SOURCE.md`.
 
 ## Reviews
 
@@ -164,8 +164,8 @@ hand-written target, engine comparison, proofs, generator, gate.
 | 2.1 Translate | Extend target and generator to `SimpleDvP`. | Nested exercises and recursion through the choice table; type classes and generic equality, through `fetchedAsset == expected`; references between modules; the first standard-library functions. |
 | 2.2 Compose specs | Prove the summary of `Settle` from the summary of `Transfer`, and of `AcceptAndSettle` from `Accept` and `Settle`. Do it in the competing formulations (direct, effect summary, and separation logic if the first two are painful; background, section 6). | Which formulation composes; this decides the spec shape for everything later. |
 | 2.3 Properties | The refinements of `SimpleAsset` are about `SimpleAsset` alone, and stay as proved. With the DvP package on the ledger, record as a Lean `example` the run in which one party, by accepting a proposal, moves the other's asset in a commit that it requests alone: the owner lent its authority by signing the proposal. Do not go further; phase 4 treats other code. | The first case of other code acting for an owner. |
-| 2.4 Standard library | For each standard-library function the example uses: translate it, and prove the lemma that links it to Lean's function. | The cost per library function; whether dictionaries can be turned back into classes. |
-| 2.5 Stable names | damlc numbers the definitions it lifts out of a template in source order (`$$sc_SimpleAsset_N`), so a new choice renames those after it (journal, step 1.8). Add a renaming pass to the generator that makes the names as stable as possible: by the template, choice and clause each definition comes from, and by order only among those that share a name. Add proof-repair instructions to `AGENTS.md` whose first pass realigns the numbers when the order of definitions in the source changes. Also generate each template's round-trip lemma, `decode (encode x) = some x`, which `codeModel` relies on implicitly and which `SimpleAsset` proves by hand. | How much proof repair a reordering costs. |
+| 2.4 Standard library | For each standard-library function the example uses: translate it, and prove the lemma that links it to Lean's function. | The cost per library function; whether dictionaries can be turned back into classes (answered: not needed, since specialising by type removes them; journal, step 2.4). |
+| 2.5 Stable names (conditional) | Postponed until one of the observations listed under `generator-names` in `TECH_DEBT.md` is made; the round-trip lemmas are generated since step 2.0. damlc numbers the definitions it lifts out of a template in source order (`$$sc_SimpleAsset_N`), so a new choice renames those after it (journal, step 1.8). Add a renaming pass to the generator that makes the names as stable as possible: by the template, choice and clause each definition comes from, and by order only among those that share a name. Add proof-repair instructions to `AGENTS.md` whose first pass realigns the numbers when the order of definitions in the source changes. Also generate each template's round-trip lemma, `decode (encode x) = some x`, which `codeModel` relies on implicitly and which `SimpleAsset` proves by hand. | How much proof repair a reordering costs. |
 
 End of phase (blocking): the chosen spec formulation, the list of LF features met so far
 with how each was translated, and the measures of 2.0 against the baseline.

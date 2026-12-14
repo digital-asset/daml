@@ -1043,3 +1043,31 @@ summaries, and the infrastructure of 2.0 carried over.
    (no need: specialisation; 2.4 entry).
 
 Stopped here, as the plan requires.
+
+## 2026-12-14 — A faster gate; the docs proposals of phase 2 applied
+
+Asked: the maintainer accepted the four proposals for `docs/` of the end-of-phase report, and
+asked for a fast gate, trading some protection against agents' mistakes for speed, and to skip
+relinking damlc locally (CI builds it).
+
+Done:
+
+- `docs/`: plan 0 (the examples depend on the standard library and the earlier examples), 2.4
+  (the classes question answered), 2.5 (conditional); design decision 5 (summaries in the `At`
+  form as `vcgen` specs, composed from callees').
+- `check.sh`: the DAR builds, the Daml Script tests and the engine's side of the comparison
+  depend only on `daml/` (and `json-run.sh`); they run when the hash of those sources differs
+  from that of their last pass, kept in `.gate-cache/` with the engine's JSON, and are reused
+  otherwise. The Lean side of the comparison and `compare.py` always run, against the cached
+  JSON. Each package is built once (`generate.sh` reuses the DARs, `DAML_LEAN_SKIP_DPM_BUILD`).
+  `json-run.sh` reuses the damlc, daml-script and script service already built
+  (`JSON_RUN_REUSE_BUILD`), so a generator change no longer relinks damlc. `--full` redoes all.
+  Each stage prints its time.
+- What is given up: a change to damlc outside the generator, to the engine or to the SDK is
+  not seen until `--full` or CI; agents do not change those here. AGENTS.md says when to run
+  `--full`.
+
+Measured: the gate took 5 to 7 minutes; now 48 s with `daml/` changed (DAR builds 5 s, script
+tests 14 s, engine runs 23 s, the rest Lean), and 7 s without, the Lean being built. Most of the
+old time was Bazel relinking damlc for the engine runs. A generator change adds the generator's
+own Bazel build (about 1.5 minutes), not damlc's.

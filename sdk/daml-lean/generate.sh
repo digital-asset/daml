@@ -47,7 +47,9 @@ status=0
 args=()
 for t in "${TARGETS[@]}"; do
   read -r pkg file <<<"$t"
-  (cd "daml/$pkg" && dpm build >/dev/null 2>&1) || { echo "generate.sh: dpm build failed in daml/$pkg" >&2; exit 1; }
+  if [ -z "${DAML_LEAN_SKIP_DPM_BUILD:-}" ]; then  # set by check.sh, which builds the DARs itself
+    (cd "daml/$pkg" && dpm build >/dev/null 2>&1) || { echo "generate.sh: dpm build failed in daml/$pkg" >&2; exit 1; }
+  fi
   dar=$(ls "daml/$pkg"/.daml/dist/*.dar)
   name=$(sed -n 's/^name: *//p' "daml/$pkg/daml.yaml"); version=$(sed -n 's/^version: *//p' "daml/$pkg/daml.yaml")
   echo "$pkg $name $version $(package_id "$dar") $file" >> "$lock"

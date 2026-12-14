@@ -55,7 +55,9 @@ The properties to prove are refinements of two abstract models (`SupplyModel.lea
    - *Choices* get one effect summary each: which contracts the transaction creates and consumes,
      stated over the templates of the package version that defines the choice. Interface views
      are too coarse for this: they hide the internal state the proofs need. Properties follow
-     from the summaries without re-reading the code.
+     from the summaries without re-reading the code. A summary is stated with the standard
+     assertion `At` and is a `vcgen` spec; the summary of a choice that exercises others is
+     proved from theirs.
    - *Functions* get exact-value specs where they are recursive, shared or in the standard
      library, and are unfolded otherwise.
 
