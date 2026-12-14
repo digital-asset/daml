@@ -18,9 +18,23 @@ namespace DamlLean.LF
 open Std.WP LedgerModel
 
 -- `vcgen` needs this spec for `exercise`'s `withReader`; Lean has it but does not register it.
+-- TODO(vcgen): figure out why that is and fix it.
 attribute [spec] Std.WP.Spec.withReader_ReaderT
 
-/-- A triple holds of every successful run from a state that satisfies the precondition. -/
+/-- **From a triple to a run.** If the triple `⦃P⦄ u ⦃Q⦄` holds, every successful run of `u`
+from a state that satisfies `P` ends in a state that satisfies `Q`.
+
+Lean has no syntax to document a single parameter, so here they are:
+- `u : Update α`: the code that runs, with a result of type `α`.
+- `P`: the precondition, over the context (the authorizers) and the run state before.
+- `Q`: the postcondition, over the result, the context and the run state after.
+- `E`: the postconditions for the two ways a run ends without a result: failure with an `Err`,
+  and divergence. This lemma is about successful runs, so it does not look at them.
+- `h`: the triple.
+- `auths`, `s`, `s'`, `a`: the authorizers of the run, the state before, the state after, and
+  the result.
+- `hP`: the precondition holds before the run.
+- `hrun`: the run succeeds, with result `a` and state `s'`. -/
 theorem Update.run_ok_of_triple {α : Type} {u : Update α} {P : Ctx → St → Prop}
     {Q : α → Ctx → St → Prop} {E : (Err → Prop) × (Unit → Prop)}
     (h : Triple u P Q E) {auths : List Party} {s s' : St} {a : α}

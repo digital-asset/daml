@@ -3,6 +3,7 @@ import DamlLean.LF.Run
 -- Also `DamlLean.LF.Effects`: `vcgen` on `exercise` generates auxiliary declarations
 -- (`exercise.match_1.congr_eq_1._sparseCasesOn_2`); two modules that generate them independently
 -- cannot be imported together.
+-- TODO(vcgen): report upstream; then import the modules independently.
 import DamlLean.LF.Effects
 
 /-!
@@ -48,6 +49,7 @@ theorem transfer_eff (cid : ContractId) (arg : Transfer) (A : List (ContractId �
         s.active = (n, stored { a with owner := arg.newOwner }) :: A.filter (·.1 != cid) ∧
         s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
+  -- TODO(generator-names): the proofs here name damlc's numbered lifted definitions.
   simp only [exercise, SimpleAsset.Choices.Transfer, SimpleAsset.template, «$$sc_SimpleAsset_3»,
     «$$sc_SimpleAsset_5», «$$sc_SimpleAsset_4», create, ensure, «$censure», «$csignatory»,
     «$cobserver»]

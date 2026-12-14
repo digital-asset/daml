@@ -52,12 +52,10 @@ directory.
 ## Semantics
 
 - **Canton's Daml-LF engine is the reference** for what Daml code does: `community/daml-lf` in
-  Canton ([digital-asset/canton](https://github.com/digital-asset/canton)), at the Canton
-  version that `daml` pins (`sdk/bazel/versions/canton.version.bzl`).
-  When the behaviour of a builtin, a conversion or an `Update` is in doubt, read the engine and
-  cite file and line next to the Lean definition; where it can be run, run it. Cite the public
-  open-source snapshot of Canton nearest to the pin (branches `main-open-source-*`), after
-  checking that the cited file is the same there; [README.md](README.md) names the one in use.
+  [digital-asset/canton](https://github.com/digital-asset/canton), at the snapshot that
+  [README.md](README.md) names. When the behaviour of a builtin, a conversion or an `Update` is
+  in doubt, read the engine and cite file and line next to the Lean definition; where it can be
+  run, run it.
 - The Daml-LF specification lags behind LF 2.x. Use it and the ledger-model documentation for
   structure and vocabulary, not as the authority.
 - `LedgerModel` is the declarative ledger model. Its definitions are the maintainer's; if a
@@ -68,6 +66,14 @@ directory.
 Wherever the Lean ledger model is simpler than Canton (amounts, time, contract ids, privacy,
 which packages are vetted, who submits), record it in `ASSUMPTIONS.md`: what, why, whether it
 makes the model reach more states or fewer, and what it does to each property proved so far.
+
+## Postponed work
+
+When you notice a cleanup or improvement that does not belong to the current step, do not do it
+and do not lose it: put `TODO(<topic>): <what>` at the place in the code it concerns, and make
+sure [`TECH_DEBT.md`](TECH_DEBT.md) has an entry for `<topic>` that says what the concern is and
+what would settle it. Remove the `TODO`s and the entry when the work is done. (Added after
+review comments asked for such notes in several places.)
 
 ## The gate
 
