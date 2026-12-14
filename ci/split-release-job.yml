@@ -160,12 +160,12 @@ jobs:
         fi
 
         bazel build //release:release
-        if ./bazel-bin/release/release --help 2>/dev/null | grep -q google-artifact-registry; then
-          EXTRA_RELEASE_FLAG="--google-artifact-registry"
+        if ./bazel-bin/release/release --help 2>/dev/null | grep -q maven-central; then
+          EXTRA_RELEASE_FLAGS="--maven-central --google-artifact-registry"
         else
-          EXTRA_RELEASE_FLAG=""
+          EXTRA_RELEASE_FLAGS=""
         fi
-        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload --maven-central $EXTRA_RELEASE_FLAG
+        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload $EXTRA_RELEASE_FLAGS
       env:
         DAML_SDK_RELEASE_VERSION: $(release_tag)
         GPG_KEY: $(gpg-code-signing)
