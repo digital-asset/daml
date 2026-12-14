@@ -236,8 +236,9 @@ header env imports =
     , "  `<T>.Choices.<choice>`, and the type of its argument an instance of `IsTemplate`, through"
     , "  which proofs read the active contracts (`DamlLean.LF.Contracts`)."
     , "- Templates are identified by package name and qualified name, not package id."
-    , "- Every definition, template and choice is in the simp set `daml_gen`, so that proofs can"
-    , "  unfold the code without naming damlc's lifted definitions."
+    , "- Every definition is in the simp set `daml_gen`, and every template and choice in"
+    , "  `daml_tpl`, so that proofs can unfold the code without naming damlc's lifted definitions,"
+    , "  and keep the choices that a choice exercises folded, to use their summaries."
     , "- `ensure` translates damlc's `PreconditionFailed` throw without its message"
     , "  (`ASSUMPTIONS.md`, A1)."
     , "-/"
@@ -788,7 +789,7 @@ templateDecl env t = do
         ++ defn ("@[daml_gen] def " <> ensureName env q <> " (" <> thisP <> " : " <> tn <> ") : LF Bool :=") ens ++
         [ ""
         , "/-- LF: `template " <> tyConLF q <> "`" <> loc (tplLocation t) <> " -/"
-        , "@[daml_gen] def " <> tn <> ".template : Template " <> tn <> " where"
+        , "@[daml_tpl] def " <> tn <> ".template : Template " <> tn <> " where"
         , "  id := " <> tn <> ".templateId"
         , "  encode := " <> tn <> ".encode"
         , "  decode := " <> tn <> ".decode"
@@ -845,7 +846,7 @@ choiceDecl env t c = do
     enc <- resultEncoder env (chcReturnType c)
     pure
         [ "/-- LF: `choice " <> cn <> "` of `" <> tyConLF q <> "`" <> loc (chcLocation c) <> " -/"
-        , "@[daml_gen] def " <> tn <> ".Choices." <> ident cn <> " : Choice " <> tn <> " " <> argT' <> " " <> resT <> " where"
+        , "@[daml_tpl] def " <> tn <> ".Choices." <> ident cn <> " : Choice " <> tn <> " " <> argT' <> " " <> resT <> " where"
         , "  name := " <> lit cn
         , "  consuming := " <> (if chcConsuming c then "true" else "false")
         , "  controllers := " <> ctrl

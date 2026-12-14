@@ -13,9 +13,9 @@ import DamlLean.LF.Tactics
 What each command of the package does to the active contracts and the contract counter, and
 which authority and checks it needs to succeed. Each summary is a Hoare triple about successful
 runs (failure and divergence: postcondition `True`), proved by the standard tactic `daml_eff`
-(`DamlLean.LF.Tactics`), through the `exercise` and `create` primitives. `A` and `n` are the active contracts and the counter before.
-
-Each summary is followed by its form for runs (`…_run`), which proofs about commits use.
+(`DamlLean.LF.Tactics`), through the `exercise` and `create` primitives. `ps`, `A` and `n` are
+the authority, the active contracts and the counter before (`At`). Each summary is a `vcgen`
+spec, so that code that exercises the choice is proved from it (`Proofs/SimpleDvP`).
 -/
 
 namespace DamlLean.Proofs.SimpleAsset
@@ -23,57 +23,66 @@ namespace DamlLean.Proofs.SimpleAsset
 open Std.WP LedgerModel DamlLean.LF _root_.SimpleAsset
 set_option experimental.vcgen true
 
+/-- The derived `==` of `SimpleAsset` (damlc's `$c==`, field by field) is equality. A spec of a
+function (design decision 5): code that compares assets, such as `SimpleDvP`'s `Accept`, is
+proved with it instead of with the field-by-field `match`. In `daml_gen` as a pre-rewrite (`↓`),
+so that `simp only [daml_gen]` uses it before it would unfold `$c==`.
+TODO(function-specs): generate it with the derived instance. -/
+@[daml_gen ↓] theorem eq_spec (a b : SimpleAsset) : «$c==» a b = pure (decide (a = b)) := by
+  obtain ⟨i, o, x⟩ := a; obtain ⟨i', o', x'⟩ := b
+  simp only [«$c==», EQUAL_Party, EQUAL_Text, SimpleAsset.mk.injEq]
+  congr 1
+  grind
+
 /-- `create @SimpleAsset a`: adds the asset under a fresh id; the issuer authorizes it. -/
-theorem create_eff (a : SimpleAsset) (A : Active) (n : ContractId) :
-    ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
+@[spec] theorem create_eff (a : SimpleAsset) (ps : List Party) (A : Active) (n : ContractId) :
+    ⦃ At ps A n ⦄
     create SimpleAsset.template a
-    ⦃ fun r ctx s => a.issuer ∈ ctx.authorizers ∧ r = n ∧
-        s.active = A ⊎ (n, a) ∧ s.nextCid = n + 1;
+    ⦃ fun r ctx s => a.issuer ∈ ps ∧ r = n ∧
+        At ps (A ⊎ (n, a)) (n + 1) ctx s;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
 
 /-- `Transfer` on `cid`: the asset at `cid` is archived and recreated with the new owner,
 under a fresh id; the owner authorizes it. -/
-theorem transfer_eff (cid : ContractId) (arg : Transfer) (A : Active)
+@[spec] theorem transfer_eff (cid : ContractId) (arg : Transfer) (ps : List Party) (A : Active)
     (n : ContractId) :
-    ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
+    ⦃ At ps A n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Transfer cid arg
-    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
-        s.active = A - cid ⊎ (n, { a with owner := arg.newOwner }) ∧
-        s.nextCid = n + 1;
+    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ps ∧ r = n ∧
+        At ps (A - cid ⊎ (n, { a with owner := arg.newOwner })) (n + 1) ctx s;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
 
 /-- `Present` on `cid`: changes no contract; the actor authorizes it and is the issuer or the
 owner (the `assert`). -/
-theorem present_eff (cid : ContractId) (arg : Present) (A : Active)
+@[spec] theorem present_eff (cid : ContractId) (arg : Present) (ps : List Party) (A : Active)
     (n : ContractId) :
-    ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
+    ⦃ At ps A n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Present cid arg
-    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ arg.actor ∈ ctx.authorizers ∧
+    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ arg.actor ∈ ps ∧
         (arg.actor = a.issuer ∨ arg.actor = a.owner) ∧ r = a ∧
-        s.active = A ∧ s.nextCid = n;
+        At ps A n ctx s;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
 
 /-- `Give` on `cid` (step 1.8): as `Transfer`, to the recipient. -/
-theorem give_eff (cid : ContractId) (arg : Give) (A : Active)
+@[spec] theorem give_eff (cid : ContractId) (arg : Give) (ps : List Party) (A : Active)
     (n : ContractId) :
-    ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
+    ⦃ At ps A n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Give cid arg
-    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
-        s.active = A - cid ⊎ (n, { a with owner := arg.recipient }) ∧
-        s.nextCid = n + 1;
+    ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ps ∧ r = n ∧
+        At ps (A - cid ⊎ (n, { a with owner := arg.recipient })) (n + 1) ctx s;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
 
 /-- `Archive` on `cid`: the asset at `cid` is archived; the issuer authorizes it. -/
-theorem archive_eff (cid : ContractId) (arg : DA.Internal.Template.Archive)
-    (A : Active) (n : ContractId) :
-    ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
+@[spec] theorem archive_eff (cid : ContractId) (arg : DA.Internal.Template.Archive)
+    (ps : List Party) (A : Active) (n : ContractId) :
+    ⦃ At ps A n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Archive cid arg
-    ⦃ fun _ ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.issuer ∈ ctx.authorizers ∧
-        s.active = A - cid ∧ s.nextCid = n;
+    ⦃ fun _ ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.issuer ∈ ps ∧
+        At ps (A - cid) n ctx s;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
 

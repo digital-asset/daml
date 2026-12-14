@@ -39,17 +39,17 @@ theorem commandEffects : CommandEffects SimpleAsset.package Eff := by
     simp only [SimpleAsset.package, SimpleAsset.entry, Option.ite_none_right_eq_some,
       Option.some.injEq] at he <;>
     obtain ⟨-, he⟩ := he <;> cases he
-  · obtain ⟨_, hi, -, h1, h2⟩ := Update.post_of_eff (create_eff x) hrun
+  · obtain ⟨_, hi, -, -, h1, h2⟩ := Update.post_of_eff (create_eff x) hrun
     rw [h1, h2]; exact .create _ hi
   · simp only [List.mem_cons, List.not_mem_nil, or_false] at hsc
     rcases hsc with rfl | rfl | rfl | rfl
-    · obtain ⟨_, a, hg, ho, -, h1, h2⟩ := Update.post_of_eff (transfer_eff cid b) hrun
+    · obtain ⟨_, a, hg, ho, -, -, h1, h2⟩ := Update.post_of_eff (transfer_eff cid b) hrun
       rw [h1, h2]; exact .transfer _ a _ hg ho
-    · obtain ⟨_, a, -, -, -, -, h1, h2⟩ := Update.post_of_eff (present_eff cid b) hrun
+    · obtain ⟨_, a, -, -, -, -, -, h1, h2⟩ := Update.post_of_eff (present_eff cid b) hrun
       rw [h1, h2]; exact .present
-    · obtain ⟨_, a, hg, ho, -, h1, h2⟩ := Update.post_of_eff (give_eff cid b) hrun
+    · obtain ⟨_, a, hg, ho, -, -, h1, h2⟩ := Update.post_of_eff (give_eff cid b) hrun
       rw [h1, h2]; exact .transfer _ a _ hg ho
-    · obtain ⟨_, a, hg, hi, h1, h2⟩ := Update.post_of_eff (archive_eff cid b) hrun
+    · obtain ⟨_, a, hg, hi, -, h1, h2⟩ := Update.post_of_eff (archive_eff cid b) hrun
       rw [h1, h2]; exact .archive _ a hg hi
 
 /-- The effects keep contract ids well-formed. -/

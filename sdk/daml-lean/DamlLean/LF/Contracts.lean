@@ -74,6 +74,12 @@ Lean tries both readings and keeps the one that elaborates; inside an operand it
 syntax:60 (name := activeGet) term:61 " ? " term:61 : term
 macro_rules (kind := activeGet) | `($A ? $cid) => `(Active.get? _ $A $cid)
 
+/-- The signatories stored with the contract at `cid` (`[]` if none is active): the authority,
+besides the controllers, that a choice on it runs with.
+TODO(stored-metadata): for reachable states, what the template computes for `A ? cid`. -/
+def signatories (A : Active) (cid : ContractId) : List Party :=
+  ((A.lookup cid).map (·.signatories)).getD []
+
 /-- `A` with `x` stored under `cid`. -/
 def store (A : Active) (p : ContractId × α) : Active := (p.1, Contract.of p.2) :: A
 
@@ -87,6 +93,16 @@ def count (α : Type) [IsTemplate α] (P : α → Prop) [DecidablePred P] (A : A
   (((A.all α).filter (fun x => decide (P x))).length : Rat)
 
 end Active
+
+/-- **The standard assertion of effect summaries**: the run has the authority of `ps`, the
+active contracts `A` and the contract counter `n`. A summary is stated as
+`⦃At ps A n⦄ code ⦃fun r ctx s => … ∧ At ps A' n' ctx s⦄`: what holds of `A`, the result and
+the authority, and the contracts `A'` and counter `n'` after. That the authority is the same
+after is part of the postcondition, so that `vcgen` can chain summaries: it uses the summary of a
+choice that the code exercises as a spec (plan, step 2.2).
+TODO(assertion-lattice): the contracts and the counter are fixed, not described by a formula. -/
+abbrev At (ps : List Party) (A : Active) (n : ContractId) (ctx : Ctx) (s : St) : Prop :=
+  ctx.authorizers = ps ∧ s.active = A ∧ s.nextCid = n
 
 /-! ## Lemmas -/
 
@@ -106,10 +122,60 @@ theorem get?_eq_some : (A.get? α cid = some x) ↔
     ∃ c, A.lookup cid = some c ∧ c.templateId = (tpl α).id ∧ (tpl α).decode c.arg = some x := by
   simp [get?, Option.bind_eq_some_iff, Contract.as?_eq_some]
 
+/-- What `exercise` and `fetch` check, folded into one term. -/
+theorem get?_of_lookup {c : Contract} (hl : A.lookup cid = some c) (ht : c.templateId = (tpl α).id)
+    (hd : (tpl α).decode c.arg = some x) : A.get? α cid = some x :=
+  get?_eq_some.2 ⟨c, hl, ht, hd⟩
+
+theorem signatories_of_lookup {c : Contract} (h : A.lookup cid = some c) :
+    A.signatories cid = c.signatories := by
+  simp [signatories, h]
+
 theorem store_def : A ⊎ (n, x) = (n, Contract.of x) :: A := rfl
 
 @[simp] theorem get?_without : (A - cid).get? α n = if n = cid then none else A.get? α n := by
   simp only [get?, lookup_without]; split <;> rfl
+
+theorem get?_store {β : Type} [IsTemplate β] :
+    (A ⊎ (n, x)).get? β cid = if cid = n then (Contract.of x).as? β else A.get? β cid := by
+  by_cases h : cid = n
+  · subst h; simp [get?, store_def]
+  · simp [get?, store_def, List.lookup, h, show (cid == n) = false by simpa using h]
+
+theorem without_store : A ⊎ (n, x) - cid = if cid = n then A - cid else A - cid ⊎ (n, x) := by
+  by_cases h : cid = n
+  · subst h; simp [store_def, without_cons]
+  · simp [store_def, without_cons, h, Ne.symm h]
+
+theorem without_comm {c d : ContractId} : A - c - d = A - d - c := by
+  simp only [sub_def, without, List.filter_filter]; congr 1; funext p; exact Bool.and_comm _ _
+
+/-- Archiving a contract other than the one just stored commutes with storing it. -/
+theorem without_store_of_ne (h : cid ≠ n) : A ⊎ (n, x) - cid = A - cid ⊎ (n, x) := by
+  simp [store_def, without_cons, Ne.symm h]
+
+/-- Archiving the contract just stored. -/
+@[simp] theorem without_store_self : A ⊎ (n, x) - n = A - n := by
+  simp [store_def, without_cons]
+
+theorem get?_store_of_ne {β : Type} [IsTemplate β] (h : cid ≠ n) :
+    (A ⊎ (n, x)).get? β cid = A.get? β cid := by
+  simp [get?, store_def, List.lookup, show (cid == n) = false by simpa using h]
+
+@[simp] theorem get?_store_self : (A ⊎ (n, x)) ? n = some x := by
+  simp [get?, store_def]
+
+/-- The ids of well-formed active contracts are below the counter. -/
+theorem WF.lt_of_get? {β : Type} [IsTemplate β] {y : β} (h : A.WF n) (hg : A.get? β cid = some y) :
+    cid < n := by
+  obtain ⟨c, hl, -⟩ := get?_eq_some.1 hg
+  exact h.2 _ (lookup_mem hl)
+
+/-- The counter is not the id of a well-formed active contract. -/
+theorem WF.without_self (h : A.WF n) : A - n = A :=
+  without_of_not_mem fun hm => by
+    obtain ⟨p, hp, he⟩ := List.mem_map.1 hm
+    exact Nat.lt_irrefl _ (he ▸ h.2 p hp)
 
 @[simp] theorem all_store : (A ⊎ (n, x)).all α = x :: A.all α := by
   simp [all, store_def]
@@ -135,6 +201,22 @@ theorem count_without {P : α → Prop} [DecidablePred P] (hnd : (A.map (·.1)).
     A.count α P = (A - cid).count α P + (if P x then 1 else 0) := by
   simp only [count, ((all_perm_without hnd h).filter _).length_eq, List.filter_cons]
   split <;> simp_all [Rat.natCast_add, Rat.add_zero]
+
+/-- Storing a contract of another template does not change the count. -/
+theorem count_store_other {β : Type} [IsTemplate β] {y : β} {P : α → Prop} [DecidablePred P]
+    (hne : (tpl β).id ≠ (tpl α).id) : (A ⊎ (n, y)).count α P = A.count α P := by
+  have hc : (Contract.of y).as? α = none := by simp [Contract.as?, Contract.of, hne]
+  simp [count, all, store_def, hc]
+
+/-- Archiving a contract of another template does not change the count. -/
+theorem count_without_other {β : Type} [IsTemplate β] {y : β} {P : α → Prop} [DecidablePred P]
+    (hnd : (A.map (·.1)).Nodup) (h : A.get? β cid = some y) (hne : (tpl β).id ≠ (tpl α).id) :
+    (A - cid).count α P = A.count α P := by
+  obtain ⟨c, hl, ht, -⟩ := get?_eq_some.1 h
+  have hp := filterMap_perm_without (·.as? α) hnd hl
+  have hc : c.as? α = none := by simp [Contract.as?, ht, hne]
+  simp only [hc, Option.toList, List.nil_append] at hp
+  simp only [count, all, (hp.filter _).length_eq]
 
 theorem count_nonneg {P : α → Prop} [DecidablePred P] : 0 ≤ A.count α P := Rat.natCast_nonneg
 

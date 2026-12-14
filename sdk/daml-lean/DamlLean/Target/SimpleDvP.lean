@@ -20,8 +20,9 @@ Do not edit: change the generator and regenerate.
   `<T>.Choices.<choice>`, and the type of its argument an instance of `IsTemplate`, through
   which proofs read the active contracts (`DamlLean.LF.Contracts`).
 - Templates are identified by package name and qualified name, not package id.
-- Every definition, template and choice is in the simp set `daml_gen`, so that proofs can
-  unfold the code without naming damlc's lifted definitions.
+- Every definition is in the simp set `daml_gen`, and every template and choice in
+  `daml_tpl`, so that proofs can unfold the code without naming damlc's lifted definitions,
+  and keep the choices that a choice exercises folded, to use their summaries.
 - `ensure` translates damlc's `PreconditionFailed` throw without its message
   (`ASSUMPTIONS.md`, A1).
 -/
@@ -166,7 +167,7 @@ def SimpleDvP.templateId : TemplateId := ⟨"simple-dvp", "SimpleDvP:SimpleDvP"�
   | false => throw (Err.preconditionFailed AcceptAndSettleDvP.templateId (AcceptAndSettleDvP.encode this))
 
 /-- LF: `template SimpleDvP:AcceptAndSettleDvP`, Daml line 62 -/
-@[daml_gen] def AcceptAndSettleDvP.template : Template AcceptAndSettleDvP where
+@[daml_tpl] def AcceptAndSettleDvP.template : Template AcceptAndSettleDvP where
   id := AcceptAndSettleDvP.templateId
   encode := AcceptAndSettleDvP.encode
   decode := AcceptAndSettleDvP.decode
@@ -202,7 +203,7 @@ instance : IsTemplate AcceptAndSettleDvP := ⟨AcceptAndSettleDvP.template, Acce
   | false => throw (Err.preconditionFailed ProposeSimpleDvP.templateId (ProposeSimpleDvP.encode this))
 
 /-- LF: `template SimpleDvP:ProposeSimpleDvP`, Daml line 30 -/
-@[daml_gen] def ProposeSimpleDvP.template : Template ProposeSimpleDvP where
+@[daml_tpl] def ProposeSimpleDvP.template : Template ProposeSimpleDvP where
   id := ProposeSimpleDvP.templateId
   encode := ProposeSimpleDvP.encode
   decode := ProposeSimpleDvP.decode
@@ -238,7 +239,7 @@ instance : IsTemplate ProposeSimpleDvP := ⟨ProposeSimpleDvP.template, ProposeS
   | false => throw (Err.preconditionFailed SimpleDvP.templateId (SimpleDvP.encode this))
 
 /-- LF: `template SimpleDvP:SimpleDvP`, Daml line 9 -/
-@[daml_gen] def SimpleDvP.template : Template SimpleDvP where
+@[daml_tpl] def SimpleDvP.template : Template SimpleDvP where
   id := SimpleDvP.templateId
   encode := SimpleDvP.encode
   decode := SimpleDvP.decode
@@ -261,7 +262,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   pure ()
 
 /-- LF: `choice Archive` of `SimpleDvP:AcceptAndSettleDvP` -/
-@[daml_gen] def AcceptAndSettleDvP.Choices.Archive : Choice AcceptAndSettleDvP DA.Internal.Template.Archive Unit where
+@[daml_tpl] def AcceptAndSettleDvP.Choices.Archive : Choice AcceptAndSettleDvP DA.Internal.Template.Archive Unit where
   name := "Archive"
   consuming := true
   controllers := «$$sc_AcceptAndSettleDvP_3»
@@ -311,7 +312,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   «$$sc_ProposeSimpleDvP_5» { party1 := ds, party2 := ds1, asset1 := ds2, asset2 := ds4 : SimpleDvP }
 
 /-- LF: `choice Accept` of `SimpleDvP:ProposeSimpleDvP` -/
-@[daml_gen] def ProposeSimpleDvP.Choices.Accept : Choice ProposeSimpleDvP Accept ContractId where
+@[daml_tpl] def ProposeSimpleDvP.Choices.Accept : Choice ProposeSimpleDvP Accept ContractId where
   name := "Accept"
   consuming := true
   controllers := «$$sc_ProposeSimpleDvP_2»
@@ -351,7 +352,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   pure (new1, new3)
 
 /-- LF: `choice Settle` of `SimpleDvP:SimpleDvP` -/
-@[daml_gen] def SimpleDvP.Choices.Settle : Choice SimpleDvP Settle (ContractId × ContractId) where
+@[daml_tpl] def SimpleDvP.Choices.Settle : Choice SimpleDvP Settle (ContractId × ContractId) where
   name := "Settle"
   consuming := true
   controllers := «$$sc_SimpleDvP_2»
@@ -376,7 +377,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   «$$sc_AcceptAndSettleDvP_7» dvp { actor := ds : Settle }
 
 /-- LF: `choice Execute` of `SimpleDvP:AcceptAndSettleDvP` -/
-@[daml_gen] def AcceptAndSettleDvP.Choices.Execute : Choice AcceptAndSettleDvP Execute (ContractId × ContractId) where
+@[daml_tpl] def AcceptAndSettleDvP.Choices.Execute : Choice AcceptAndSettleDvP Execute (ContractId × ContractId) where
   name := "Execute"
   consuming := true
   controllers := «$$sc_AcceptAndSettleDvP_5»
@@ -401,7 +402,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   «$$sc_AcceptAndSettleDvP_7» dvp { actor := ds1 : Settle }
 
 /-- LF: `choice AcceptAndSettle` of `SimpleDvP:ProposeSimpleDvP` -/
-@[daml_gen] def ProposeSimpleDvP.Choices.AcceptAndSettle : Choice ProposeSimpleDvP AcceptAndSettle (ContractId × ContractId) where
+@[daml_tpl] def ProposeSimpleDvP.Choices.AcceptAndSettle : Choice ProposeSimpleDvP AcceptAndSettle (ContractId × ContractId) where
   name := "AcceptAndSettle"
   consuming := false
   controllers := «$$sc_ProposeSimpleDvP_7»
@@ -422,7 +423,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   pure ()
 
 /-- LF: `choice Archive` of `SimpleDvP:ProposeSimpleDvP` -/
-@[daml_gen] def ProposeSimpleDvP.Choices.Archive : Choice ProposeSimpleDvP DA.Internal.Template.Archive Unit where
+@[daml_tpl] def ProposeSimpleDvP.Choices.Archive : Choice ProposeSimpleDvP DA.Internal.Template.Archive Unit where
   name := "Archive"
   consuming := true
   controllers := «$$sc_ProposeSimpleDvP_9»
@@ -443,7 +444,7 @@ instance : IsTemplate SimpleDvP := ⟨SimpleDvP.template, SimpleDvP.decode_encod
   pure ()
 
 /-- LF: `choice Archive` of `SimpleDvP:SimpleDvP` -/
-@[daml_gen] def SimpleDvP.Choices.Archive : Choice SimpleDvP DA.Internal.Template.Archive Unit where
+@[daml_tpl] def SimpleDvP.Choices.Archive : Choice SimpleDvP DA.Internal.Template.Archive Unit where
   name := "Archive"
   consuming := true
   controllers := «$$sc_SimpleDvP_5»

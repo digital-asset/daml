@@ -752,3 +752,87 @@ Done, and answers:
   when step 2.2 composes summaries.
 
 Next: step 2.2.
+
+## 2026-12-14 — 2.2 Compose specs
+
+Asked: prove the summary of `Settle` from that of `Transfer`, and of `AcceptAndSettle` from
+`Accept` and `Settle`, in the competing formulations of background, section 6.
+
+Done:
+
+- **Effect summaries (formulation C) compose** (`Proofs/SimpleDvP/Effects.lean`). `Settle`,
+  `Accept`, `AcceptAndSettle` and `Execute` each have a summary, proved by `daml_eff` alone from
+  the summaries of the choices they exercise, which `vcgen` uses as specs. No proof unfolds a
+  callee. The composed summaries read as the transaction: for `AcceptAndSettle`, the proposal and
+  both assets are archived and the assets recreated with swapped owners; the `SimpleDvP` created
+  in between does not survive.
+- **What composition needed:**
+  1. *Authority in pre- and postcondition.* Summaries are stated with the standard assertion
+     `At ps A n` (authority, contracts, counter; `DamlLean/LF/Contracts.lean`), also after the
+     run. Without it, `vcgen` loses the link between the contexts of two consecutive calls (a
+     `ReaderT` context does not change, but a spec's postcondition must say so).
+  2. *Callees left folded.* The generator now puts templates and choices in a simp set of their
+     own, `daml_tpl`, apart from the code (`daml_gen`). `daml_eff` unfolds the `exercise` the
+     summary is about, then its choice and template, then the code: the nested
+     `exercise SimpleAsset.template Transfer …` stays as it is, for its summary.
+  3. *Summaries as `@[spec]`*, all of them, including `SimpleAsset`'s.
+  4. *A closer that reasons with the views.* After `vcgen`, the callees' postconditions are
+     `∃`s over the views. `daml_eff` falls back, when the closer of phase 1 fails, to: take the
+     `∃`s and `∧`s apart (new tactic `daml_split`), fold the raw checks of the outer `exercise`
+     into `A ? cid = some t` (new tactic `daml_fold`), and `grind` with lemmas on `-`, `⊎` and `?`
+     (`without_store`, `get?_store`, `without_comm`, …) and the bound `WF.lt_of_get?`.
+  5. *Freshness.* `AcceptAndSettle` and `Execute` are stated for `A.WF n`: the `SimpleDvP` gets
+     id `n`, which `Settle` archives again, and only freshness says this leaves `A` as it was.
+     The side conditions (`asset2 ≠ n + 1`, …) are what `grind` spends its time on.
+  6. *A spec of a function.* `SimpleAsset.eq_spec`: damlc's derived `==` is equality, used by
+     `Accept`'s `fetchedAsset == expected` instead of the field-by-field `match`.
+- **The direct formulation (A)** (`Proofs/SimpleDvP/Direct.lean`), for the supply model: "the
+  choice keeps the supply of every instrument", as an invariant of the run (`Sup`). `Settle`'s
+  composes from `Transfer`'s, `AcceptAndSettle`'s from `Accept`'s and `Settle`'s, by chaining. The
+  leaves are derived from their summaries (5 to 8 lines each): proving them from the code would
+  repeat the summaries' proofs.
+- **Separation logic (D): not tried.** The plan asks for it only if the first two are painful,
+  and they are not. Where it would pay is item 5: the id side conditions are disjointness in
+  separation-logic terms (TECH_DEBT.md, `assertion-lattice`).
+
+Learned:
+
+| | C: effect summary | A: direct (supply) |
+|---|---|---|
+| Composition | `daml_eff` alone, 1 line per summary | `vcgen` with the callees' specs, 5 to 10 lines |
+| Per property | nothing: one summary serves every property | one spec per choice and property, plus frame lemmas for other templates (`count_store_other`, `count_without_other`) per abstraction |
+| `vcgen` | instantiates everything from the precondition | the instrument must be given by hand |
+| Cost moved to | the library: view lemmas, two small tactics, `WF` | each property |
+| Ownership | the summaries say who authorizes each transfer | needs abstract steps with the authority of the body that runs them (step 2.3) |
+
+- **Recommendation (for the end-of-phase decision):** keep the effect summary as the spec shape,
+  as background, section 6, recommends, now with two rules: summaries are stated with `At` and
+  registered as `vcgen` specs, and a choice's summary is proved from its callees' summaries.
+  Property-level specs, where a property wants them, are derived from summaries.
+- **A statement of mine was false**, which shows a limit of summaries over arbitrary states: I
+  first stated that in `Execute` the proposal's counterparty is the `AcceptAndSettleDvP`'s
+  counterparty, as the code makes it. But the body runs with the controllers and the *stored*
+  signatories, which for an arbitrary `A` need not be what the template computes. The summaries
+  now speak of stored signatories (`A.signatories cid`); an invariant of reachable states would
+  give back the stronger statement (TECH_DEBT.md, `stored-metadata`).
+- `Settle`'s summary records that each asset is transferred by the actor or a stored signatory
+  of the DvP: the lending of authority that step 2.3 is about.
+
+Changed (not property statements): the standard precondition of every summary is now `At ps A
+n` (was `s.active = A ∧ s.nextCid = n`, with the authority in the postcondition as
+`ctx.authorizers`); `Update.post_of_eff` takes summaries in that form. The generator emits
+`@[daml_tpl]` for templates and choices (4 + 11 lines of the generated Lean change).
+`gate/measures.py` now counts summaries marked `@[spec]` and names the `SimpleDvP` package right.
+
+*Proposed for `docs/design.md`*, design decision 5: "A choice's summary is stated with the
+standard assertion `At` and is a `vcgen` spec; the summary of a choice that exercises others is
+proved from theirs."
+
+| Measure | Phase 1 | After 2.0 | Now |
+|---|---|---|---|
+| Effect summaries closed by `daml_eff` alone | 0 of 5 | 5 of 5 | 9 of 9 |
+| Proof lines per Daml line, SimpleAsset | 15.9 | 7.6 | 7.7 (`eq_spec`) |
+| Proof lines per Daml line, SimpleDvP (summaries and direct specs) | | | 122 / 58 = 2.1 |
+| Re-check time per proof module | 0.2 to 0.5 s | 0.5 to 0.8 s | 0.5 to 0.8 s; `SimpleDvP/Effects` 3.1 s |
+
+Next: step 2.3.

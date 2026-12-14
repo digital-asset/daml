@@ -81,7 +81,7 @@ INFRA = ["DamlLean/LF/Effects.lean", "DamlLean/LF/Run.lean", "DamlLean/LF/Validi
 def package_of(f: Path) -> str:
     """The Daml package a proof file is about: `Proofs/SimpleAsset/…` is `simple-asset`."""
     d = f.relative_to(ROOT / "DamlLean" / "Proofs").parts[0]
-    return re.sub(r"(?<!^)(?=[A-Z])", "-", d).lower()
+    return re.sub(r"(?<=[a-z])(?=[A-Z][a-z])", "-", d).lower()
 
 
 def effect_summaries(f: Path) -> list:
@@ -90,7 +90,7 @@ def effect_summaries(f: Path) -> list:
     res = []
     i = 0
     while i < len(lines):
-        m = re.match(r"theorem (\w+_eff)\b", lines[i])
+        m = re.match(r"(?:@\[[^\]]*\] )?theorem (\w+_eff)\b", lines[i])
         if not m:
             i += 1
             continue

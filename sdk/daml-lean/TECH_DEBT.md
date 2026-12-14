@@ -13,7 +13,10 @@ Frictions with Lean's `vcgen` (Lean 4.36), found in phase 1:
   clash when two modules generate them independently, so `Proofs/SimpleAsset/Effects.lean` must
   import `DamlLean.LF.Effects`. Worth reporting upstream.
 - `create` and `fetch` are `vcgen` specs (`create_gen`, `fetch_gen`), so `daml_eff` does not
-  unfold them; `exercise` is still unfolded. A spec for it must be in weakest-precondition form,
+  unfold them; `exercise` is still unfolded, but only for the choice a summary is about: the
+  choices its body exercises are used through their summaries (step 2.2). Unfolding leaves the
+  raw checks (lookup, template id, decode) among the hypotheses, which the tactic `daml_fold`
+  turns back into `A ? cid = some t`. A spec for it must be in weakest-precondition form,
   so that `vcgen` continues into the choice body: the precondition is the body's `wp`, from the
   state after consumption, with the controllers' and signatories' authority. A first attempt
   (`Triple (exercise …) (fun ctx s => ∀ c t ctrls obs, … → wp (ch.body …) (…) … ⟨…⟩ {…})`,
@@ -53,6 +56,28 @@ of PR #23743 (`DamlLean/LF/Contracts.lean`).
 Statements about active contracts are written with the views of `DamlLean/LF/Contracts.lean`
 (`A ? cid = some a`, `s.active = A ⊎ (n, a)`), joined by `∧` and `∃`. Find an assertion
 language for them that composes: a lattice of assertions on active contracts (separation-logic
-style: "`cid` holds `a`" and "the rest is `A`"), with the effect summaries stated in it. Step 2.2
-(composing specs) is where the need will show. Asked in the review of PR #23743
-(`DamlLean/LF/Run.lean`, `Update.post_of_eff`).
+style: "`cid` holds `a`" and "the rest is `A`"), with the effect summaries stated in it. Asked in
+the review of PR #23743 (`DamlLean/LF/Run.lean`, `Update.post_of_eff`).
+
+Step 2.2 composed summaries without it: the standard assertion `At ps A n` fixes the contracts
+as a term, and a composed summary is that term rewritten. What it cost: lemmas on `-`, `⊎` and
+`?` (`without_store`, `get?_store`, `without_comm`), and side conditions on ids (`asset2 ≠ n + 1`)
+that `grind` derives from `A.WF n` (`WF.lt_of_get?`). In separation-logic style these would be
+disjointness, for free. Worth taking up when the side conditions make `daml_eff` slow (now 3 s
+for the four `SimpleDvP` summaries) or fail.
+
+## stored-metadata
+
+A summary over an arbitrary `A` can only speak of the signatories *stored* with a contract
+(`Active.signatories`), which a choice's body runs with; they need not be what the template
+computes for the decoded argument. So `execute_eff` says the proposal's counterparty is `e`'s
+counterparty or a stored signatory of `e`, where the code makes it `e.counterparty`. An
+invariant of reachable states, that stored metadata is what the template computes (part of
+`Active.WF` or of the code model), would let summaries say the latter. Not needed until a
+property depends on it (step 2.3 or phase 4).
+
+## function-specs
+
+`SimpleAsset.eq_spec` (damlc's derived `==` is equality) is written by hand, so that summaries
+of code that compares records are proved without the field-by-field `match`. The generator could
+emit it with every derived `Eq` instance, as it emits `decode_encode` (plan, step 2.4).

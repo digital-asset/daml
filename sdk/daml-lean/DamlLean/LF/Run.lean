@@ -143,19 +143,16 @@ theorem Update.run_discard {α : Type} {x : Update α} {ps : List Party} {s s' :
   exact ⟨a, hx⟩
 
 /-- **From an effect summary to a command's run.** A summary with the standard precondition
-(`s.active = A ∧ s.nextCid = n`) gives its postcondition for a successful run of the command
-that wraps the code, from the state's contracts and counter.
-TODO(assertion-lattice): the standard precondition fixes the contracts and the counter; an
-assertion language on active contracts would let summaries compose. -/
+(`At ps A n`) gives its postcondition for a successful run of the command that wraps the code,
+from the requesters' authority and the state's contracts and counter. -/
 theorem Update.post_of_eff {α : Type} {x : Update α}
-    {Q : Active → ContractId → α → Ctx → St → Prop}
-    (h : ∀ A n, ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄ x
-      ⦃ Q A n; (fun _ => True, fun _ => True) ⦄)
+    {Q : List Party → Active → ContractId → α → Ctx → St → Prop}
+    (h : ∀ ps A n, ⦃ At ps A n ⦄ x ⦃ Q ps A n; (fun _ => True, fun _ => True) ⦄)
     {ps : List Party} {s s' : St}
     (hrun : (do let _ ← x; pure () : Update Unit).run ps s = some (.ok ((), s'))) :
-    ∃ a, Q s.active s.nextCid a ⟨ps⟩ s' := by
+    ∃ a, Q ps s.active s.nextCid a ⟨ps⟩ s' := by
   obtain ⟨a, hx⟩ := Update.run_discard hrun
-  exact ⟨a, Update.run_ok_of_triple (h _ _) ⟨rfl, rfl⟩ hx⟩
+  exact ⟨a, Update.run_ok_of_triple (h _ _ _) ⟨rfl, rfl, rfl⟩ hx⟩
 
 /-- **What a command is.** A command that resolves is a `create` of a vetted template, or an
 `exercise` of one of its choices: the dispatch of every package, once. -/

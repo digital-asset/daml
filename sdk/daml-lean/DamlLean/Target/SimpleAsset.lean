@@ -19,8 +19,9 @@ Do not edit: change the generator and regenerate.
   `<T>.Choices.<choice>`, and the type of its argument an instance of `IsTemplate`, through
   which proofs read the active contracts (`DamlLean.LF.Contracts`).
 - Templates are identified by package name and qualified name, not package id.
-- Every definition, template and choice is in the simp set `daml_gen`, so that proofs can
-  unfold the code without naming damlc's lifted definitions.
+- Every definition is in the simp set `daml_gen`, and every template and choice in
+  `daml_tpl`, so that proofs can unfold the code without naming damlc's lifted definitions,
+  and keep the choices that a choice exercises folded, to use their summaries.
 - `ensure` translates damlc's `PreconditionFailed` throw without its message
   (`ASSUMPTIONS.md`, A1).
 -/
@@ -115,7 +116,7 @@ def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:Simpl
   | false => throw (Err.preconditionFailed SimpleAsset.templateId (SimpleAsset.encode this))
 
 /-- LF: `template SimpleAsset:SimpleAsset`, Daml line 6 -/
-@[daml_gen] def SimpleAsset.template : Template SimpleAsset where
+@[daml_tpl] def SimpleAsset.template : Template SimpleAsset where
   id := SimpleAsset.templateId
   encode := SimpleAsset.encode
   decode := SimpleAsset.decode
@@ -145,7 +146,7 @@ instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode
   «$$sc_SimpleAsset_4» { this with owner := ds3 }
 
 /-- LF: `choice Transfer` of `SimpleAsset:SimpleAsset` -/
-@[daml_gen] def SimpleAsset.Choices.Transfer : Choice SimpleAsset Transfer ContractId where
+@[daml_tpl] def SimpleAsset.Choices.Transfer : Choice SimpleAsset Transfer ContractId where
   name := "Transfer"
   consuming := true
   controllers := «$$sc_SimpleAsset_3»
@@ -182,7 +183,7 @@ instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode
   pure this
 
 /-- LF: `choice Present` of `SimpleAsset:SimpleAsset` -/
-@[daml_gen] def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
+@[daml_tpl] def SimpleAsset.Choices.Present : Choice SimpleAsset Present SimpleAsset where
   name := "Present"
   consuming := false
   controllers := «$$sc_SimpleAsset_6»
@@ -211,7 +212,7 @@ instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode
   «$$sc_SimpleAsset_4» { this with owner := ds3 }
 
 /-- LF: `choice Give` of `SimpleAsset:SimpleAsset` -/
-@[daml_gen] def SimpleAsset.Choices.Give : Choice SimpleAsset Give ContractId where
+@[daml_tpl] def SimpleAsset.Choices.Give : Choice SimpleAsset Give ContractId where
   name := "Give"
   consuming := true
   controllers := «$$sc_SimpleAsset_10»
@@ -232,7 +233,7 @@ instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode
   pure ()
 
 /-- LF: `choice Archive` of `SimpleAsset:SimpleAsset` -/
-@[daml_gen] def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archive Unit where
+@[daml_tpl] def SimpleAsset.Choices.Archive : Choice SimpleAsset DA.Internal.Template.Archive Unit where
   name := "Archive"
   consuming := true
   controllers := «$$sc_SimpleAsset_13»

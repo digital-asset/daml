@@ -10,3 +10,4 @@ import DamlLean.LF.System
 import DamlLean.Proofs.SimpleAsset.Refinement
 import DamlLean.LF.Validity
 import DamlLean.Proofs.SimpleAsset.Valid
+import DamlLean.Proofs.SimpleDvP.Direct
