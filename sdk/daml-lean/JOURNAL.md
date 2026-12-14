@@ -1171,3 +1171,9 @@ Learned: definitions over the nested `Action` type compiled by well-founded recu
 Next (blocking): the maintainer agrees on `App`, `appActions`, `RefinesByActions` and
 `ReachableV`. Then `commit_restrict` (a commit's effect on the app's contracts is its app actions'
 effect) and the proof of `OwnershipByActions`.
+
+## design.md says app
+
+The maintainer approved the proposal: `docs/design.md`'s open question on other code now speaks
+of an app (a set of packages) and its outermost actions, and says the statement exists in Lean
+for review (F.5) but is not proved.
