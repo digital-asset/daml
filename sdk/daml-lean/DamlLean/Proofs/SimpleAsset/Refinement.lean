@@ -97,7 +97,7 @@ theorem ownership_eff {admin : Party} {name : String} {ps : List Party}
         (by decide)
       have e : { ownershipOf admin name A with
           balance := Ownership.credit (ownershipOf admin name A).balance a.owner 1 } =
-          ownershipOf admin name (A + (n, a)) := by
+          ownershipOf admin name (A ⊎ (n, a)) := by
         simp only [ownershipOf, Active.count_store, Ownership.State.mk.injEq, and_true]
         funext p; simp only [Ownership.credit]; grind
       exact .single (e ▸ h)
@@ -116,7 +116,7 @@ theorem ownership_eff {admin : Party} {name : String} {ps : List Party}
             (P := fun b => Instr admin name b ∧ b.owner = a.owner); grind)
       have hcr := Ownership.Step.credit (admin := admin) mid ps o 1 (by decide)
       have e : { mid with balance := Ownership.credit mid.balance o 1 } =
-          ownershipOf admin name (A - cid + (n, { a with owner := o })) := by
+          ownershipOf admin name (A - cid ⊎ (n, { a with owner := o })) := by
         simp only [mid, ownershipOf, Active.count_store, Ownership.State.mk.injEq, and_true]
         funext p; simp only [Ownership.credit, h1]; grind
       exact .cons hd (.single (e ▸ hcr))

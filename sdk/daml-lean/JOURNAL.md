@@ -715,3 +715,40 @@ Learned:
   and per effect, and five cases do not show the pattern yet); `SimpleDvP` in 2.2 and 2.3 will.
 
 Next: step 2.2.
+
+## 2026-12-14 — 2.0, second pass: further review comments
+
+Asked: the maintainer's draft review of PR #23743 has six more comments. Decided by the
+maintainer: counting through `Active.count` is fine for the refinement statements.
+
+Done, and answers:
+
+- **Joint translation (`Lean.hs`): why is it fine?** Because LF references are static: a package
+  names the code it calls by package id, so `SimpleDvP`'s exercise of `Transfer` runs exactly the
+  `SimpleAsset` it was compiled against, as with static linking. Independent translation is
+  needed where code is bound at run time: a package version chosen by vetting (plan step 3.3) and
+  interface choices (step 4.5). There, exercises of other packages' choices must go through the
+  vetted package table. Recorded as `TODO(generator-linking)` in the generator and in
+  TECH_DEBT.md, which also notes a side effect of today's joint translation: what lands in
+  `SimpleAsset.lean` depends on which packages are translated with it (`$c==`).
+- **The hash-map notation `m[k]?` for `A ? cid`: not used.** Two reasons. `Active` is a list and
+  a contract id is a `Nat`, so `A[cid]?` already means the list's `cid`-th element: it would
+  typecheck and mean something else. And Lean's `GetElem?` fixes the element type by the
+  collection and index types, while `A ? cid` is typed by what it is compared with
+  (`= some (a : SimpleAsset)`). It would fit with typed contract ids (`ContractId SimpleAsset`, as
+  in Daml) and `Active` as its own type: a larger change, not made. A pitfall of `?`, now
+  documented at its definition: `? n` is also Lean's synthetic hole `?n`; inside an operand,
+  `A ⊎ (n, x) ? n` parses wrongly and needs parentheses.
+- **Disjoint union for storing: yes.** `A ⊎ (n, x)` replaces `A + (n, x)`. The id is always fresh
+  (`Active.WF`), so the union is disjoint.
+- **Names aligned with Daml: tech debt** (`daml-names`): `Contract.as?` is `fromAnyTemplate`,
+  `A ? cid` a `fetch` that does not fail, `Active.all` like `query`.
+- **The primitives' summaries as `vcgen` specs: done for `create` and `fetch`.** `create_gen` and
+  `fetch_gen` are `@[spec]`; `daml_eff` no longer unfolds them, and all five summaries still
+  close with it. `exercise` needs a spec in weakest-precondition form, so that `vcgen` continues
+  into the choice body; a first attempt timed out in `vcgen` and is recorded under `vcgen` in
+  TECH_DEBT.md, with what to try.
+- **An assertion lattice for active contracts: tech debt** (`assertion-lattice`), to be taken up
+  when step 2.2 composes summaries.
+
+Next: step 2.2.

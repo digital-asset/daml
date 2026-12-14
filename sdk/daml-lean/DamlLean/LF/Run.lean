@@ -144,7 +144,9 @@ theorem Update.run_discard {α : Type} {x : Update α} {ps : List Party} {s s' :
 
 /-- **From an effect summary to a command's run.** A summary with the standard precondition
 (`s.active = A ∧ s.nextCid = n`) gives its postcondition for a successful run of the command
-that wraps the code, from the state's contracts and counter. -/
+that wraps the code, from the state's contracts and counter.
+TODO(assertion-lattice): the standard precondition fixes the contracts and the counter; an
+assertion language on active contracts would let summaries compose. -/
 theorem Update.post_of_eff {α : Type} {x : Update α}
     {Q : Active → ContractId → α → Ctx → St → Prop}
     (h : ∀ A n, ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄ x

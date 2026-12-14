@@ -28,7 +28,7 @@ theorem create_eff (a : SimpleAsset) (A : Active) (n : ContractId) :
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     create SimpleAsset.template a
     ⦃ fun r ctx s => a.issuer ∈ ctx.authorizers ∧ r = n ∧
-        s.active = A + (n, a) ∧ s.nextCid = n + 1;
+        s.active = A ⊎ (n, a) ∧ s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
 
@@ -39,7 +39,7 @@ theorem transfer_eff (cid : ContractId) (arg : Transfer) (A : Active)
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Transfer cid arg
     ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
-        s.active = A - cid + (n, { a with owner := arg.newOwner }) ∧
+        s.active = A - cid ⊎ (n, { a with owner := arg.newOwner }) ∧
         s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff
@@ -62,7 +62,7 @@ theorem give_eff (cid : ContractId) (arg : Give) (A : Active)
     ⦃ fun _ s => s.active = A ∧ s.nextCid = n ⦄
     exercise SimpleAsset.template SimpleAsset.Choices.Give cid arg
     ⦃ fun r ctx s => ∃ a : SimpleAsset, A ? cid = some a ∧ a.owner ∈ ctx.authorizers ∧ r = n ∧
-        s.active = A - cid + (n, { a with owner := arg.recipient }) ∧
+        s.active = A - cid ⊎ (n, { a with owner := arg.recipient }) ∧
         s.nextCid = n + 1;
       (fun _ => True, fun _ => True) ⦄ := by
   daml_eff

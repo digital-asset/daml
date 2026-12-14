@@ -27,6 +27,12 @@
 -- body that exercises a choice of the same packages needs that choice first; a cycle is
 -- recursion through the choice table and is not supported.
 --
+-- This is sound because LF references are static: a package names the code it calls by package
+-- id, so an exercise in one package runs exactly the choice of the package it was compiled
+-- against, as with static linking. Code bound at run time (an upgraded package version chosen by
+-- vetting, plan step 3.3; an interface choice, step 4.5) needs each package translated on its
+-- own, with calls going through the vetted package table: TODO(generator-linking).
+--
 -- Every definition is translated to a Lean function into @LF@ or, if its type ends in
 -- @Update@, into @Update@. A pure subexpression (no call, update or throw) stays a Lean term.
 module DA.Daml.LF.Lean

@@ -19,11 +19,11 @@ inductive Eff (ps : List Party) (A : Active) (n : ContractId) :
     Active → ContractId → Prop
   /-- A create: a new contract `a` under the next id, if its signatory, the issuer, is among
   the authorizers. -/
-  | create (a : SimpleAsset) : a.issuer ∈ ps → Eff ps A n (A + (n, a)) (n + 1)
+  | create (a : SimpleAsset) : a.issuer ∈ ps → Eff ps A n (A ⊎ (n, a)) (n + 1)
   /-- `Transfer` (and `Give`) on the active asset `a` at `cid`, by its owner: `cid` is
   archived, and a copy with owner `o` is created under the next id. -/
   | transfer (cid : ContractId) (a : SimpleAsset) (o : Party) :
-      A ? cid = some a → a.owner ∈ ps → Eff ps A n (A - cid + (n, { a with owner := o })) (n + 1)
+      A ? cid = some a → a.owner ∈ ps → Eff ps A n (A - cid ⊎ (n, { a with owner := o })) (n + 1)
   /-- `Present`: a non-consuming exercise; the contracts and the counter stay as they are. -/
   | present : Eff ps A n A n
   /-- `Archive` on the active asset `a` at `cid`, by its issuer: `cid` is removed. -/

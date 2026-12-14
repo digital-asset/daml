@@ -9,7 +9,7 @@ template, with the round trip of its codec):
 
 - `A ? cid`: the contract at `cid`, if it is active, of `α`'s template, and decodes. What
   `exercise` and `fetch` check before they use a contract, in one term.
-- `A + (cid, x)`: `A` with `x` stored under `cid`, with the metadata the template computes. What
+- `A ⊎ (cid, x)`: `A` with `x` stored under `cid` (a fresh id, hence the disjoint union), with the metadata the template computes. What
   `create` does to the active contracts.
 - `A.all α`: the arguments of the active contracts of `α`'s template, newest first; and
   `A.count α P`, how many satisfy `P`, the measure the refinements count with.
@@ -45,7 +45,8 @@ variable {α : Type} [IsTemplate α]
 /-- The template of `α`. -/
 abbrev tpl (α : Type) [IsTemplate α] : Template α := IsTemplate.template
 
-/-- The contract read as an `α`: its argument, if it is of `α`'s template and decodes. -/
+/-- The contract read as an `α`: its argument, if it is of `α`'s template and decodes.
+TODO(daml-names): Daml's `fromAnyTemplate`. -/
 def Contract.as? (α : Type) [IsTemplate α] (c : Contract) : Option α :=
   if c.templateId = (tpl α).id then (tpl α).decode c.arg else none
 
@@ -58,19 +59,25 @@ def Contract.of (x : α) : Contract :=
 
 namespace Active
 
-/-- The active contract at `cid` as an `α`. -/
+/-- The active contract at `cid` as an `α`.
+TODO(assertion-lattice): statements about active contracts are equalities and conjunctions of
+these views for now. -/
 def get? (α : Type) [IsTemplate α] (A : Active) (cid : ContractId) : Option α :=
   (A.lookup cid).bind (Contract.as? α)
 
 /-- `A ? cid`: the active contract at `cid`, typed by what it is compared with. It binds
-weaker than `+` and `-` and stronger than `=`: `A - c ? d = some x`. -/
+weaker than `⊎` and `-` and stronger than `=`: `A - c ? d = some x`.
+
+Pitfall: `?` followed by an identifier is also Lean's synthetic hole (`?d`). At the top of a term
+Lean tries both readings and keeps the one that elaborates; inside an operand it may not, and
+`A ⊎ (n, x) ? n` parses `(n, x) ?n` as an application. Parenthesise: `(A ⊎ (n, x)) ? n`. -/
 syntax:60 (name := activeGet) term:61 " ? " term:61 : term
 macro_rules (kind := activeGet) | `($A ? $cid) => `(Active.get? _ $A $cid)
 
 /-- `A` with `x` stored under `cid`. -/
 def store (A : Active) (p : ContractId × α) : Active := (p.1, Contract.of p.2) :: A
 
-instance : HAdd Active (ContractId × α) Active := ⟨store⟩
+@[inherit_doc] infixl:65 " ⊎ " => Active.store
 
 /-- The arguments of the active contracts of `α`'s template, newest first. -/
 def all (α : Type) [IsTemplate α] (A : Active) : List α := A.filterMap (·.2.as? α)
@@ -99,16 +106,16 @@ theorem get?_eq_some : (A.get? α cid = some x) ↔
     ∃ c, A.lookup cid = some c ∧ c.templateId = (tpl α).id ∧ (tpl α).decode c.arg = some x := by
   simp [get?, Option.bind_eq_some_iff, Contract.as?_eq_some]
 
-theorem store_def : A + (n, x) = (n, Contract.of x) :: A := rfl
+theorem store_def : A ⊎ (n, x) = (n, Contract.of x) :: A := rfl
 
 @[simp] theorem get?_without : (A - cid).get? α n = if n = cid then none else A.get? α n := by
   simp only [get?, lookup_without]; split <;> rfl
 
-@[simp] theorem all_store : (A + (n, x)).all α = x :: A.all α := by
+@[simp] theorem all_store : (A ⊎ (n, x)).all α = x :: A.all α := by
   simp [all, store_def]
 
 /-- Adding under the counter keeps ids well-formed. -/
-theorem WF.store (h : A.WF n) (x : α) : (A + (n, x)).WF (n + 1) := h.cons _
+theorem WF.store (h : A.WF n) (x : α) : (A ⊎ (n, x)).WF (n + 1) := h.cons _
 
 /-- `A` holds the contract at `cid` and those of `A - cid`. -/
 theorem all_perm_without (hnd : (A.map (·.1)).Nodup) (h : A.get? α cid = some x) :
@@ -118,7 +125,7 @@ theorem all_perm_without (hnd : (A.map (·.1)).Nodup) (h : A.get? α cid = some 
   simpa [all, hc] using filterMap_perm_without (·.as? α) hnd hl
 
 @[simp] theorem count_store {P : α → Prop} [DecidablePred P] :
-    (A + (n, x)).count α P = A.count α P + (if P x then 1 else 0) := by
+    (A ⊎ (n, x)).count α P = A.count α P + (if P x then 1 else 0) := by
   simp only [count, all_store, List.filter_cons]
   split <;> simp_all [Rat.natCast_add, Rat.add_zero]
 

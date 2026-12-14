@@ -39,8 +39,8 @@ theorem Update.spec_run {α : Type} (u : Update α) (Q : α → Ctx → St → P
     | error e => simp [Lean.Order.pushOption, Lean.Order.pushExcept]
     | ok p => simpa [Lean.Order.pushOption, Lean.Order.pushExcept] using h' p.1 p.2 hu
 
-/-- `create`, for any template. -/
-theorem create_gen {α : Type} (T : Template α) (x : α) (s0 : St) (c0 : Ctx) :
+/-- `create`, for any template. A `vcgen` spec: proofs need not unfold `create`. -/
+@[spec] theorem create_gen {α : Type} (T : Template α) (x : α) (s0 : St) (c0 : Ctx) :
     ⦃ fun ctx s => ctx = c0 ∧ s = s0 ⦄ create T x
     ⦃ fun r ctx s => ∃ sigs obs, (T.ensure x).run = some (.ok true) ∧
         (T.signatories x).run = some (.ok sigs) ∧ (T.observers x).run = some (.ok obs) ∧
@@ -89,8 +89,9 @@ theorem exercise_gen {α β γ : Type} (T : Template α) (ch : Choice α β γ) 
   all_goals simp_all [monadLift, MonadLiftT.monadLift, MonadExceptOf.throw, ExceptT.run,
     ExceptT.mk, subsetB, List.subset_def, withActions, exNode]
 
-/-- `fetch`, for any template: it records a fetch node and changes nothing else. -/
-theorem fetch_gen {α : Type} (T : Template α) (cid : ContractId) (s0 : St) (c0 : Ctx) :
+/-- `fetch`, for any template: it records a fetch node and changes nothing else. A `vcgen`
+spec. -/
+@[spec] theorem fetch_gen {α : Type} (T : Template α) (cid : ContractId) (s0 : St) (c0 : Ctx) :
     ⦃ fun ctx s => ctx = c0 ∧ s = s0 ⦄ fetch T cid
     ⦃ fun r ctx s => ∃ c, s0.active.lookup cid = some c ∧ c.templateId = T.id ∧
         T.decode c.arg = some r ∧ fetchActors c0.authorizers c ≠ [] ∧ ctx = c0 ∧
