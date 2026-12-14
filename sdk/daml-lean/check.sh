@@ -15,14 +15,14 @@
 #      daml/simple-asset-test/daml/LeanScenarios.daml, run by the engine and by the Lean model,
 #      must give the same transactions and failures. The engine's side is the JSON of
 #      `damlc test --transactions-json`, with this checkout's damlc
-#      (spikes/engine-oracle/json-run.sh); tests/oracle/compare.py compares.
+#      (tests/oracle/json-run.sh); tests/oracle/compare.py compares.
 # `--no-daml` skips 1, 6 and 7, for iterating only, never for a commit.
 set -uo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.elan/bin:$HOME/.dpm/bin:$PATH"
 export LANG=en_US.UTF-8  # damlc's bundled glibc: transaction output fails without a UTF-8 locale
 
-LEAN_ROOTS=(LedgerModel DamlLean VcgenPoc DamlLeanTests.Main)
+LEAN_ROOTS=(LedgerModel DamlLean DamlLeanTests.Main)
 fail=0
 err() { echo "check.sh: FAIL: $*" >&2; fail=1; }
 
@@ -83,7 +83,7 @@ else
       if [ -f "$p/daml/LeanScenarios.daml" ]; then
         echo "== engine comparison"
         tx=$(mktemp -d)
-        spikes/engine-oracle/json-run.sh "$p" "$tx/engine" daml/simple-asset >"$tx/log" 2>&1 ||
+        tests/oracle/json-run.sh "$p" "$tx/engine" daml/simple-asset >"$tx/log" 2>&1 ||
           { tail -20 "$tx/log"; err "the engine run (json-run.sh) failed"; }
         lake exe daml-lean-tests --oracle "$tx/lean" >/dev/null &&
           python3 -I tests/oracle/compare.py "$tx/engine" "$tx/lean" || err "the Lean model and the engine differ"

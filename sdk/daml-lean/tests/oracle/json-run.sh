@@ -5,7 +5,7 @@
 # Run a Daml package's scripts with `damlc test --transactions-json` (this branch's damlc) and
 # write one JSON file per script: the script service's `RunScriptResponse`, with the
 # transactions, their `actAs`/`readAs`, structured values, the `trace_log`, and for a failing
-# script its error. See README.md, "JSON output".
+# script its error. See README.md.
 #   json-run.sh PACKAGE_DIR OUT_DIR [DATA_DEPENDENCY_PACKAGE_DIR...]
 # dpm's released stdlib, daml-script and script service do not fit this branch's damlc (LF 2.4,
 # interface files), so all three come from this checkout: damlc, `//daml-script/daml:daml-script`

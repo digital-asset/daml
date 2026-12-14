@@ -7,7 +7,7 @@ Usage: compare.py ENGINE_JSON_DIR LEAN_DIR
 
 ENGINE_JSON_DIR: one `transaction-<script>.json` per script, the script service's
 `RunScriptResponse` as `damlc test --transactions-json` writes it
-(`spikes/engine-oracle/json-run.sh`). LEAN_DIR: the same scenarios run on the Lean model, in
+(`json-run.sh`). LEAN_DIR: the same scenarios run on the Lean model, in
 the normalised form below, as `lake exe daml-lean-tests --oracle LEAN_DIR` writes them. For
 every file in LEAN_DIR, the engine's run of the same name is normalised and the two must be
 equal.

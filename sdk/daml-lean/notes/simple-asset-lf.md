@@ -1,28 +1,27 @@
 # The LF of `SimpleAsset` (step 1.1)
 
 `dpm damlc inspect daml/simple-asset/.daml/dist/simple-asset-0.0.1.dar` (damlc 3.5.2, SDK 3.5.8):
-Daml-LF 2.2, package `c0914b57…`, one module. The full output is
-[`simple-asset.lf.txt`](simple-asset.lf.txt), line numbers below refer to it. The Daml is
-`daml/simple-asset/daml/SimpleAsset.daml` (29 lines).
+Daml-LF 2.2, package `c0914b57…`, one module, about 800 lines; run the command to see it in
+full. The Daml is `daml/simple-asset/daml/SimpleAsset.daml` (29 lines).
 
 114 items: 3 records, 1 template and 110 definitions. **About 15 of them carry the meaning of the
 code**; the rest is class machinery the compiler generates for every template.
 
 ## What the code means
 
-| LF | Lines | From the Daml |
-|---|---|---|
-| `record SimpleAsset = {issuer : Party; owner : Party; asset : Text}` | 9 | the template's fields |
-| `record Transfer = {newOwner : Party}`, `record Present = {actor : Party; viewer : Party}` | 7-8 | the choices' arguments |
-| `template SimpleAsset this` | 771-798 | the template: `signatory`, `observer`, `ensure`, and three choices, `Transfer` (consuming), `Present` (non-consuming) and `Archive` (consuming, added by the compiler for every template) |
-| `$csignatory`, `$cobserver` | 184, 368 | `signatory issuer`, `observer owner`: `[issuer]`, `[owner]` via the standard library's `$ctoParties : Party -> List Party` (`p ↦ [p]`) |
-| `$censure` | 375 | no `ensure` clause: constantly `true` |
-| `$$sc_SimpleAsset_3` | 725 | `Transfer`'s controller: `[owner]` |
-| `$$sc_SimpleAsset_5`, `_4` | 734, 731 | `Transfer`'s body: `create (this with owner = newOwner)` |
-| `$$sc_SimpleAsset_6`, `_7` | 739, 744 | `Present`'s controller `[actor]` and choice observer `[viewer]` |
-| `$$sc_SimpleAsset_9`, `_8` | 753, 749 | `Present`'s body: `assert (actor == issuer || actor == owner)` (with `EQUAL @Party` and a `case` for `||`), then `upure this`. `_8` is the standard library's `assert` applied to the `CanAssert Update` dictionary |
-| `$$sc_SimpleAsset_10`, `_11` | 765, 768 | `Archive`: controller the signatories, body `upure unit` |
-| `$$sc_SimpleAsset_1`, `_2` | 721, 723 | the message of the failed precondition: `"Template precondition violated: " <> show this` |
+| LF | From the Daml |
+|---|---|
+| `record SimpleAsset = {issuer : Party; owner : Party; asset : Text}` | the template's fields |
+| `record Transfer = {newOwner : Party}`, `record Present = {actor : Party; viewer : Party}` | the choices' arguments |
+| `template SimpleAsset this` | the template: `signatory`, `observer`, `ensure`, and three choices, `Transfer` (consuming), `Present` (non-consuming) and `Archive` (consuming, added by the compiler for every template) |
+| `$csignatory`, `$cobserver` | `signatory issuer`, `observer owner`: `[issuer]`, `[owner]` via the standard library's `$ctoParties : Party -> List Party` (`p ↦ [p]`) |
+| `$censure` | no `ensure` clause: constantly `true` |
+| `$$sc_SimpleAsset_3` | `Transfer`'s controller: `[owner]` |
+| `$$sc_SimpleAsset_5`, `_4` | `Transfer`'s body: `create (this with owner = newOwner)` |
+| `$$sc_SimpleAsset_6`, `_7` | `Present`'s controller `[actor]` and choice observer `[viewer]` |
+| `$$sc_SimpleAsset_9`, `_8` | `Present`'s body: `assert (actor == issuer || actor == owner)` (with `EQUAL @Party` and a `case` for `||`), then `upure this`. `_8` is the standard library's `assert` applied to the `CanAssert Update` dictionary |
+| `$$sc_SimpleAsset_10`, `_11` | `Archive`: controller the signatories, body `upure unit` |
+| `$$sc_SimpleAsset_1`, `_2` | the message of the failed precondition: `"Template precondition violated: " <> show this` |
 
 Template-level details that the generator and the ledger model must handle: each choice has
 `observer Just […]` (an explicit list of choice observers; `Just []` when there are none) and
