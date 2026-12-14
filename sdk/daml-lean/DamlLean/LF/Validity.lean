@@ -7,7 +7,7 @@ import LedgerModel.Validation.InductiveSound
 
 Every ledger the Lean ledger model reaches is valid in the sense of `LedgerModel`: consistent,
 well-authorized, well-formed, and conformant to the contract model that the code induces
-(`reachable_valid`). Proved once, for any vetted code that is *disciplined*.
+(`reachable_valid`). Proved once, for any vetted code that is *well-behaved*.
 
 **The contract model of the code** (`codeModel`, for review). A create node conforms if a vetted
 template, on some argument that encodes to the node's, passes its `ensure` and computes the
@@ -17,14 +17,14 @@ node's controllers (its actors) and choice observers, has the node's consuming k
 run of its body, with the actors' and signatories' authority from some state, that produces the
 node's consequences and result. No fetch nodes are produced yet.
 
-**Discipline** (`Disciplined`, for review). Lean code in `Update` can do anything to the run
+**Good behaviour** (`WellBehaved`, for review). Lean code in `Update` can do anything to the run
 state, also what no Daml code can (`set` it to anything). The theorem therefore assumes of the
-code what the primitives guarantee: every choice body keeps the invariant `Inv`, which says
+code what the primitives guarantee: every choice body keeps the invariant `RunValid`, which says
 that the actions recorded so far in the current context are a valid transaction, by
 `LedgerModel.TxOk`, from where the context started to the current contracts. `create` and
 `exercise` keep it (`create_preserves`, `exercise_preserves`), and so do `pure`, `bind` and
-`LF` code; that is how a package shows it is disciplined (for `SimpleAsset`:
-`DamlLean.Proofs.SimpleAsset.disciplined`). A package must also file each template under its own
+`LF` code; that is how a package shows it is well-behaved (for `SimpleAsset`:
+`DamlLean.Proofs.SimpleAsset.wellBehaved`). A package must also file each template under its own
 id.
 
 The proof follows `LedgerModel`'s inductive validity (`Ledger.ValidInd`), which
@@ -54,7 +54,7 @@ def codeModel (pkg : Package) : Model
         st'.actions.reverse = cs ∧ sc.ch.encodeResult r = n.result
   | .fetch _ => False
 
-/-! ## The invariant and discipline (for review) -/
+/-! ## The invariant and good behaviour (for review) -/
 
 /-- The data of a contract that nodes must agree on. -/
 def Contract.info (c : Contract) : ContractInfo := ⟨c.templateId, c.signatories, c.arg⟩
@@ -71,20 +71,20 @@ def LedgerState.view (s : LedgerState) : LedgerModel.State :=
 /-- The invariant of a run: the actions of the current context, oldest first, are a valid
 transaction with the context's authority, from `σ₀`, where the context started, to the
 current contracts. -/
-def Inv (pkg : Package) (σ₀ : LedgerModel.State) (auths : List Party) (st : St) : Prop :=
+def RunValid (pkg : Package) (σ₀ : LedgerModel.State) (auths : List Party) (st : St) : Prop :=
   TxOk (codeModel pkg) auths σ₀ st.actions.reverse st.view
 
 /-- `u` keeps the invariant, whatever the context and its starting point. -/
-def Preserves (pkg : Package) {α : Type} (u : Update α) : Prop :=
-  ∀ σ₀ auths st a st', Inv pkg σ₀ auths st → u.run auths st = some (.ok (a, st')) →
-    Inv pkg σ₀ auths st'
+def PreservesRunValid (pkg : Package) {α : Type} (u : Update α) : Prop :=
+  ∀ σ₀ auths st a st', RunValid pkg σ₀ auths st → u.run auths st = some (.ok (a, st')) →
+    RunValid pkg σ₀ auths st'
 
-/-- The vetted code is disciplined: each template is filed under its id, and every choice body
+/-- The vetted code is well-behaved: each template is filed under its id, and every choice body
 keeps the invariant. -/
-structure Disciplined (pkg : Package) : Prop where
+structure WellBehaved (pkg : Package) : Prop where
   filed : ∀ tid e, pkg tid = some e → e.T.id = tid
   bodies : ∀ tid e, pkg tid = some e → ∀ sc ∈ e.choices, ∀ cid t b,
-    Preserves pkg (sc.ch.body cid t b)
+    PreservesRunValid pkg (sc.ch.body cid t b)
 
 /-! ## Lemmas on `LedgerModel`'s inductive validity -/
 
@@ -145,12 +145,12 @@ theorem lookup_filter_ne {A : List (ContractId × Contract)} {cid c : ContractId
 /-- `create` keeps the invariant, for a vetted template. -/
 theorem create_preserves {pkg : Package} {α : Type} {T : Template α}
     {chs : List (SomeChoice α)} (hT : pkg T.id = some ⟨T, chs⟩) (x : α) :
-    Preserves pkg (create T x) := by
+    PreservesRunValid pkg (create T x) := by
   intro σ₀ auths st r st' hinv hrun
   obtain ⟨sigs, obs, he, hs, ho, hsub, hne, -, -, rfl⟩ :=
     Update.run_ok_of_triple (create_gen T x st ⟨auths⟩)
       (P := fun ctx s => ctx = ⟨auths⟩ ∧ s = st) ⟨rfl, rfl⟩ hrun
-  unfold Inv at hinv ⊢
+  unfold RunValid at hinv ⊢
   simp only [List.reverse_cons]
   refine hinv.snoc ?_
   have hcr : (St.view st).created st.nextCid = false := by simp [St.view]
@@ -177,9 +177,9 @@ theorem create_preserves {pkg : Package} {α : Type} {T : Template α}
 /-- `exercise` keeps the invariant, for a vetted choice whose bodies keep it. -/
 theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
     {chs : List (SomeChoice α)} (hT : pkg T.id = some ⟨T, chs⟩) {ch : Choice α β γ}
-    (hch : ⟨ch⟩ ∈ chs) (hbody : ∀ cid t b, Preserves pkg (ch.body cid t b))
+    (hch : ⟨ch⟩ ∈ chs) (hbody : ∀ cid t b, PreservesRunValid pkg (ch.body cid t b))
     (cid : ContractId) (arg : β) :
-    Preserves pkg (exercise T ch cid arg) := by
+    PreservesRunValid pkg (exercise T ch cid arg) := by
   intro σ₀ auths st r st' hinv hrun
   obtain ⟨c, t, ctrls, obs, st2, hl, ht, hd, hc, ho, hne, hsub, hb, -, rfl⟩ :=
     Update.run_ok_of_triple (exercise_gen T ch cid arg st ⟨auths⟩)
@@ -189,8 +189,8 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
     active := if ch.consuming then st.active.filter (·.1 != cid) else st.active,
     consumed := if ch.consuming then cid :: st.consumed else st.consumed,
     actions := [] }
-  have h1 : Inv pkg st1.view (ctrls ++ c.signatories) st1 := by
-    simp only [Inv, st1, List.reverse_nil]; exact .nil
+  have h1 : RunValid pkg st1.view (ctrls ++ c.signatories) st1 := by
+    simp only [RunValid, st1, List.reverse_nil]; exact .nil
   have h2 := hbody cid t arg _ _ _ _ _ h1 hb
   let n := exNode T ch cid arg ctrls obs r c
   have hview1 : (St.view st).exercise n = st1.view := by
@@ -200,7 +200,7 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
     · simp only [ite_true, LedgerModel.State.archive, St.view, LedgerModel.State.mk.injEq,
         true_and]
       funext c'; rw [lookup_filter_ne]; by_cases h : c' = cid <;> simp [h]
-  unfold Inv at hinv ⊢
+  unfold RunValid at hinv ⊢
   simp only [withActions, List.reverse_cons]
   refine hinv.snoc ?_
   rw [show St.view { st2 with actions := .exercise n st2.actions.reverse :: st.actions } =
@@ -216,19 +216,19 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
       simp only [List.mem_append] at hp ⊢; exact hp.elim Or.inr Or.inl)
 
 /-- Code that does not touch the run state keeps the invariant. -/
-theorem pure_preserves {pkg : Package} {α : Type} (a : α) : Preserves pkg (pure a : Update α) := by
+theorem pure_preserves {pkg : Package} {α : Type} (a : α) : PreservesRunValid pkg (pure a : Update α) := by
   intro σ₀ auths st b st' hinv hrun
   obtain ⟨-, rfl⟩ := Update.run_pure_ok hrun
   exact hinv
 
 theorem bind_preserves {pkg : Package} {α β : Type} {x : Update α} {f : α → Update β}
-    (hx : Preserves pkg x) (hf : ∀ a, Preserves pkg (f a)) : Preserves pkg (x >>= f) := by
+    (hx : PreservesRunValid pkg x) (hf : ∀ a, PreservesRunValid pkg (f a)) : PreservesRunValid pkg (x >>= f) := by
   intro σ₀ auths st b st' hinv hrun
   obtain ⟨a, st₁, h1, h2⟩ := Update.run_bind_ok hrun
   exact hf a _ _ _ _ _ (hx _ _ _ _ _ hinv h1) h2
 
 /-- A thrown error is no successful run. -/
-theorem throw_preserves {pkg : Package} {α : Type} (e : Err) : Preserves pkg (throw e : Update α) := by
+theorem throw_preserves {pkg : Package} {α : Type} (e : Err) : PreservesRunValid pkg (throw e : Update α) := by
   intro σ₀ auths st a st' _ hrun
   have h : ⦃ fun _ _ => True ⦄ (throw e : Update α) ⦃ fun _ _ _ => False;
       (fun _ => True, fun _ => True) ⦄ := by
@@ -237,9 +237,9 @@ theorem throw_preserves {pkg : Package} {α : Type} (e : Err) : Preserves pkg (t
 
 /-! ## Commits and reachable ledgers -/
 
-/-- A command the disciplined code accepts keeps the invariant. -/
-theorem command_preserves {pkg : Package} (hd : Disciplined pkg) {cmd : Command}
-    {u : Update Unit} (hres : cmd.resolve pkg = .ok u) : Preserves pkg u := by
+/-- A command the well-behaved code accepts keeps the invariant. -/
+theorem command_preserves {pkg : Package} (hd : WellBehaved pkg) {cmd : Command}
+    {u : Update Unit} (hres : cmd.resolve pkg = .ok u) : PreservesRunValid pkg u := by
   cases cmd with
   | create tid arg =>
     simp only [Command.resolve] at hres
@@ -266,25 +266,25 @@ theorem command_preserves {pkg : Package} (hd : Disciplined pkg) {cmd : Command}
     exact bind_preserves
       (exercise_preserves hT hmem (hd.bodies _ _ he _ hmem) cid b) (fun _ => pure_preserves _)
 
-/-- A commit of disciplined code adds a transaction that is valid from the contracts before to
+/-- A commit of well-behaved code adds a transaction that is valid from the contracts before to
 the contracts after, with the requesters' authority. -/
-theorem commit_txOk {pkg : Package} (hd : Disciplined pkg) {s s' : LedgerState}
+theorem commit_txOk {pkg : Package} (hd : WellBehaved pkg) {s s' : LedgerState}
     {req : CommitReq} {cm : Commit} (h : s.commit pkg req = .ok (s', cm)) :
     TxOk (codeModel pkg) cm.requesters s.view cm.tx s'.view ∧ s'.ledger = s.ledger ++ [cm] := by
   obtain ⟨us, st, hres, hrun, ha, -, hn, hl, hreq, htx⟩ := LedgerState.commit_ok h
-  have hinv := runCommands_inv (Inv pkg s.view req.requesters) (cmds := us)
+  have hinv := runCommands_inv (RunValid pkg s.view req.requesters) (cmds := us)
     (fun u hu t t' hi hr => by
       obtain ⟨c, -, hc⟩ := hres u hu
       exact command_preserves hd hc _ _ _ _ _ hi hr)
-    (by simp only [Inv, LedgerState.toSt, List.reverse_nil]; exact .nil) hrun
+    (by simp only [RunValid, LedgerState.toSt, List.reverse_nil]; exact .nil) hrun
   refine ⟨?_, hl⟩
   rw [hreq, htx]
   have : s'.view = st.view := by simp only [LedgerState.view, St.view, ha, hn]
   rw [this]; exact hinv
 
-/-- **Step 1.6.** Every ledger that disciplined code reaches is valid for the contract model of
+/-- **Step 1.6.** Every ledger that well-behaved code reaches is valid for the contract model of
 the code. -/
-theorem reachable_valid {pkg : Package} (hd : Disciplined pkg) {s : LedgerState}
+theorem reachable_valid {pkg : Package} (hd : WellBehaved pkg) {s : LedgerState}
     (h : Reachable pkg s) : s.ledger.Valid (codeModel pkg) := by
   have : LedgerOk (codeModel pkg) ∅ s.ledger s.view := by
     induction h with

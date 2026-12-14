@@ -9,7 +9,7 @@ end.
 
 - *the refinements* (step 1.5): `supplyRefinement` and `ownershipRefinement`, for a ledger on
   which only `SimpleAsset` is vetted;
-- *validity* (step 1.6): `reachable_valid`, for any disciplined vetted code, and its instance for
+- *validity* (step 1.6): `reachable_valid`, for any well-behaved vetted code, and its instance for
   `SimpleAsset`.
 
 All of them speak about every successful commit from every reachable state. So an assumption
@@ -20,7 +20,7 @@ comparison (step 1.4) tests; it is not a theorem. An assumption that makes the m
 
 In short: no entry invalidates a proved theorem for `SimpleAsset`. What they cover is limited by
 A7 (participants that run the code), A8 (only `SimpleAsset` vetted, and fixed) and A11
-(disciplined code). A2, A3, A6 and A10 have to be revisited when phases 2 and 3 bring time,
+(well-behaved code). A2, A3, A6 and A10 have to be revisited when phases 2 and 3 bring time,
 `try` or several versions.
 
 ## A1. The `ensure` failure message is not computed (step 1.2)
@@ -115,7 +115,7 @@ under-approximation of a ledger running other packages too. Taking `pkg` larger 
 code comes in (phase 4).
 **Properties.** The refinements are stated for `pkg` = `SimpleAsset.package` alone: they say
 nothing yet about a ledger with other packages vetted, which is phase 4's lifting theorem.
-`reachable_valid` holds for any fixed disciplined `pkg`, but not for vetting that changes over
+`reachable_valid` holds for any fixed well-behaved `pkg`, but not for vetting that changes over
 time (phase 3).
 
 ## A9. Fewer command kinds (step 1.3)
@@ -157,18 +157,18 @@ Code that reads time needs the position of D2, which is sound for the same reaso
 | D10 single root command | Lifted: `CommitReq.commands` is a list, run in sequence in one transaction (`Compiler.scala:341-345`); a failure in any aborts the commit. |
 | D11 shortened failure messages | A1 for `ensure`. Assertion messages are Daml's own (`"Assertion failed"`). An exercise on a contract of the wrong template fails with the engine's `WronglyTypedContract`, not "no controllers". |
 
-## A11. The vetted code is disciplined (step 1.6)
+## A11. The vetted code is well-behaved (step 1.6)
 
-**What.** `reachable_valid` assumes `Disciplined pkg`: every template is filed under its own id,
-and every choice body keeps the run invariant `Inv` (the actions of the current context are a
+**What.** `reachable_valid` assumes `WellBehaved pkg`: every template is filed under its own id,
+and every choice body keeps the run invariant `RunValid` (the actions of the current context are a
 valid transaction from where the context started). Lean code in `Update` could break it (`set`
 the state to anything); Daml code cannot, because it reaches the state only through the
-primitives, and `create` and `exercise` keep `Inv` (`create_preserves`, `exercise_preserves`),
+primitives, and `create` and `exercise` keep `RunValid` (`create_preserves`, `exercise_preserves`),
 as do `pure`, `bind` and `throw`.
 **Why.** The theorem is about any contract code, and a shallow embedding cannot say "built
 from the primitives" syntactically.
 **Reach.** No change: it restricts which Lean code the theorem covers, not what the model does.
-Generated code is disciplined by the lemmas above, one per construct; for `SimpleAsset` this is
-`DamlLean.Proofs.SimpleAsset.disciplined`. Choices that call each other recursively will need
+Generated code is well-behaved by the lemmas above, one per construct; for `SimpleAsset` this is
+`DamlLean.Proofs.SimpleAsset.wellBehaved`. Choices that call each other recursively will need
 an induction on the run (phase 2).
-**Properties.** `reachable_valid` holds for disciplined code only.
+**Properties.** `reachable_valid` holds for well-behaved code only.

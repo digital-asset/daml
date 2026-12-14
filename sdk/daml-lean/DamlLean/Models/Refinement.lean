@@ -2,7 +2,7 @@ import DamlLean.Models.SupplyModel
 import DamlLean.Models.OwnershipModel
 
 /-!
-# Sidequest: what it means to refine a model (PROPOSAL, awaiting review)
+# What it means to refine a model (PROPOSAL, awaiting review)
 
 The supply and ownership models say which steps are allowed. This file
 proposes what "a registry refines a model" means, so that the statement to

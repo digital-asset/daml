@@ -4,7 +4,7 @@ import DamlLean.LF.Validity
 /-!
 # `SimpleAsset`'s ledgers are valid (plan step 1.6)
 
-`SimpleAsset` is disciplined, so every ledger on which only it is vetted is valid for the
+`SimpleAsset` is well-behaved, so every ledger on which only it is vetted is valid for the
 contract model of its code (`DamlLean.LF.reachable_valid`).
 -/
 
@@ -17,7 +17,7 @@ theorem package_template :
   simp [SimpleAsset.package, SimpleAsset.template]
 
 /-- `SimpleAsset`'s choice bodies keep the invariant. -/
-theorem disciplined : Disciplined SimpleAsset.package := by
+theorem wellBehaved : WellBehaved SimpleAsset.package := by
   constructor
   · intro tid e he
     simp only [SimpleAsset.package] at he
@@ -33,7 +33,7 @@ theorem disciplined : Disciplined SimpleAsset.package := by
       exact create_preserves package_template _
     rcases List.mem_cons.mp hsc with rfl | hsc
     · -- Present: an assertion, then `pure`.
-      show Preserves _ («$$sc_SimpleAsset_9» cid t b)
+      show PreservesRunValid _ («$$sc_SimpleAsset_9» cid t b)
       unfold «$$sc_SimpleAsset_9» «$$sc_SimpleAsset_8» DA.Internal.Assert.assert_Update
       refine bind_preserves ?_ (fun _ => pure_preserves _)
       split
@@ -51,6 +51,6 @@ theorem disciplined : Disciplined SimpleAsset.package := by
 for the contract model of its code. -/
 theorem reachable_valid {s : LedgerState} (h : Reachable SimpleAsset.package s) :
     s.ledger.Valid (codeModel SimpleAsset.package) :=
-  DamlLean.LF.reachable_valid disciplined h
+  DamlLean.LF.reachable_valid wellBehaved h
 
 end DamlLean.Proofs.SimpleAsset

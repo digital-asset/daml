@@ -1,12 +1,10 @@
 import DamlLean.Prelude
 
 /-!
-# Sidequest: an abstract model of supply (PROPOSAL, awaiting review)
+# A high-level model of supply (PROPOSAL, awaiting review)
 
-The model that token registries should refine for the **total-supply lens**
-(the JOURNAL.md of `daml-lean-verification-experiment`, sidequest
-entries from 2026-11-10). What it is meant to make
-obvious: **the admin is in full control of the supply.** One model per
+The model that token registries should refine for the **total-supply lens**.
+What it is meant to make obvious: **the admin is in full control of the supply.** One model per
 instrument; its admin is a parameter.
 
 **State.**
@@ -38,7 +36,7 @@ namespace Supply
 open Daml
 
 /-- The abstract state: the total supply, and approved mints per party.
-Model: the supply model of the sidequest (the experiment's JOURNAL.md, 2026-11-10) -/
+Model: the supply model -/
 structure State where
   /-- The total amount minted and not burned. -/
   supply : Decimal
@@ -47,23 +45,23 @@ structure State where
   mintable : Party → Decimal
 
 /-- The initial state: nothing minted, nothing approved.
-Model: the supply model of the sidequest -/
+Model: the supply model -/
 def State.init : State := ⟨0, fun _ => 0⟩
 
 /-- Add `a` to `p`'s entry.
-Model: the supply model of the sidequest -/
+Model: the supply model -/
 def credit (f : Party → Decimal) (p : Party) (a : Decimal) : Party → Decimal :=
   fun q => if q = p then f q + a else f q
 
 /-- Add each approval `(p, a)` to `p`'s entry.
-Model: the supply model of the sidequest -/
+Model: the supply model -/
 def creditAll (f : Party → Decimal) : List (Party × Decimal) → Party → Decimal
   | [] => f
   | (p, a) :: gs => creditAll (credit f p a) gs
 
 /-- One step of the model for the instrument administered by `admin`: from
 the first state to the last, taken by the party in the middle.
-Model: the supply model of the sidequest -/
+Model: the supply model -/
 inductive Step (admin : Party) : State → Party → State → Prop
   /-- The admin mints `a`. -/
   | mint (s : State) (a : Decimal) (ha : 0 ≤ a) :
@@ -89,7 +87,7 @@ inductive Step (admin : Party) : State → Party → State → Prop
       Step admin s p { s with mintable := credit (credit s.mintable p (-a)) q a }
 
 /-- The states reachable from `State.init` by steps of any parties.
-Model: the supply model of the sidequest -/
+Model: the supply model -/
 inductive Reachable (admin : Party) : State → Prop
   | init : Reachable admin State.init
   | step {s s' : State} {p : Party} : Reachable admin s → Step admin s p s' → Reachable admin s'

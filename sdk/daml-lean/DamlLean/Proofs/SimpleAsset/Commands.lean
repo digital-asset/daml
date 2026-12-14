@@ -24,12 +24,18 @@ theorem decode_encode (a : SimpleAsset) : SimpleAsset.decode (SimpleAsset.encode
 the counter, from `A` and `n` to `A'` and `n'`, with authority `ps`. -/
 inductive Eff (ps : List Party) (A : List (ContractId × Contract)) (n : ContractId) :
     List (ContractId × Contract) → ContractId → Prop
+  /-- A create: a new contract `a` under the next id, if its signatory, the issuer, is among
+  the authorizers. -/
   | create (a : SimpleAsset) : a.issuer ∈ ps → Eff ps A n ((n, stored a) :: A) (n + 1)
+  /-- `Transfer` (and `Give`) on the active `SimpleAsset` contract `cid`, by its owner: `cid` is
+  archived, and a copy with owner `o` is created under the next id. -/
   | transfer (cid : ContractId) (c : Contract) (a : SimpleAsset) (o : Party) :
       A.lookup cid = some c → c.templateId = SimpleAsset.templateId →
       SimpleAsset.decode c.arg = some a → a.owner ∈ ps →
       Eff ps A n ((n, stored { a with owner := o }) :: A.filter (·.1 != cid)) (n + 1)
+  /-- `Present`: a non-consuming exercise; the contracts and the counter stay as they are. -/
   | present : Eff ps A n A n
+  /-- `Archive` on the active `SimpleAsset` contract `cid`, by its issuer: `cid` is removed. -/
   | archive (cid : ContractId) (c : Contract) (a : SimpleAsset) :
       A.lookup cid = some c → c.templateId = SimpleAsset.templateId →
       SimpleAsset.decode c.arg = some a → a.issuer ∈ ps →

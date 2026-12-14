@@ -2,7 +2,7 @@ import DamlLean.LF.Ledger
 import DamlLean.Models.Refinement
 
 /-!
-# The ledger as a system (PROPOSAL, awaiting review: plan step 1.5)
+# The ledger as a system (plan step 1.5; reviewed 2026-12-14)
 
 The concrete side of `Refinement.Refines`: a ledger running the vetted code `pkg`. A step is a
 successful commit, taken by its requesters (`Refinement.lean`, "Who takes a concrete step").

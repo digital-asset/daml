@@ -1,20 +1,16 @@
 import DamlLean.Prelude
 
 /-!
-# Sidequest: an abstract model of ownership
+# A high-level model of ownership
 
-The model that token registries should refine for the **ownership lens**
-(the JOURNAL.md of `daml-lean-verification-experiment`, sidequest entry
-from 2026-11-10: "owner controls outflows").
-What it is meant to make obvious: **a party's balance falls only by its own
+The model that token registries should refine for the **ownership lens**:
+"owner controls outflows". What it is meant to make obvious: **a party's balance falls only by its own
 steps, by the executors it delegated to, within what it delegated, or by
 the admin.** It is the supply model's sibling (`SupplyModel.lean`): one
 model per instrument, and the admin is a parameter. Each step is taken by
 the parties acting together in it, because a settlement's executors act
-jointly. A draft of the level below, which spells out the token standard's
-mechanisms, is in `SpliceLean/Sidequest/DetailedOwnershipModel.lean` of the experiment; it
-is a starting point,
-not yet agreed.
+jointly. A more detailed model, which spells out the token standard's
+mechanisms, exists only as a draft and is not part of this directory.
 
 **State.**
 * `balance p`: the total amount of `p`'s holdings, locked or not;
@@ -57,7 +53,7 @@ def Executes (ps : List Party) (i : Settlement) : Prop :=
   i.executors ≠ [] ∧ ∀ e ∈ i.executors, e ∈ ps
 
 /-- The abstract state: balances, and delegations.
-Model: the ownership model of the sidequest (the experiment's JOURNAL.md, 2026-11-10) -/
+Model: the ownership model -/
 structure State where
   /-- The total amount of each party's holdings, locked or not. -/
   balance : Party → Decimal
@@ -66,18 +62,18 @@ structure State where
   delegated : Settlement × Party → Decimal
 
 /-- The initial state: no holdings, no delegations.
-Model: the ownership model of the sidequest -/
+Model: the ownership model -/
 def State.init : State := ⟨fun _ => 0, fun _ => 0⟩
 
 /-- Add `a` to the entry for `k`.
-Model: the ownership model of the sidequest -/
+Model: the ownership model -/
 def credit {α : Type} [DecidableEq α] (f : α → Decimal) (k : α) (a : Decimal) : α → Decimal :=
   fun k' => if k' = k then f k' + a else f k'
 
 /-- One step of the model for the instrument administered by `admin`: from
 the first state to the last, taken by the parties in the middle, acting
 together.
-Model: the ownership model of the sidequest -/
+Model: the ownership model -/
 inductive Step (admin : Party) : State → List Party → State → Prop
   /-- Anybody credits `a` to party `q`; e.g., receiving a transfer, claiming
   rewards, a mint. -/
@@ -113,7 +109,7 @@ inductive Step (admin : Party) : State → List Party → State → Prop
       Step admin s ps { s with balance := credit s.balance q (-a) }
 
 /-- The states reachable from `State.init` by steps of any parties.
-Model: the ownership model of the sidequest -/
+Model: the ownership model -/
 inductive Reachable (admin : Party) : State → Prop
   | init : Reachable admin State.init
   | step {s s' : State} {ps : List Party} :
