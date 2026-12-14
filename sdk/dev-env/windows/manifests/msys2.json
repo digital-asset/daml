@@ -210,6 +210,7 @@
             "$pacmanExitCode = $LASTEXITCODE",
             "$ErrorActionPreference = 'Stop'",
             "if ($pacmanExitCode -ne 0) { throw \"pacman -U failed with exit code ${pacmanExitCode}:`n$(Get-Content -Raw $dir\\pacman-install.log)\" }",
+            "if (-not (Test-Path \"$dir\\usr\\bin\\perl.exe\")) { throw \"usr\\bin\\perl.exe missing after pacman -U. Present:`n$(Get-ChildItem \"$dir\\usr\\bin\\perl*\" | Out-String)`npacman log:`n$(Get-Content -Raw $dir\\pacman-install.log)\" }",
             "rm $dir\\*.msys2",
             "cp \"$dir\\ucrt64\\bin\\*.dll\" \"$dir\\usr\\bin\\\""
         ]
