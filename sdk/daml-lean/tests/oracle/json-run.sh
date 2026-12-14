@@ -17,6 +17,7 @@ sdk=$(cd "$here/../../.." && pwd)
 pkg=$(cd "$1" && pwd); out=$2; shift 2
 export PATH="$HOME/.dpm/bin:$PATH" LANG=en_US.UTF-8
 
+"$sdk/daml-lean/share-bazel-cache.sh"
 (cd "$sdk" && bazel build //compiler/damlc:damlc //daml-script/daml:daml-script \
   //compiler/script-service/server:script_service_jar >/dev/null 2>&1) ||
   { echo "json-run.sh: bazel build failed" >&2; exit 1; }

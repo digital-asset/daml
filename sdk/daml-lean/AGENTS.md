@@ -90,6 +90,13 @@ Agents: ask the person you work for, and wait for permission, before downloading
 a tool (a Lean toolchain, a JDK, an SDK) or of Splice's DARs. Write down how each tool was set
 up, so that the setup can be repeated ([README.md](README.md), "Building and checking").
 
+Bazel: `sdk/.bazelrc` keeps its local caches in `sdk/.bazel-cache`, inside the checkout, so a
+new git worktree builds damlc cold, which takes about an hour. `generate.sh` and
+`tests/oracle/json-run.sh` therefore call [`share-bazel-cache.sh`](share-bazel-cache.sh), which,
+in a linked worktree without caches of its own, links them to the main worktree's. Work in the
+main worktree when you can; in a linked one, expect a first build of some minutes, as Bazel's
+output base is per checkout. (Added after a review session lost an hour to a cold build.)
+
 ## Speed
 
 This is a proof of concept: optimise for getting it delivered, with no ceremony beyond the

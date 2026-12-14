@@ -18,6 +18,7 @@ TARGETS=(
   "simple-asset DamlLean/Target/SimpleAsset.lean"
 )
 
+./share-bazel-cache.sh
 (cd .. && bazel build //compiler/daml-lf-lean:daml-lf-lean-bin >/dev/null 2>&1) ||
   { echo "generate.sh: bazel build of the generator failed" >&2; exit 1; }
 gen="$(cd .. && bazel info bazel-bin 2>/dev/null)/compiler/daml-lf-lean/daml-lf-lean-bin"
