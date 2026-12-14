@@ -763,8 +763,18 @@ isPure e = all ok (universeOf DL.uniplate e)
     ok EUpdate{} = False
     ok EThrow{} = False
     ok ETmLam{} = False
-    ok (EBuiltinFun BEFoldr) = False
+    ok (EBuiltinFun b) = pureBuiltin b
     ok _ = True
+    -- The builtins that cannot fail, as literals or total functions; every other builtin is a
+    -- call into `LF` (`FOLDR`), so that one that can fail (overflow, division, `ERROR`) is not a
+    -- total Lean term with junk values (design decision 2; review of phase 2, B8).
+    pureBuiltin b = case b of
+        BEBool{} -> True
+        BEText{} -> True
+        BEUnit -> True
+        BEInt64{} -> True
+        BEEqual -> True
+        _ -> False
 
 collectApps :: Expr -> (Expr, [Either Type Expr])
 collectApps (ETmApp f a) = let (h, as) = collectApps f in (h, as ++ [Right a])

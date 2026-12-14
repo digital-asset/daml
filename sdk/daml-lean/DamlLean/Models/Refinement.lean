@@ -2,7 +2,9 @@ import DamlLean.Models.SupplyModel
 import DamlLean.Models.OwnershipModel
 
 /-!
-# What it means to refine a model (PROPOSAL, awaiting review)
+# What it means to refine a model
+
+REVIEW(maintainer): a proposal; the whole file awaits review (plan step 1.5).
 
 The supply and ownership models say which steps are allowed. This file
 proposes what "a registry refines a model" means, so that the statement to
@@ -150,7 +152,10 @@ theorem ownership_reachable {admin : Party} {s : Ownership.State}
   | init => exact .init
   | step _ hstep ih => exact .step ih hstep
 
-/-- Not vacuous: a system that never steps refines both models. -/
+/-- Satisfiable, and therefore weak on its own: a system that never steps refines the supply
+model (and the ownership model alike). `Refines` constrains only the steps a system takes; what a
+refinement means rests on the abstraction function, which runs through the model's steps and a
+link between the abstractions (supply and balances) would check (review of phase 2, B2). -/
 example (admin : Party) :
     Refines (σ := Unit) ⟨(), fun _ _ _ => False⟩ (supply admin) (fun _ => Supply.State.init) :=
   ⟨rfl, fun _ _ _ _ h => h.elim⟩

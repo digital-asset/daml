@@ -1071,3 +1071,34 @@ Measured: the gate took 5 to 7 minutes; now 48 s with `daml/` changed (DAR build
 tests 14 s, engine runs 23 s, the rest Lean), and 7 s without, the Lean being built. Most of the
 old time was Bazel relinking damlc for the engine runs. A generator change adds the generator's
 own Bazel build (about 1.5 minutes), not damlc's.
+
+## 2026-12-14 — Independent review of phases 0–2; mechanical fixes
+
+Asked: the maintainer had a fresh agent review, read-only and without the agent's own
+assessment, (A) the likelihood that the plan reaches `docs/START.md`'s goal and (B) the property
+statements and plan changes the maintainer accepted. Then: do the mechanical fixes, make the
+open review items easy to find, draft the plan changes, and work on the statements' problems.
+
+The review (summary; findings B1–B11 are cited by number below and in the sources):
+A: unlikely as sequenced (15–25% to the full goal, 50–60% to phase 4); risks: `Reachable` and
+`ledgerSystem` to be re-architected late (3.3, 4.3); generator coverage and trust measured last;
+proof cost on loops and `Numeric` untested; Amulet's fit to the models checked late; threat
+model narrower than Canton (A7) with no step lifting it; upgrades tried only on a toy.
+B1 the blocking statement reviews were never closed; B2 the refinements get their strength from
+unchecked abstraction functions; B3 the commit-level refinements cannot be 4.4's premise; B4
+same-name packages and unchecked stored metadata; B5 4.5's premise false for Splice; B6 validity
+not re-established for the union with `SimpleDvP`; B7 no step for A7; B8 failing builtins would
+become total terms; B9 no CI runs the gate; B10 2.5's measure dropped; B11 harmless differences.
+
+Done (mechanical):
+
+- One marker for everything that awaits the maintainer, `REVIEW(maintainer)`, replacing
+  `PROPOSAL`/"for review"/"awaiting review"; `git grep -n "REVIEW(maintainer)"` lists them,
+  `check.sh` prints the count, AGENTS.md has the rule (B1).
+- `Refinement.lean`: the "Not vacuous" example's docstring said the opposite of what it shows;
+  now it says `Refines` alone is weak and the abstraction carries the meaning (B2).
+- Generator: only literals and `EQUAL` are pure builtins; any other is a call into `LF` (B8).
+- AGENTS.md: no CI runs `check.sh`; run `--full` before every review point (B9; the entry
+  "A faster gate" said "CI builds it", which holds for damlc, not for this gate).
+- ASSUMPTIONS.md, A3: same-name packages and unchecked stored metadata (B4).
+- `gate/theorems.txt`: the phase-2 summaries, direct specs and two stdlib lemmas (B6, last point).

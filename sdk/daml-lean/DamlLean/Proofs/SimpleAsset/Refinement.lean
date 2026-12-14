@@ -3,7 +3,7 @@ import DamlLean.Proofs.SimpleAsset.Commands
 /-!
 # `SimpleAsset` refines the supply and ownership models (plan step 1.5)
 
-**The abstraction functions and the two statements are a PROPOSAL, awaiting review.**
+REVIEW(maintainer): the abstraction functions and the two statements are a proposal (plan step 1.5).
 
 An instrument is an issuer, its admin, and an asset name. Every active `SimpleAsset` contract
 of the instrument counts 1. The supply model sees their number; the ownership model sees, per
@@ -22,7 +22,9 @@ namespace DamlLean.Proofs.SimpleAsset
 
 open LedgerModel DamlLean.LF _root_.SimpleAsset Refinement
 
-/-! ## The abstraction functions (for review) -/
+/-! ## The abstraction functions
+
+REVIEW(maintainer) -/
 
 /-- The asset is of instrument `(admin, name)`. -/
 abbrev Instr (admin : Party) (name : String) (a : SimpleAsset) : Prop :=
@@ -37,7 +39,9 @@ is delegated. -/
 def ownershipOf (admin : Party) (name : String) (A : Active) : Ownership.State :=
   ⟨fun p => A.count SimpleAsset (fun a => Instr admin name a ∧ a.owner = p), fun _ => 0⟩
 
-/-! ## The statements (for review) -/
+/-! ## The statements
+
+REVIEW(maintainer) -/
 
 /-- **The supply model.** A ledger with only `SimpleAsset` vetted refines the supply model of
 each instrument, with the issuer as admin. -/

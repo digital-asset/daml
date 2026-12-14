@@ -60,6 +60,14 @@ package id.
 **Properties.** None with one version. Note for phase 3: the abstraction functions of the
 refinements recognise an asset by template id, so they count the contracts of every version of
 the package. That is the intended reading, but phase 3 has to state it.
+Also (review of phase 2, B4): two vetted packages with the same name shadow each other
+(`Package.union` takes the first), and the abstraction functions count every active contract of a
+template id that decodes, without checking that its stored signatories are what the template
+computes. If Canton lets a participant vet a package with an existing name but other code (not
+verified here), a contract created under it would be counted though the registry's code rejects
+it. Needed before statements over any vetted set (phase 4): count only contracts whose stored
+metadata the template recomputes, or whose package the admin vetted (`TECH_DEBT.md`,
+`stored-metadata`, then a soundness matter, not a convenience).
 
 ## A4. Contract ids come from a counter (step 1.3; was D3)
 

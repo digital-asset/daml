@@ -9,7 +9,7 @@ Every ledger the Lean ledger model reaches is valid in the sense of `LedgerModel
 well-authorized, well-formed, and conformant to the contract model that the code induces
 (`reachable_valid`). Proved once, for any vetted code that is *well-behaved*.
 
-**The contract model of the code** (`codeModel`, for review). A create node conforms if a vetted
+**The contract model of the code** (`codeModel`; REVIEW(maintainer)). A create node conforms if a vetted
 template, on some argument that encodes to the node's, passes its `ensure` and computes the
 node's signatories and observers. An exercise node conforms if a vetted choice of the contract's
 template, on the decoded contract and some argument that encodes to the node's, computes the
@@ -18,7 +18,7 @@ run of its body, with the actors' and signatories' authority from some state, th
 node's consequences and result. A fetch node conforms if its template is vetted, its argument
 decodes, and its actors are some of the contract's stakeholders, at least one.
 
-**Good behaviour** (`WellBehaved`, for review). Lean code in `Update` can do anything to the run
+**Good behaviour** (`WellBehaved`; REVIEW(maintainer)). Lean code in `Update` can do anything to the run
 state, also what no Daml code can (`set` it to anything). The theorem therefore assumes of the
 code what the primitives guarantee: every choice body keeps the invariant `RunValid`, which says
 that the actions recorded so far in the current context are a valid transaction, by
@@ -37,7 +37,9 @@ namespace DamlLean.LF
 open LedgerModel Std.WP
 set_option experimental.vcgen true
 
-/-! ## The contract model of the code (for review) -/
+/-! ## The contract model of the code
+
+REVIEW(maintainer) -/
 
 /-- The contract model that the vetted code `pkg` induces. -/
 def codeModel (pkg : Package) : Model
@@ -56,7 +58,9 @@ def codeModel (pkg : Package) : Model
   | .fetch n => ∃ e, pkg n.templateId = some e ∧ (∃ x : e.α, e.T.decode n.arg = some x) ∧
       n.actors ≠ [] ∧ n.actors ⊆ n.signatories ++ n.observers
 
-/-! ## The invariant and good behaviour (for review) -/
+/-! ## The invariant and good behaviour
+
+REVIEW(maintainer) -/
 
 /-- The data of a contract that nodes must agree on. -/
 def Contract.info (c : Contract) : ContractInfo :=

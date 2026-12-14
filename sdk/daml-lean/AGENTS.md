@@ -27,6 +27,10 @@ directory.
   refinement, and every invariant, abstraction function and refinement statement. Propose them with
   all the definitions they depend on, then wait. Never edit an agreed statement to make a proof go
   through.
+- **Mark what awaits the maintainer with `REVIEW(maintainer)`**, next to the statement or plan text: every
+  proposed property statement, and every proposed change to `docs/`. `git grep -n "REVIEW(maintainer)"`
+  lists them all, and `check.sh` prints how many are open. Only the maintainer removes a marker,
+  by accepting the item (or asking an agent to remove it after accepting).
 - **A statement that turns out false is a result.** Show the counterexample and stop. The same
   holds when a model cannot express what the code does, or permits what it should not.
 - **Generated files are never edited by hand.** Change the generator, or report the problem.
@@ -89,7 +93,8 @@ To keep the gate fast (seconds, not minutes), the steps that depend only on the 
 that Daml changed since their last pass, and are otherwise reused from `.gate-cache/`; the
 engine runs reuse the damlc already built. The Lean side of the comparison always runs. Run
 `./check.sh --full` after changing damlc outside the generator, the engine, the SDK version, or
-`tests/oracle/`, and before the end-of-phase report.
+`tests/oracle/`, and before every review point. No CI runs `check.sh`: the cached steps are seen
+again only with `--full` (the repository's CI builds damlc, not this gate).
 
 ## Tools and downloads
 

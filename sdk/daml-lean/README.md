@@ -38,7 +38,7 @@ the ledger-model documentation:
   Lean's standard axioms.
 - Of the property statements, the ownership model is agreed. The supply model, the definition of
   refinement and the statements for `SimpleAsset` are proposals awaiting the maintainer's
-  review, marked `PROPOSAL` in the source.
+  review, marked `REVIEW(maintainer)` in the source (`git grep -n "REVIEW(maintainer)"` lists every open item).
 
 What phase 1 taught, and what is open, is at the end of [JOURNAL.md](JOURNAL.md) ("End of
 phase 1"). The code, the proofs and the documents were written by AI coding agents (Claude Fable 5.2

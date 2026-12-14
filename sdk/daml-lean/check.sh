@@ -148,5 +148,7 @@ else
   fi
 fi
 stage "done"
+open=$(git grep -n "REVIEW(maintainer)" -- . ':!AGENTS.md' ':!check.sh' ':!JOURNAL.md' ':!README.md' 2>/dev/null | wc -l)
+echo "== open items for the maintainer: $open (git grep -n \"REVIEW(maintainer)\")"
 
 if [ $fail = 0 ]; then echo "check.sh: OK"; else exit 1; fi

@@ -1,7 +1,9 @@
 import DamlLean.Prelude
 
 /-!
-# A high-level model of supply (PROPOSAL, awaiting review)
+# A high-level model of supply
+
+REVIEW(maintainer): a proposal; the whole file awaits review (plan step 1.5).
 
 The model that token registries should refine for the **total-supply lens**.
 What it is meant to make obvious: **the admin is in full control of the supply.** One model per
