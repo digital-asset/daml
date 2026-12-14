@@ -31,8 +31,9 @@ the ledger-model documentation:
   transaction and failure by failure.
 - The supply and ownership refinements are proved for `SimpleAsset`, and so is the validity of
   every reachable ledger, for any code that keeps the ledger model's run invariant (which code
-  built from the primitives does; [ASSUMPTIONS.md](ASSUMPTIONS.md), A11). No `sorry`; only
-  Lean's standard axioms.
+  built from the primitives does; [ASSUMPTIONS.md](ASSUMPTIONS.md), A11). As a second check
+  through privacy, each party's projection of a reachable ledger is consistent for the contracts
+  it is a stakeholder of. No `sorry`; only Lean's standard axioms.
 - Of the property statements, the ownership model is agreed. The supply model, the definition of
   refinement and the statements for `SimpleAsset` are proposals awaiting the maintainer's
   review, marked `PROPOSAL` in the source.

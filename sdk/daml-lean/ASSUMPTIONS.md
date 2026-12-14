@@ -13,7 +13,7 @@ summarised, so the file itself is not needed.
 - *the refinements* (step 1.5): `supplyRefinement` and `ownershipRefinement`, for a ledger on
   which only `SimpleAsset` is vetted;
 - *validity* (step 1.6): `reachable_valid`, for any well-behaved vetted code, and its instance for
-  `SimpleAsset`.
+  `SimpleAsset`; and from it, the projection lens, `reachable_project_consistent`.
 
 All of them speak about every successful commit from every reachable state. So an assumption
 that lets the model make *more* commits than Canton is sound for them: if Canton's commits are
@@ -81,8 +81,9 @@ disclosure). There is no `readAs`.
 `NotVisible` before the choice runs; the Lean model runs it and fails at the `assert`. The
 comparison scripts give such submitters `readAs` a stakeholder, so that the engine reaches the
 same check.
-**Properties.** None: more commits, so sound for all four theorems. A property that depends on
-who can see a contract cannot be stated yet.
+**Properties.** None: more commits, so sound for all the theorems. The projection lens speaks
+about what each party sees of the ledger (`LedgerModel`'s projections), not about who may submit;
+a property that depends on who can see a contract when submitting cannot be stated yet.
 
 ## A6. No rollback (step 1.3; was D6)
 

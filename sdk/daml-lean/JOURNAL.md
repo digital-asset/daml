@@ -514,3 +514,40 @@ What phase 1 taught:
 Awaiting review (blocking): this end-of-phase report, and the statements of 1.5 (abstraction
 functions, `ledgerSystem`, `SupplyRefinement`, `OwnershipRefinement`). Not blocking: `codeModel`
 and `Disciplined` (1.6), the layout, and the gate's new parts (`dars.lock`, `gate/theorems.txt`).
+
+## 2026-12-14 — Review of the shared snapshot (PR #23740, maintainer's draft review)
+
+Asked: address the maintainer's review of the branch as shared for collaborators.
+
+Decided by the maintainer:
+
+- `ledgerSystem` (`DamlLean/LF/System.lean`) is reviewed.
+- Pull requests are not accepted; others are welcome to continue along the plan, or to change
+  it, in their own forks.
+- Removed as no longer needed: the `vcgen` toy (`poc/`), the engine-oracle spike (its
+  `json-run.sh` moves to `tests/oracle/`), the `damlc inspect` dump, `SOURCES.md`.
+- `docs/lf-embedding/` becomes `docs/`; the recommendation becomes `docs/design.md`, framed as
+  the design decisions and their status.
+- Renamed: `Inv` → `RunValid`, `Preserves` → `PreservesRunValid`, `Disciplined` → `WellBehaved`.
+- Postponed work is tracked by `TODO(<topic>)` and `TECH_DEBT.md` (AGENTS.md, "Postponed work").
+- Projections are added as another validation lens.
+
+Done:
+
+- `LedgerModel/` is updated to the original at `f8614a5`: informees and projection, consistency
+  under projection (preservation for stakeholders, reflection for signatories), and authenticated
+  contract IDs as a contract binding. Exercise and Fetch nodes record the contract's observers;
+  the Lean model's exercise nodes now do too.
+- **Statement change:** `reachable_valid` now concludes `∃ bind, s.ledger.Valid bind (codeModel
+  pkg)`, because `LedgerModel`'s validity is relative to a contract binding and its inductive
+  validity, which the proof uses, gives validity for some binding. With ids from a counter (A4),
+  the binding is the data each contract was created with.
+- New: `reachable_project_consistent`, the projection lens: on every reachable ledger, each
+  party's projection is consistent for every contract it is a stakeholder of. Checked for axioms
+  by the gate. `tests/DamlLeanTests/Reachable.lean` shows that projections differ (Alice sees
+  two commits, Bob one node, Carol nothing).
+- Plan: step 2.0 (proof infrastructure, with measures of automation and build time, and a check
+  at the end of each phase) and step 2.5 (stable names for damlc's lifted definitions, by a
+  renaming pass, with proof-repair instructions; generated round-trip lemmas).
+
+Awaiting review: the changed statement of `reachable_valid`, and `reachable_project_consistent`.
