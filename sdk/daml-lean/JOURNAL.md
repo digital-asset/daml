@@ -966,3 +966,80 @@ Later, at the maintainer's question: two further items of tech debt from step 2.
 `dalf-sharing` (statically linked packages, the library and later interface packages, are
 translated once per generator run rather than once; for interfaces a matter of soundness).
 Both in `TECH_DEBT.md`, with `TODO`s in the generator.
+
+## 2026-12-14 — End of phase 2 (blocking review)
+
+Phase 2 is done, with step 2.5 postponed by the maintainer (entry above); the optional `vcgen`
+spec of `exercise` stated with `A ? cid` (which would retire `daml_fold`) was not tried. Asked
+for by the plan: the chosen spec formulation, the LF features met so far and how each is
+translated, and the measures of 2.0 against the baseline.
+
+**Spec formulation: effect summaries (formulation C of background, section 6).** Per choice,
+what it does to the active contracts and the counter, with the authority it needs, as a `vcgen`
+spec in the standard form `⦃ At ps A n ⦄ … ⦃ ∃ …, … ∧ At ps A' n' ⦄`. Rules that made it work:
+the post restates `At` so that `vcgen` chains callees; templates and choices are in their own
+simp set `daml_tpl`, so `daml_eff` unfolds only the outer choice and uses the callees'
+summaries; a summary is stated on stored metadata (`A.signatories cid`), not on what the
+template computes, unless an invariant says they agree (`stored-metadata`). All 9 summaries
+close with `daml_eff` alone. The direct formulation (A) works for the supply property but needs
+its own spec per property; separation logic (D) was not needed at this size. Recommendation:
+keep C as the default, with direct specs derived from summaries per property (as `Direct.lean`
+does). Proposed for `docs/design.md`, decision 5: see step 2.2.
+
+**LF features met, and their translation** (phases 1 and 2):
+
+| LF feature | Translation |
+|---|---|
+| Records of builtins, contract ids, other records | Lean structures, `encode`/`decode` to `Value`, generated `decode_encode` |
+| `DA.Types:Tuple2` | `α × β` |
+| Templates (signatories, observers, `ensure`), no keys or interfaces | `Template` value `T.template`, `IsTemplate` instance |
+| Choices (consuming, controllers, observers, body) | `Choice` value `T.Choices.C`, in a package table |
+| `let`, `case` on Bool/List/Optional/enums, record construction, projection, update | `let`, `match`, structure syntax; pure subterms stay terms |
+| `upure`, `ubind`, `create`, `fetch`, `exercise` (nested, across packages) | `Update` monad primitives following the engine (`Update.lean`) |
+| `ensure`'s `PreconditionFailed` throw | `Err.preconditionFailed` (A1) |
+| `throw` of other exceptions (`AssertionFailed`, via `assert`) | `Err.throw "<type>" (encode payload)` |
+| Builtins `EQUAL @Party`/`@Text`, `FOLDR` | `Builtins.lean`, citing the engine |
+| Derived `==` | Plain LF (damlc specialises it), plus a generated `eq_spec` |
+| Type classes: dictionaries of the standard library | Instances at closed types with dictionaries and function arguments reduced away (2.4) |
+| Type abstraction/application, structs, lambdas | Only inside the reducer and as `FOLDR` arguments |
+| Standard library (`toParties`, `concat`, `++`, `assert`, `Archive`) | Generated (2.4), linked to Lean's functions in `Proofs/Stdlib.lean` |
+
+Not met yet: keys, interfaces, variants, Optional/Map values, numeric types, time, `try/catch`,
+user-defined polymorphic functions.
+
+**Measures** (`gate/measures.py`):
+
+| Measure | Phase 1 (baseline) | After 2.0 | End of phase 2 |
+|---|---|---|---|
+| Proof lines per Daml line, SimpleAsset | 477 / 30 = 15.9 | 405 / 30 = 13.5, then 7.6 | 226 / 30 = 7.5 |
+| Proof lines per Daml line, SimpleDvP | | | 167 / 58 = 2.9 (summaries, direct specs, the checked example of 2.3) |
+| Effect summaries closed by `daml_eff` alone | | | 9 of 9 |
+| Re-check time per proof module | 0.2 to 0.5 s | 0.5 to 0.8 s | 0.5 to 1.0 s; `SimpleDvP/Effects` 3.1 s |
+| Standard-library link lemmas | (by hand, 0 proved) | | 22 lines for 4 functions |
+
+The second package cost a fifth of the first per Daml line: composition reuses `SimpleAsset`'s
+summaries, and the infrastructure of 2.0 carried over.
+
+**Findings for the maintainer:**
+
+- With other code vetted, the commit's requesters are not the parties of an ownership step
+  (2.3): Bob alone debits Alice through her signed DvP. Phase 4's idea, the authorizers of the
+  registry's outermost actions, fits; `settle_eff` already states that authority.
+- Summaries can only speak of stored metadata (2.2, the false first `execute_eff`):
+  `stored-metadata`.
+- Tech debt opened in this phase that matters for the next: `dalf-sharing` (statically linked
+  packages, interface packages included, translated per run; a soundness matter for
+  interfaces), `stdlib-polymorphism`, `generator-linking`, `assertion-lattice`.
+- The gate takes 5 to 7 minutes, almost all on the Daml side: each package is built twice, the
+  scripts run twice, and any generator change relinks damlc for the engine comparison. Changes to
+  `check.sh` that would halve it are listed in the conversation of this entry; not made.
+
+**Proposed for `docs/`** (collected):
+
+1. `plan.md`, 2.1: "depends only on the standard library and the earlier examples".
+2. `design.md`, decision 5: summaries in the `At` form as `vcgen` specs, composed from callees'.
+3. `plan.md`, 2.5: conditional on the observations listed under `generator-names`.
+4. `plan.md`, 2.4: the question "whether dictionaries can be turned back into classes" answered
+   (no need: specialisation; 2.4 entry).
+
+Stopped here, as the plan requires.
