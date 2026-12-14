@@ -4,5 +4,5 @@
 # -- daml-ghcide --
 # https://github.com/digital-asset/daml-ghcide
 GHCIDE_REPO_URL = "https://github.com/digital-asset/daml-ghcide"
-GHCIDE_REV = "37d13c82e5731a08594e9940ba89f42c76deefeb"
-GHCIDE_SHA256 = "4d2eba98b777360c1a3881cf069ce65e2b8e39553e359083389d4327e5765b13"
+GHCIDE_REV = "28240838687bce0087566cac8a8890b656573dc4"
+GHCIDE_SHA256 = "5a013b483cbe497189d37e4f8c2d53a316c09a07615f09b42cdfa61cc308c3d6"
