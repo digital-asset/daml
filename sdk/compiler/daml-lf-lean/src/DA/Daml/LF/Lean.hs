@@ -17,10 +17,13 @@
 -- * definitions reached from the templates of all the packages translated together, whose
 --   bodies use @let@, @case@, record construction, projection and update, @create@,
 --   @exercise@, @fetch@, @upure@, @ubind@, and calls;
--- * calls to other packages, named by module and definition, with type arguments appended
---   to the name and dictionary arguments (@$f…@) dropped: @assert \@Update $fCanAssertUpdate@
---   becomes @DA.Internal.Assert.assert_Update@. Lean definitions of the names that are not in a
---   translated package (the standard library) are written by hand in @DamlLean.Stdlib@.
+-- * calls to other packages (the standard library), translated as instances: the called
+--   definition at the call's type arguments, appended to its name, with its leading dictionary
+--   and function arguments substituted and reduced away (see 'red'), and so on for the
+--   definitions it calls, down to builtins: @assert \@Update $fCanAssertUpdate@ becomes
+--   @DA.Internal.Assert.assert_Update@, @concat \@Party@ @DA.Internal.Prelude.concat_Party@.
+--   The instances, and the library's records the code reaches, go to the file of the first
+--   target package, which the others import;
 --
 -- Packages translated together are one unit: a definition of one of them is translated if the
 -- templates of any of them reach it, into the file of the package that defines it. A choice
@@ -43,7 +46,7 @@ module DA.Daml.LF.Lean
     ) where
 
 import Codec.Archive.Zip (toArchive)
-import Control.Lens (toListOf, universeOf)
+import Control.Lens (over, toListOf, universeOf)
 import Control.Monad (foldM, forM, unless, when)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as BSL
@@ -59,7 +62,8 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 
 import DA.Daml.LF.Ast
-import DA.Daml.LF.Ast.FreeVars (freeVarsInExpr, isFreeExprVar)
+import DA.Daml.LF.Ast.FreeVars (freeVarsInExpr, freeVarsInType, freeVarsNull, isFreeExprVar)
+import DA.Daml.LF.Ast.Subst (applySubstInExpr, applySubstInType, exprSubst, typeSubst)
 import DA.Daml.LF.Proto3.Archive.Decode (DecodingMode (..), decodeArchive)
 import DA.Daml.LF.Reader (Dalfs (..), readDalfs)
 
@@ -104,6 +108,12 @@ data Bundle = Bundle
     , wVals :: M.Map Key DefValue
     , wTpls :: M.Map Key Template
     , wTypes :: M.Map Key DefDataType
+    , wFirst :: PackageId
+      -- ^ The first target package, whose file gets the instances of library definitions.
+    , wAllVals :: M.Map (PackageId, ModuleName, ExprValName) DefValue
+      -- ^ The definitions of all packages, the library's included.
+    , wAllTypes :: M.Map Key DefDataType
+      -- ^ The data types of all packages.
     }
 
 -- | A definition, template, type or choice of a target package.
@@ -112,13 +122,23 @@ data Key
     | KTpl PackageId ModuleName TypeConName
     | KChoice PackageId ModuleName TypeConName ChoiceName
     | KType PackageId ModuleName TypeConName
+    | KInst InstKey
     deriving (Eq, Ord, Show)
 
-keyPkg :: Key -> PackageId
-keyPkg (KVal p _ _) = p
-keyPkg (KTpl p _ _) = p
-keyPkg (KChoice p _ _ _) = p
-keyPkg (KType p _ _) = p
+-- | An instance of a definition outside the target packages (the standard library): the
+-- definition at closed type arguments, with its leading static arguments (dictionaries and
+-- functions, see 'isStatic') substituted, as one call of the target code or of another instance
+-- needs it.
+data InstKey = InstKey (Qualified ExprValName) [Type] [Expr]
+    deriving (Eq, Ord, Show)
+
+-- | The package whose file a node goes to: instances go to the first target package's.
+keyPkg :: Bundle -> Key -> PackageId
+keyPkg _ (KVal p _ _) = p
+keyPkg _ (KTpl p _ _) = p
+keyPkg _ (KChoice p _ _ _) = p
+keyPkg _ (KType p _ _) = p
+keyPkg w (KInst _) = wFirst w
 
 qualPid :: Qualified a -> PackageId
 qualPid q = case qualPackage q of
@@ -134,8 +154,8 @@ templateKey q = KTpl (qualPid q) (qualModule q) (qualObject q)
 typeKey :: Qualified TypeConName -> Key
 typeKey q = KType (qualPid q) (qualModule q) (qualObject q)
 
-bundle :: [(PackageId, Package, Text)] -> Bundle
-bundle targets = Bundle
+bundle :: M.Map PackageId Package -> [(PackageId, Package, Text)] -> Bundle
+bundle allPkgs targets = Bundle
     { wTargets = M.fromList [ (pid, (pkg, lmod)) | (pid, pkg, lmod) <- targets ]
     , wVals = M.fromList [ (KVal pid (moduleName m) (dvalName v), v { dvalBody = removeLocations (dvalBody v) })
                          | (pid, m) <- mods, v <- NM.toList (moduleValues m) ]
@@ -143,26 +163,36 @@ bundle targets = Bundle
                          | (pid, m) <- mods, t <- NM.toList (moduleTemplates m) ]
     , wTypes = M.fromList [ (KType pid (moduleName m) (dataTypeCon d), d)
                           | (pid, m) <- mods, d <- NM.toList (moduleDataTypes m) ]
+    , wFirst = case targets of
+        (pid, _, _) : _ -> pid
+        [] -> error "daml-lf-lean: no target package"
+    , wAllVals = M.fromList [ ((pid, moduleName m, dvalName v), v) | (pid, m) <- allMods, v <- NM.toList (moduleValues m) ]
+    , wAllTypes = M.fromList [ (KType pid (moduleName m) (dataTypeCon d), d) | (pid, m) <- allMods, d <- NM.toList (moduleDataTypes m) ]
     }
-  where mods = [ (pid, m) | (pid, pkg, _) <- targets, m <- NM.toList (packageModules pkg) ]
+  where
+    mods = [ (pid, m) | (pid, pkg, _) <- targets, m <- NM.toList (packageModules pkg) ]
+    allMods = [ (pid, m) | (pid, pkg) <- M.toList allPkgs, m <- NM.toList (packageModules pkg) ]
+         ++ [ (pid, m) | (pid, pkg, _) <- targets, not (pid `M.member` allPkgs), m <- NM.toList (packageModules pkg) ]
 
 -- | Translate the target packages: each to the text of its Lean file. The output does not
 -- depend on package ids, so that it does not change when only an id does.
 generate :: M.Map PackageId Package -> [(PackageId, Package, Text)] -> G [Text]
-generate _allPkgs targets = do
+generate allPkgs targets = do
     forM_' targets $ \(_, pkg, _) -> case NM.toList (packageModules pkg) of
         [_] -> pure ()
         ms -> unsupported ("a package with " <> show (length ms) <> " modules")
-    let w = bundle targets
+    let w = bundle allPkgs targets
     when (M.null (wTpls w)) $ unsupported "packages without templates"
     mapM_ checkTemplate (M.elems (wTpls w))
     order <- topo w (concat [ [ (KTpl pid (moduleName m) (tplTypeCon t), t) | m <- NM.toList (packageModules pkg), t <- NM.toList (moduleTemplates m) ] | (pid, pkg, _) <- targets ])
+    checkInstNames w order
     types <- reachedDataTypes w order
-    forM targets $ \(pid, pkg, _) -> generatePackage w order types pid pkg
+    exts <- reachedLibraryRecords w order
+    forM targets $ \(pid, pkg, _) -> generatePackage w order types (if pid == wFirst w then exts else []) pid pkg
   where forM_' xs f = mapM_ f xs
 
-generatePackage :: Bundle -> [Key] -> S.Set Key -> PackageId -> Package -> G Text
-generatePackage w order types pid pkg = do
+generatePackage :: Bundle -> [Key] -> S.Set Key -> [(Qualified TypeConName, DefDataType)] -> PackageId -> Package -> G Text
+generatePackage w order types exts pid pkg = do
     let m = head (NM.toList (packageModules pkg))
         tpls = NM.toList (moduleTemplates m)
         env = Env
@@ -172,10 +202,11 @@ generatePackage w order types pid pkg = do
             , envModule = moduleName m
             , envSingleTemplate = length tpls == 1
             }
-        mine = filter ((== pid) . keyPkg) order
+        mine = filter ((== pid) . keyPkg w) order
         dataTypes = [ d | d <- NM.toList (moduleDataTypes m), KType pid (moduleName m) (dataTypeCon d) `S.member` types ]
-    typeDecls <- mapM (dataTypeDecl env) dataTypes
-    codecs <- mapM (codecDecl env) dataTypes
+    let typesHere = exts ++ [ (selfTyCon env (dataTypeCon d), d) | d <- dataTypes ]
+    typeDecls <- mapM (uncurry (dataTypeDecl env)) typesHere
+    codecs <- mapM (uncurry (codecDecl env)) typesHere
     defs <- forM mine $ \k -> case k of
         KVal{} -> maybe (Left ("no definition " <> show k)) (valueDecl env) (M.lookup k (wVals w))
         KTpl{} -> maybe (Left ("no template " <> show k)) (templateDecl env) (M.lookup k (wTpls w))
@@ -183,7 +214,9 @@ generatePackage w order types pid pkg = do
             Just tpl | Just ch <- NM.lookup c (tplChoices tpl) -> choiceDecl env tpl ch
             _ -> Left ("no choice " <> show k)
         KType{} -> pure []
-    let imports = [ lmod | (p, (_, lmod)) <- M.toList (wTargets w), p /= pid, p `S.member` referencedPkgs pkg ]
+        KInst i -> instDecl env i
+    let imports = [ lmod | (p, (_, lmod)) <- M.toList (wTargets w), p /= pid
+                         , p `S.member` referencedPkgs pkg || p == wFirst w ]
     pure $ T.unlines $ concat
         [ header env imports
         , section "Types"
@@ -216,7 +249,6 @@ header :: Env -> [Text] -> [Text]
 header env imports =
     [ "import DamlLean.LF.Attr"
     , "import DamlLean.LF.Builtins"
-    , "import DamlLean.Stdlib.Phase1"
     , "import DamlLean.LF.Ledger"
     ] ++ map ("import " <>) imports ++
     [ ""
@@ -298,6 +330,10 @@ isTarget env q = case qualPackage q of
     ImportedPackageId p -> p `M.member` wTargets (envWorld env)
     SelfPackageId -> True
 
+-- | A record of the standard library, which the first target package's file declares.
+isLibraryRecord :: Env -> Qualified TypeConName -> Bool
+isLibraryRecord env q = not (isTarget env q) && typeKey q `M.member` wAllTypes (envWorld env)
+
 -- | A type constructor, e.g. @SimpleAsset@ or @DA.Internal.Template.Archive@.
 tyConRef :: Env -> Qualified TypeConName -> Text
 tyConRef env q = prefixed (qualModule' env q) (T.intercalate "." (map ident (unTypeConName (qualObject q))))
@@ -356,8 +392,12 @@ tySuffix t = case t of
         BTUnit -> pure "Unit"
         BTInt64 -> pure "Int64"
         BTUpdate -> pure "Update"
+        BTList -> pure "List"
+        BTOptional -> pure "Optional"
+        BTContractId -> pure "ContractId"
         _ -> unsupported ("the type argument " <> show t)
     TCon q -> pure (T.intercalate "_" (unTypeConName (qualObject q)))
+    TApp a b -> (\x y -> x <> "_" <> y) <$> tySuffix a <*> tySuffix b
     _ -> unsupported ("the type argument " <> show t)
 
 ------------------------------------------------------------------------------------------------
@@ -385,14 +425,18 @@ subExprs e = case e of
     EThrow _ t _ | isPreconditionFailed t -> [e]
     _ -> e : concatMap subExprs (toListOf DL.uniplate e)
 
--- | The definitions, templates and choices of the target packages an expression uses, in order
--- of occurrence.
+-- | The definitions, templates and choices of the target packages, and the instances of library
+-- definitions, that an expression uses, in order of occurrence. A library call is one node with
+-- its type and static arguments, whose own uses are those of the instance.
 deps :: Bundle -> Expr -> [Key]
-deps w e = concatMap dep (subExprs e)
+deps w e = case e of
+    EThrow _ t _ | isPreconditionFailed t -> []
+    _ | Just (i, rest) <- extCall w e -> KInst i : concatMap (deps w) rest
+      | (EVal q, as) <- collectApps e -> known (valKey q) (wVals w) ++ concatMap (deps w) (rights as)
+    _ -> dep e ++ concatMap (deps w) (toListOf DL.uniplate e)
   where
     known k m = [ k | k `M.member` m ]
     tpl q = known (templateKey q) (wTpls w)
-    dep (EVal q) = known (valKey q) (wVals w)
     dep (EUpdate (UCreate q _)) = tpl q
     dep (EUpdate (UFetch q _)) = tpl q
     dep (EUpdate (UExercise q ch _ _)) =
@@ -406,14 +450,23 @@ choiceExprs :: TemplateChoice -> [Expr]
 choiceExprs c = map removeLocations ([chcControllers c] ++ maybe [] pure (chcObservers c) ++ [chcUpdate c])
 
 -- | What a node needs translated before it.
-nodeDeps :: Bundle -> Key -> [Key]
+nodeDeps :: Bundle -> Key -> G [Key]
 nodeDeps w k = case k of
-    KVal{} -> maybe [] (deps w . dvalBody) (M.lookup k (wVals w))
-    KTpl{} -> maybe [] (concatMap (deps w) . templateExprs) (M.lookup k (wTpls w))
-    KChoice p m t c -> KTpl p m t : case M.lookup (KTpl p m t) (wTpls w) of
+    KVal{} -> pure (maybe [] (deps w . removeLocations . dvalBody) (M.lookup k (wVals w)))
+    KTpl{} -> pure (maybe [] (concatMap (deps w) . templateExprs) (M.lookup k (wTpls w)))
+    KChoice p m t c -> pure $ KTpl p m t : case M.lookup (KTpl p m t) (wTpls w) of
         Just tpl | Just ch <- NM.lookup c (tplChoices tpl) -> concatMap (deps w) (choiceExprs ch)
         _ -> []
-    KType{} -> []
+    KType{} -> pure []
+    KInst i -> do
+        (_, body) <- instDef w i
+        let ds = deps w body
+        case [ d | d <- ds, not (isInst d) ] of
+            [] -> pure ds
+            d : _ -> unsupported ("a library definition applied to code of the packages translated: " <> show d <> " in " <> show i)
+  where
+    isInst KInst{} = True
+    isInst _ = False
 
 -- | The definitions, templates and choices in dependency order: a depth-first walk from each
 -- template of the target packages, in the order of the packages and of their templates (not
@@ -429,7 +482,8 @@ topo w tplsInOrder = reverse . snd <$> foldM (visit []) (S.empty, []) roots
             KChoice{} -> unsupported ("recursion through the choice table, at " <> show k)
             _ -> unsupported ("recursion, through " <> show k)
         | otherwise = do
-            (done', out') <- foldM (visit (k : path)) (done, out) (nodeDeps w k)
+            ds <- nodeDeps w k
+            (done', out') <- foldM (visit (k : path)) (done, out) ds
             pure (S.insert k done', k : out')
 
 -- | The records of the target packages that the translated nodes reach, through their types,
@@ -451,6 +505,7 @@ reachedDataTypes w order = pure (go S.empty direct)
                 Just ch -> tyConsIn [chcReturnType ch, snd (chcArgBinder ch)] ++ concatMap exprTyCons (choiceExprs ch)
                 Nothing -> []
             KType{} -> []
+            KInst{} -> []
         | k <- order ]
     fieldsOf k = case M.lookup k (wTypes w) of
         Just DefDataType { dataCons = DataRecord fs } -> concatMap known (tyConsIn (map snd fs))
@@ -459,6 +514,149 @@ reachedDataTypes w order = pure (go S.empty direct)
     go s (k : ks)
         | k `S.member` s = go s ks
         | otherwise = go (S.insert k s) (fieldsOf k ++ ks)
+
+------------------------------------------------------------------------------------------------
+-- Instances of library definitions
+
+-- | The definitions of the standard library are translated as the target packages use them:
+-- one Lean definition per definition and closed type arguments (@concat \@Party@ is
+-- @concat_Party@), with its leading static arguments substituted and reduced away. Dictionaries
+-- are LF structs of functions, so a dictionary argument, once inlined, leaves projections of
+-- known structs, which reduce to the methods; a function argument (@foldr (++)@) becomes part
+-- of the instance. Under coherence the dictionaries are determined by the types; a function
+-- argument is not, and two instances with the same name are an error ('checkInstNames').
+lookupVal :: Bundle -> Qualified ExprValName -> Maybe DefValue
+lookupVal w q = M.lookup (qualPid q, qualModule q, qualObject q) (wAllVals w)
+
+splitForalls :: Type -> ([(TypeVarName, Kind)], Type)
+splitForalls (TForall b t) = let (bs, r) = splitForalls t in (b : bs, r)
+splitForalls t = ([], t)
+
+-- | A closed function or dictionary: a lambda, a struct, a partial application of a
+-- definition, or a definition whose type is a type-class dictionary (a synonym or a struct).
+isStatic :: Bundle -> Expr -> Bool
+isStatic w e = freeVarsNull (freeVarsInExpr e) && case e of
+    ETmLam{} -> True
+    EStructCon{} -> True
+    _ -> case collectApps e of
+        (EVal q, as) | Just v <- lookupVal w q ->
+            let (argTys, res) = splitFun (snd (splitForalls (dvalType v)))
+            in length (rights as) < length argTys || (null argTys && isDictTy res)
+        _ -> False
+  where
+    isDictTy TSynApp{} = True
+    isDictTy TStruct{} = True
+    isDictTy _ = False
+
+-- | A call of a definition outside the target packages: the instance it needs, and the
+-- remaining arguments.
+extCall :: Bundle -> Expr -> Maybe (InstKey, [Expr])
+extCall w e = case collectApps e of
+    (EVal q, as)
+        | not (qualPid q `M.member` wTargets w)
+        , (tys, rest) <- span isLeftArg as
+        , all (not . isLeftArg) rest ->
+            let (st, dyn) = span (isStatic w) (rights rest)
+            in Just (InstKey q (lefts tys) st, dyn)
+    _ -> Nothing
+  where
+    isLeftArg (Left _) = True
+    isLeftArg _ = False
+
+-- | An instance's type and body: the definition applied to the types and static arguments,
+-- reduced.
+instDef :: Bundle -> InstKey -> G (Type, Expr)
+instDef w i@(InstKey q tys st) = do
+    v <- maybe (Left ("no definition " <> show q)) pure (lookupVal w q)
+    let (tvs, t0) = splitForalls (dvalType v)
+    unless (length tvs == length tys) $ unsupported ("a partial type application: " <> show i)
+    unless (all (freeVarsNull . freeVarsInType) tys) $ unsupported ("a library call at open types: " <> show i)
+    let sub = mconcat [ typeSubst tv t | ((tv, _), t) <- zip tvs tys ]
+        (argTys, res) = splitFun (applySubstInType sub t0)
+    unless (length st <= length argTys) $ unsupported ("static arguments beyond the arity: " <> show i)
+    pure ( mkTFuns (drop (length st) argTys) res
+         , red w (mkETmApps (mkETyApps (removeLocations (dvalBody v)) tys) st) )
+
+-- | Beta-reduce, substituting variables, literals and static arguments; project from known
+-- structs, inlining dictionaries to project from them; and bind @upure@ with a @let@.
+red :: Bundle -> Expr -> Expr
+red w = go
+  where
+    go e = case e of
+        ETyApp f t -> case go f of
+            ETyLam (v, _) b -> go (applySubstInExpr (typeSubst v t) b)
+            f' -> ETyApp f' t
+        ETmApp f a -> let a' = go a in case go f of
+            ETmLam (x, t) b
+                | substitutable a' -> go (applySubstInExpr (exprSubst x a') b)
+                | otherwise -> ELet (Binding (x, t) a') (go b)
+            f' -> ETmApp f' a'
+        EStructProj fld s -> let s' = go s in case unfold s' of
+            Just (EStructCon fs) | Just v <- lookup fld fs -> go v
+            _ -> EStructProj fld s'
+        ELet (Binding (x, t) b) body ->
+            let b' = go b
+            in if substitutable b' then go (applySubstInExpr (exprSubst x b') body) else ELet (Binding (x, t) b') (go body)
+        EUpdate (UBind (Binding (x, t) b) body) | EUpdate (UPure _ v) <- go b -> go (ELet (Binding (x, t) v) body)
+        _ -> over DL.uniplate go e
+    substitutable a = case a of
+        EVar{} -> True
+        EBuiltinFun BEUnit -> True
+        EBuiltinFun BEText{} -> True
+        EBuiltinFun BEBool{} -> True
+        _ -> isStatic w a
+    -- A dictionary, unfolded to its struct.
+    unfold s = case s of
+        EStructCon{} -> Just s
+        _ | (EVal q, as) <- collectApps s, all isLeftArg as, Just v <- lookupVal w q
+          , null (fst (splitFun (snd (splitForalls (dvalType v))))) ->
+              unfold (go (mkETyApps (removeLocations (dvalBody v)) (lefts as)))
+        _ -> Nothing
+    isLeftArg (Left _) = True
+    isLeftArg _ = False
+
+-- | The Lean name of an instance: its definition's, with the type arguments appended.
+instRef :: Env -> InstKey -> G Text
+instRef env (InstKey q tys _) = headName env (EVal q) tys
+
+-- | Two instances with the same name differ in a function argument: not supported.
+checkInstNames :: Bundle -> [Key] -> G ()
+checkInstNames w order = do
+    let env = Env w (wFirst w) "" (ModuleName []) False
+    named <- forM [ i | KInst i <- order ] $ \i -> (\n -> (n, [i])) <$> instRef env i
+    case [ (n, is) | (n, is) <- M.toList (M.fromListWith (++) named), length is > 1 ] of
+        [] -> pure ()
+        (n, is) : _ -> unsupported ("two instances named " <> T.unpack n <> ", which differ in a function argument: " <> show is)
+
+-- | The records outside the target packages that the translated code constructs, throws, or
+-- has in the types of choices and instances (@DA.Internal.Template:Archive@,
+-- @DA.Exception.AssertionFailed:AssertionFailed@), in order of first occurrence.
+reachedLibraryRecords :: Bundle -> [Key] -> G [(Qualified TypeConName, DefDataType)]
+reachedLibraryRecords w order = do
+    tcs <- fmap concat $ forM order $ \k -> case k of
+        KVal{} -> pure (maybe [] (\v -> tyConsIn [dvalType v] ++ exprRecs (dvalBody v)) (M.lookup k (wVals w)))
+        KChoice p m t c -> pure $ case M.lookup (KTpl p m t) (wTpls w) >>= NM.lookup c . tplChoices of
+            Just ch -> tyConsIn [chcReturnType ch, snd (chcArgBinder ch)] ++ concatMap exprRecs (choiceExprs ch)
+            Nothing -> []
+        KInst i -> (\(t, b) -> tyConsIn [t] ++ exprRecs b) <$> instDef w i
+        _ -> pure []
+    pure (nubOrd [ (q, d) | q <- tcs, not (qualPid q `M.member` wTargets w), not (isTuple2 q)
+                          , not (isPreconditionFailed (TCon q))
+                          , Just d@DefDataType { dataCons = DataRecord _ } <- [M.lookup (typeKey q) (wAllTypes w)] ])
+  where
+    tyConsIn :: [Type] -> [Qualified TypeConName]
+    tyConsIn = concatMap (toListOf DL.template)
+    exprRecs e = concat [ case x of
+                            ERecCon (TypeConApp q _) _ -> [q]
+                            EThrow _ t _ -> [ q | TCon q <- [t] ]
+                            _ -> []
+                        | x <- concatMap (universeOf DL.uniplate) (subExprs e) ]
+    nubOrd = go S.empty
+      where
+        go _ [] = []
+        go seen (x@(q, _) : xs)
+            | q `S.member` seen = go seen xs
+            | otherwise = x : go (S.insert q seen) xs
 
 ------------------------------------------------------------------------------------------------
 -- Records
@@ -470,14 +668,18 @@ recordFields d = do
         DataRecord fs -> pure fs
         _ -> unsupported ("variants, enums and interfaces: " <> show (dataTypeCon d))
 
-dataTypeDecl :: Env -> DefDataType -> G [Text]
-dataTypeDecl env d = do
+-- | The name to declare a record under: a library record (see 'reachedLibraryRecords') from
+-- the root namespace.
+declTyName :: Env -> Qualified TypeConName -> Text
+declTyName env q = if isSelf env q then tyConRef env q else "_root_." <> tyConRef env q
+
+dataTypeDecl :: Env -> Qualified TypeConName -> DefDataType -> G [Text]
+dataTypeDecl env q d = do
     fs <- recordFields d
-    let name = T.intercalate "." (unTypeConName (dataTypeCon d))
     fieldLines <- forM fs $ \(f, t) -> (\s -> "  " <> field f <> " : " <> s) <$> ty env t
     pure $
-        [ "/-- LF: `" <> tyConLF (selfTyCon env (dataTypeCon d)) <> "` -/"
-        , "structure " <> ident name <> " where" ]
+        [ "/-- LF: `" <> tyConLF q <> "`" <> (if isTarget env q then "" else ", of the standard library") <> " -/"
+        , "structure " <> declTyName env q <> " where" ]
         ++ fieldLines
         ++ ["  deriving Repr, DecidableEq", ""]
 
@@ -495,11 +697,12 @@ fieldCodec env t = case t of
     TCon q | isTarget env q -> pure (Nested (tyConRef env q))
     _ -> unsupported ("a record field of type " <> show t)
 
-codecDecl :: Env -> DefDataType -> G [Text]
-codecDecl env d = do
+codecDecl :: Env -> Qualified TypeConName -> DefDataType -> G [Text]
+codecDecl env q d = do
     fs <- recordFields d
     codecs <- mapM (fieldCodec env . snd) fs
-    let t = tyConRef env (selfTyCon env (dataTypeCon d))
+    let t = tyConRef env q
+        dn = declTyName env q
         r = if null fs then "_" else "r"
         enc = [ case c of
                   Scalar k -> "." <> k <> " r." <> field f
@@ -516,13 +719,13 @@ codecDecl env d = do
             else " => do" : [ "    let " <> f <> " ← " <> n <> ".decode " <> f | (f, n) <- nested ]
                  ++ ["    pure " <> result]
     pure $
-        [ "def " <> t <> ".encode (" <> r <> " : " <> t <> ") : Value := .record [" <> T.intercalate ", " enc <> "]"
-        , "def " <> t <> ".decode : Value → Option " <> t
+        [ "def " <> dn <> ".encode (" <> r <> " : " <> t <> ") : Value := .record [" <> T.intercalate ", " enc <> "]"
+        , "def " <> dn <> ".decode : Value → Option " <> t
         , "  | .record [" <> T.intercalate ", " pat <> "]" <> head rhs ]
         ++ tail rhs ++
         [ "  | _ => none"
         , ""
-        , "@[simp] theorem " <> t <> ".decode_encode (r : " <> t <> ") : " <> t <> ".decode (" <> t <> ".encode r) = some r := by"
+        , "@[simp] theorem " <> dn <> ".decode_encode (r : " <> t <> ") : " <> t <> ".decode (" <> t <> ".encode r) = some r := by"
         , "  cases r; simp [" <> T.intercalate ", " ([t <> ".encode", t <> ".decode"] ++ [ n <> ".decode_encode" | (_, n) <- nested ]) <> "]"
         , ""
         ]
@@ -554,6 +757,7 @@ isPure e = all ok (universeOf DL.uniplate e)
     ok EUpdate{} = False
     ok EThrow{} = False
     ok ETmLam{} = False
+    ok (EBuiltinFun BEFoldr) = False
     ok _ = True
 
 collectApps :: Expr -> (Expr, [Either Type Expr])
@@ -584,11 +788,16 @@ headName env h tys = do
 
 -- | An application, its arguments translated by @arg@.
 app :: Env -> (Expr -> G Text) -> Expr -> G Text
-app env arg e = do
-    let (h, as) = collectApps e
-    name <- headName env h (lefts as)
-    args <- mapM arg (filter (not . isDictionary) (rights as))
-    pure (T.unwords (name : args))
+app env arg e
+    | Just (i, rest) <- extCall (envWorld env) e = do
+        name <- instRef env i
+        args <- mapM arg rest
+        pure (T.unwords (name : args))
+    | otherwise = do
+        let (h, as) = collectApps e
+        name <- headName env h (lefts as)
+        args <- mapM arg (filter (not . isDictionary) (rights as))
+        pure (T.unwords (name : args))
 
 -- | A pure expression as a Lean term.
 pureT :: Env -> Expr -> G Text
@@ -600,7 +809,7 @@ pureT env e = case e of
     ERecCon (TypeConApp q _) fs
         | isTuple2 q, Just a <- lookup (FieldName "_1") fs, Just b <- lookup (FieldName "_2") fs ->
             (\x y -> "(" <> x <> ", " <> y <> ")") <$> pureT env a <*> pureT env b
-        | isTarget env q -> do
+        | isTarget env q || isLibraryRecord env q -> do
             vs <- forM fs $ \(f, v) -> (\s -> field f <> " := " <> s) <$> pureT env v
             pure ("{ " <> T.intercalate ", " vs <> " : " <> tyConRef env q <> " }")
         | otherwise -> unsupported ("constructing a record of " <> show q)
@@ -674,6 +883,17 @@ callT env sc e = case e of
     EUpdate (UFetch q c) -> do
         t <- templateValue env q
         (\cs -> "fetch " <> t <> " " <> cs) <$> argT env sc c
+    EUpdate (UPure _ v) -> ("pure " <>) <$> argT env sc v
+    _ | (EBuiltinFun BEFoldr, as) <- collectApps e, [f, z, xs] <- rights as -> do
+        -- The function may throw, so it is a function into `LF`: `FOLDR` is `List.foldrM`.
+        let x = ExprVarName "x"
+            acc = ExprVarName "acc"
+        when (any (`isFreeExprVar` freeVarsInExpr f) [x, acc]) $ unsupported ("FOLDR of a function that has x or acc free: " <> show f)
+        body <- comp env sc (red (envWorld env) (mkETmApps f [EVar x, EVar acc]))
+        fun <- case body of
+            [l] -> pure ("(fun x acc => " <> l <> ")")
+            _ -> unsupported ("FOLDR of a function that is not one line in Lean: " <> show f)
+        (\zs xss -> T.unwords ["FOLDR", fun, zs, xss]) <$> argT env sc z <*> argT env sc xs
     _ -> app env (argT env sc) e
 
 argT :: Env -> Scope -> Expr -> G Text
@@ -717,6 +937,8 @@ comp env sc e = case e of
     EThrow _ t _
         | isPreconditionFailed t, Just (q, this) <- scopeTemplate sc ->
             pure ["throw (Err.preconditionFailed " <> tplRef env q <> ".templateId (" <> tplRef env q <> ".encode " <> var this <> "))"]
+    EThrow _ (TCon q) x | not (isPreconditionFailed (TCon q)), isPure x ->
+        (\s -> ["throw (Err.throw " <> lit (tyConLF q) <> " (" <> tyConRef env q <> ".encode " <> s <> "))"]) <$> pureA env x
     _ | isPure e -> (\s -> ["pure " <> s]) <$> pureA env e
       | otherwise -> (: []) <$> callT env sc e
 
@@ -757,6 +979,36 @@ valueDecl env v = do
         [ "/-- LF: `" <> moduleNs env <> ":" <> unExprValName (dvalName v) <> "`" <> loc (dvalLocation v) <> " -/"
         , "@[daml_gen] def " <> ident (unExprValName (dvalName v)) <> " " <> T.unwords params <> " :" ]
         ++ defn ("    " <> res <> " :=") ls' ++ [""]
+
+-- | An instance of a library definition, from the root namespace, like 'valueDecl'.
+instDecl :: Env -> InstKey -> G [Text]
+instDecl env i@(InstKey q tys st) = do
+    (t, body) <- instDef (envWorld env) i
+    let (argTys, resTy) = splitFun t
+        (ps, ls, r) = peel argTys body
+        b = mkELets ls r
+    params <- mapM (param env b) ps
+    res <- case resTy of
+        TBuiltin BTUpdate `TApp` a -> ("Update " <>) <$> tyA env a
+        _ -> ("LF " <>) <$> tyA env resTy
+    ls' <- comp env noScope b
+    name <- instRef env i
+    tyArgs <- mapM (fmap ("@" <>) . docTy) tys
+    stArgs <- mapM static st
+    let lf = T.unwords ((T.intercalate "." (unModuleName (qualModule q)) <> ":" <> unExprValName (qualObject q)) : tyArgs)
+        with = if null stArgs then "" else ", applied to " <> T.intercalate ", " stArgs
+    pure $
+        [ "/-- LF: `" <> lf <> "`" <> with <> ", of the standard library -/"
+        , "@[daml_gen] def _root_." <> name <> " " <> T.unwords params <> " :" ]
+        ++ defn ("    " <> res <> " :=") ls' ++ [""]
+  where
+    -- A type argument as Lean writes it, or, unapplied (@Update@), as its suffix.
+    docTy t = either (const (tySuffix t)) pure (tyA env t)
+    static e = case collectApps e of
+        (EVal q', as) -> do
+            ts <- mapM (fmap ("@" <>) . docTy) (lefts as)
+            pure ("`" <> T.unwords (unExprValName (qualObject q') : ts) <> "`")
+        _ -> pure "a lambda"
 
 loc :: Maybe SourceLoc -> Text
 loc (Just l) | slocStartLine l > 0 = ", Daml line " <> T.pack (show (slocStartLine l + 1))

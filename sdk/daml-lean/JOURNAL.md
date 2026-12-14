@@ -872,3 +872,63 @@ Learned:
   runs can be recorded as checked `example`s next to the proofs, not only as tests.
 
 Next: step 2.4.
+
+## 2026-12-14 — 2.4 Standard library
+
+Asked (plan): translate each standard-library function the examples use, prove the lemma that
+links it to Lean's function; measure the cost per function, and say whether dictionaries can be
+turned back into classes.
+
+Done:
+
+- The generator translates library calls as *instances*: the called definition at the call's
+  closed type arguments (appended to the name, `concat @Party` is `concat_Party`), with its
+  leading static arguments substituted, and so on down to builtins. Static are closed
+  dictionaries (definitions whose type is a class synonym or struct) and closed functions (a
+  lambda or a partial application). A small reducer (`red`) then does type and term beta,
+  projection from known structs (inlining a dictionary to project from it), and `ubind x =
+  upure v` as `let`. Dictionaries thus disappear; the instances are first-order definitions in
+  `daml_gen`, emitted into the first target package's file with `_root_` names, together with
+  the library records the code reaches (`Archive`, `AssertionFailed`). Two instances with the
+  same name (the same definition and types, different function arguments) are an error.
+- New LF features: type abstraction and application, struct construction and projection (in
+  the reducer only), lambdas as arguments of `FOLDR`, the builtin `FOLDR` (in
+  `LF/Builtins.lean`, as `List.foldrM` with a function into `LF`, citing `SBFoldr`/`KFoldr`),
+  `throw` of any record exception, and `upure` as a call.
+- `DamlLean/Stdlib/Phase1.lean` is gone: nothing of the library is written by hand any more.
+- `Proofs/Stdlib.lean`: the link lemmas, as `@[daml_gen ↓]` pre-rewrites so that unfolding
+  proofs see Lean's functions; `Proofs/SimpleAsset/Effects.lean` imports them. The effect
+  proofs needed no change.
+
+Cost per function (generated instances, link-lemma proof lines):
+
+| Function | Instances | Proof |
+|---|---|---|
+| `toParties @Party` (`signatory p`) | 1 | `rfl` |
+| `(++) @Party` | 2 (`++`, `foldr` with a lambda) | 3 lines |
+| `concat @Party` | 4 more (`concat`, `$cmconcat2`, `$dmmconcat`, `foldr` with `++`) | 4 lines |
+| `assert @Update` | 6 (`assert`, `assertMsg`, `$cassertFail`, `$cthrow`, the throw, `pure`) | `cases b <;> rfl` |
+
+The generator grew by about 300 lines; the cost of a further first-order library function is
+now its link lemma, typically an induction.
+
+Learned:
+
+- Under coherence the dictionaries are determined by the types, so specialising by type is
+  sound and loses nothing; a function argument is not, which is why it is part of the instance
+  but not of its name, and collisions are rejected rather than renamed.
+- Classes back: possible for first-order classes (`Eq`, `Monoid (List a)`: a Lean class per
+  dictionary synonym, an instance per `$f…`), but not worth it here. Every call the templates
+  reach is at closed types, and the specialised definitions are first-order, which `simp`,
+  `vcgen` and `daml_eff` handle without instance resolution. The higher-kinded dictionaries
+  (`Action m`, `CanAssert m` at `Update`) have polymorphic, partial methods, which would need
+  classes over `Type → Type` whose methods are functions into `LF`, unlike Lean's `Monad`.
+  Recommendation: keep specialisation; revisit if a proof must be generic in a class.
+- `$cthrow`'s throw is a pure `throw` at type `Update t`; the translation throws when the update
+  runs. Here they coincide, because `$cthrow` binds `upure ()` first, so the throw is evaluated
+  while the update runs, as in the engine.
+- The library functions all live in the first target's file even when only a later package
+  uses them (`concat_Party` in `SimpleAsset.lean`); a separate generated module would be
+  tidier, but `damlc lean` writes one file per DAR.
+
+Next: step 2.5.

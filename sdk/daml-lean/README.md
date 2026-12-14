@@ -69,10 +69,9 @@ Safe to skip: the files marked as generated in [.gitattributes](.gitattributes).
 | Path | What |
 |---|---|
 | `DamlLean/LF/` | The Lean side of the embedding: failure monad, `Update`, builtins, the executable ledger model, effect summaries, validity. |
-| `DamlLean/Stdlib/` | The few standard-library definitions the examples need, by hand. |
-| `DamlLean/Target/` | Generated Lean. Never edited by hand. |
+| `DamlLean/Target/` | Generated Lean, with the standard-library definitions the examples use. Never edited by hand. |
 | `DamlLean/Models/` | The abstract models: the property statements. |
-| `DamlLean/Proofs/` | The proofs about the examples. |
+| `DamlLean/Proofs/` | The proofs about the examples, and the lemmas linking the standard library to Lean's functions (`Stdlib.lean`). |
 | `LedgerModel/` | The declarative ledger model of the Canton documentation, copied ([its README](LedgerModel/README.md)). |
 | `daml/` | The vendored Daml examples and their tests ([daml/SOURCE.md](daml/SOURCE.md)). |
 | `tests/` | Lean tests of the ledger model, and the comparison with the engine ([tests/oracle](tests/oracle/README.md)). |

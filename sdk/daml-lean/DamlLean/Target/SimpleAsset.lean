@@ -1,6 +1,5 @@
 import DamlLean.LF.Attr
 import DamlLean.LF.Builtins
-import DamlLean.Stdlib.Phase1
 import DamlLean.LF.Ledger
 
 /-!
@@ -32,6 +31,15 @@ open LedgerModel DamlLean.LF
 
 /-! ## Types -/
 
+/-- LF: `DA.Exception.AssertionFailed:AssertionFailed`, of the standard library -/
+structure _root_.DA.Exception.AssertionFailed.AssertionFailed where
+  message : String
+  deriving Repr, DecidableEq
+
+/-- LF: `DA.Internal.Template:Archive`, of the standard library -/
+structure _root_.DA.Internal.Template.Archive where
+  deriving Repr, DecidableEq
+
 /-- LF: `SimpleAsset:Give` -/
 structure Give where
   recipient : Party
@@ -54,6 +62,22 @@ structure SimpleAsset where
   owner : Party
   asset : String
   deriving Repr, DecidableEq
+
+def _root_.DA.Exception.AssertionFailed.AssertionFailed.encode (r : DA.Exception.AssertionFailed.AssertionFailed) : Value := .record [.text r.message]
+def _root_.DA.Exception.AssertionFailed.AssertionFailed.decode : Value → Option DA.Exception.AssertionFailed.AssertionFailed
+  | .record [.text message] => some ⟨message⟩
+  | _ => none
+
+@[simp] theorem _root_.DA.Exception.AssertionFailed.AssertionFailed.decode_encode (r : DA.Exception.AssertionFailed.AssertionFailed) : DA.Exception.AssertionFailed.AssertionFailed.decode (DA.Exception.AssertionFailed.AssertionFailed.encode r) = some r := by
+  cases r; simp [DA.Exception.AssertionFailed.AssertionFailed.encode, DA.Exception.AssertionFailed.AssertionFailed.decode]
+
+def _root_.DA.Internal.Template.Archive.encode (_ : DA.Internal.Template.Archive) : Value := .record []
+def _root_.DA.Internal.Template.Archive.decode : Value → Option DA.Internal.Template.Archive
+  | .record [] => some ⟨⟩
+  | _ => none
+
+@[simp] theorem _root_.DA.Internal.Template.Archive.decode_encode (r : DA.Internal.Template.Archive) : DA.Internal.Template.Archive.decode (DA.Internal.Template.Archive.encode r) = some r := by
+  cases r; simp [DA.Internal.Template.Archive.encode, DA.Internal.Template.Archive.decode]
 
 def Give.encode (r : Give) : Value := .record [.party r.recipient]
 def Give.decode : Value → Option Give
@@ -92,6 +116,11 @@ def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:Simpl
 
 /-! ## Definitions, templates and choices, in dependency order -/
 
+/-- LF: `DA.Internal.Template.Functions:$ctoParties`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Template.Functions.«$ctoParties» (p : Party) :
+    LF (List Party) :=
+  pure (p :: [])
+
 /-- LF: `SimpleAsset:$csignatory` -/
 @[daml_gen] def «$csignatory» (this : SimpleAsset) :
     LF (List Party) := do
@@ -127,6 +156,36 @@ def SimpleAsset.templateId : TemplateId := ⟨"simple-asset", "SimpleAsset:Simpl
 instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode_encode⟩
 
 @[simp] theorem SimpleAsset.tpl : tpl SimpleAsset = SimpleAsset.template := rfl
+
+/-- LF: `GHC.Base:foldr @Party @(List Party)`, applied to a lambda, of the standard library -/
+@[daml_gen] def _root_.GHC.Base.foldr_Party_List_Party (x1 : List Party) (x2 : List Party) :
+    LF (List Party) :=
+  FOLDR (fun x acc => pure (x :: acc)) x1 x2
+
+/-- LF: `DA.Internal.Prelude:++ @Party`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Prelude.«++_Party» (xs : List Party) (ys : List Party) :
+    LF (List Party) :=
+  GHC.Base.foldr_Party_List_Party ys xs
+
+/-- LF: `GHC.Base:foldr @(List Party) @(List Party)`, applied to `++ @Party`, of the standard library -/
+@[daml_gen] def _root_.GHC.Base.foldr_List_Party_List_Party (x1 : List Party) (x2 : List (List Party)) :
+    LF (List Party) :=
+  FOLDR (fun x acc => DA.Internal.Prelude.«++_Party» x acc) x1 x2
+
+/-- LF: `DA.Internal.Prelude:$dmmconcat @(List Party)`, applied to `$fMonoid[] @Party`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Prelude.«$dmmconcat_List_Party» (x1 : List (List Party)) :
+    LF (List Party) :=
+  GHC.Base.foldr_List_Party_List_Party [] x1
+
+/-- LF: `DA.Internal.Prelude:$cmconcat2 @Party`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Prelude.«$cmconcat2_Party» (x1 : List (List Party)) :
+    LF (List Party) :=
+  DA.Internal.Prelude.«$dmmconcat_List_Party» x1
+
+/-- LF: `DA.Internal.Prelude:concat @Party`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Prelude.concat_Party (x1 : List (List Party)) :
+    LF (List Party) :=
+  DA.Internal.Prelude.«$cmconcat2_Party» x1
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_3` -/
 @[daml_gen] def «$$sc_SimpleAsset_3» (this : SimpleAsset) (_arg : Transfer) :
@@ -167,6 +226,38 @@ instance : IsTemplate SimpleAsset := ⟨SimpleAsset.template, SimpleAsset.decode
     LF (List Party) := do
   let ds4 : Party := arg.viewer
   DA.Internal.Template.Functions.«$ctoParties» ds4
+
+/-- LF: `DA.Internal.LF:$$sc_$fApplicativeUpdate_1 @Unit`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.LF.«$$sc_$fApplicativeUpdate_1_Unit» (v1 : Unit) :
+    Update Unit :=
+  pure v1
+
+/-- LF: `DA.Internal.Exception:$$sc_$fHasThrowAssertionFailed_1 @(Update Unit)`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Exception.«$$sc_$fHasThrowAssertionFailed_1_Update_Unit» (x : DA.Exception.AssertionFailed.AssertionFailed) :
+    Update Unit :=
+  throw (Err.throw "DA.Exception.AssertionFailed:AssertionFailed" (DA.Exception.AssertionFailed.AssertionFailed.encode x))
+
+/-- LF: `DA.Internal.Exception:$cthrow @DA.Exception.AssertionFailed.AssertionFailed @Unit`, applied to `$$sc_$cassertFail_1`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Exception.«$cthrow_AssertionFailed_Unit» (e1 : DA.Exception.AssertionFailed.AssertionFailed) :
+    Update Unit :=
+  DA.Internal.Exception.«$$sc_$fHasThrowAssertionFailed_1_Update_Unit» e1
+
+/-- LF: `DA.Internal.Assert:$cassertFail @Unit`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Assert.«$cassertFail_Unit» (msg : String) :
+    Update Unit :=
+  DA.Internal.Exception.«$cthrow_AssertionFailed_Unit» { message := msg : DA.Exception.AssertionFailed.AssertionFailed }
+
+/-- LF: `DA.Internal.Assert:assertMsg @Update`, applied to `$fCanAssertUpdate`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Assert.assertMsg_Update (msg : String) (b : Bool) :
+    Update Unit := do
+  match b with
+  | true => DA.Internal.LF.«$$sc_$fApplicativeUpdate_1_Unit» ()
+  | false => DA.Internal.Assert.«$cassertFail_Unit» msg
+
+/-- LF: `DA.Internal.Assert:assert @Update`, applied to `$fCanAssertUpdate`, of the standard library -/
+@[daml_gen] def _root_.DA.Internal.Assert.assert_Update (x1 : Bool) :
+    Update Unit :=
+  DA.Internal.Assert.assertMsg_Update "Assertion failed" x1
 
 /-- LF: `SimpleAsset:$$sc_SimpleAsset_8` -/
 @[daml_gen] def «$$sc_SimpleAsset_8» (x1 : Bool) :

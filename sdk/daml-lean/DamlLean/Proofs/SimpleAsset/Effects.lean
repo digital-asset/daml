@@ -1,4 +1,5 @@
 import DamlLean.Target.SimpleAsset
+import DamlLean.Proofs.Stdlib
 import DamlLean.LF.Run
 -- Also `DamlLean.LF.Effects`: `vcgen` on `exercise` generates auxiliary declarations
 -- (`exercise.match_1.congr_eq_1._sparseCasesOn_2`); two modules that generate them independently

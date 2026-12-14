@@ -1,6 +1,5 @@
 import DamlLean.LF.Attr
 import DamlLean.LF.Builtins
-import DamlLean.Stdlib.Phase1
 import DamlLean.LF.Ledger
 import DamlLean.Target.SimpleAsset
 
