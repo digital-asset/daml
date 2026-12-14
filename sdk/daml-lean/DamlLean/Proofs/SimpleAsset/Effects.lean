@@ -24,17 +24,6 @@ namespace DamlLean.Proofs.SimpleAsset
 open Std.WP LedgerModel DamlLean.LF _root_.SimpleAsset
 set_option experimental.vcgen true
 
-/-- The derived `==` of `SimpleAsset` (damlc's `$c==`, field by field) is equality. A spec of a
-function (design decision 5): code that compares assets, such as `SimpleDvP`'s `Accept`, is
-proved with it instead of with the field-by-field `match`. In `daml_gen` as a pre-rewrite (`↓`),
-so that `simp only [daml_gen]` uses it before it would unfold `$c==`.
-TODO(function-specs): generate it with the derived instance. -/
-@[daml_gen ↓] theorem eq_spec (a b : SimpleAsset) : «$c==» a b = pure (decide (a = b)) := by
-  obtain ⟨i, o, x⟩ := a; obtain ⟨i', o', x'⟩ := b
-  simp only [«$c==», EQUAL_Party, EQUAL_Text, SimpleAsset.mk.injEq]
-  congr 1
-  grind
-
 /-- `create @SimpleAsset a`: adds the asset under a fresh id; the issuer authorizes it. -/
 @[spec] theorem create_eff (a : SimpleAsset) (ps : List Party) (A : Active) (n : ContractId) :
     ⦃ At ps A n ⦄

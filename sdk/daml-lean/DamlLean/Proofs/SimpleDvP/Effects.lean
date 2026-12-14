@@ -10,8 +10,8 @@ the counter, with the authority it needs, in the standard form `At ps A n`
 choices it exercises, which `vcgen` uses as specs; no proof here unfolds a callee:
 
 - `Settle` from `SimpleAsset`'s `Transfer` (twice);
-- `Accept` from the primitives `fetch` and `create`, and the spec `SimpleAsset.eq_spec` of the
-  derived `==`;
+- `Accept` from the primitives `fetch` and `create`, and the generated spec `SimpleAsset.eq_spec`
+  of the derived `==`;
 - `AcceptAndSettle` and `Execute` from `Accept` and `Settle`.
 
 The last two are stated for well-formed ids (`A.WF n`): the new `SimpleDvP` gets the id `n`,

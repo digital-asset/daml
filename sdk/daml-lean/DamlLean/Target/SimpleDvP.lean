@@ -12,7 +12,7 @@ Do not edit: change the generator and regenerate.
 - One Lean namespace per LF module; LF names kept verbatim, in `«…»` where Lean needs it.
 - Only what the templates of the packages translated together reach is translated.
 - Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional,
-  and the round-trip lemma `decode_encode`.
+  and the round-trip lemma `decode_encode`; a derived `==` gets its specification `eq_spec`.
 - Every definition is a function into `LF`, or into `Update` if its type ends in `Update`;
   a pure subexpression stays a Lean term, `let` stays `let`, `case` becomes `match`.
 - A template becomes a `Template` value `<T>.template`, each choice a `Choice` value

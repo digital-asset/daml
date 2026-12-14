@@ -128,9 +128,12 @@ def main() -> None:
     print("| Hand-written Lean | lines |" + (" check time (s) |" if timing else "") +
           "\n|---|---|" + ("---|" if timing else ""))
     per_pkg = {}
+    stdlib = 0
     for f in proof_files() + [ROOT / p for p in INFRA if (ROOT / p).exists()]:
         n = code_lines(f.read_text(), "lean")
-        if "Proofs" in f.parts:
+        if "Proofs" in f.parts and f.parent.name == "Proofs":
+            stdlib += n  # the standard library's link lemmas, not about one package
+        elif "Proofs" in f.parts:
             per_pkg[package_of(f)] = per_pkg.get(package_of(f), 0) + n
         t = f" {build_time(f):.1f} |" if timing else ""
         print(f"| {f.relative_to(ROOT)} | {n} |{t}")
@@ -138,6 +141,7 @@ def main() -> None:
     for pkg, total in per_pkg.items():
         dl = daml[pkg]
         print(f"Proof lines (Proofs/) per line of Daml, {pkg}: {total} / {dl} = {total / dl:.1f}")
+    print(f"Standard-library link lemmas (Proofs/Stdlib.lean): {stdlib} lines")
     print()
     print("| Effect summary | proof lines | `daml_eff` alone |\n|---|---|---|")
     closed = count = 0

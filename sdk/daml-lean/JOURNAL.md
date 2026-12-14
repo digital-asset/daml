@@ -932,3 +932,37 @@ Learned:
   tidier, but `damlc lean` writes one file per DAR.
 
 Next: step 2.5.
+
+## 2026-12-14 — Tech debt `function-specs`; step 2.5 postponed
+
+Asked: the maintainer judged step 2.5 (stable names for damlc's lifted definitions) not worth
+doing now, since `vcgen` and `daml_eff` skip those definitions, and asked to postpone it until a
+particular difficulty is observed; and to do the generated `eq_spec`.
+
+Done:
+
+- The generator emits `@[daml_gen ↓] theorem R.eq_spec : «$c==» a b = pure (decide (a = b))`
+  with every derived `==` on a record `R` of the target packages, with a generic proof (`cases`,
+  `simp only [daml_gen, R.mk.injEq]`, `congr 1; grind`). It does so only for the shape damlc
+  derives (both sides' fields bound in order, then a chain of builtin `EQUAL`s); a hand-written
+  instance gets no specification rather than a proof that fails. The hand-written
+  `SimpleAsset.eq_spec` is gone; no other proof changed.
+- 2.5 postponed: `TECH_DEBT.md`, `generator-names`, lists the three observations that would
+  bring it back (a proof that must name a lifted definition; renumbering that hides changes in
+  review, likely with phase 3's upgrades; a proof that names a numbered method such as `$c==1`).
+  The round-trip lemmas that 2.5 also asks for are generated since step 2.0 (`decode_encode`).
+- `gate/measures.py` counts `Proofs/Stdlib.lean` on its own (22 lines) rather than per package.
+
+Measures: proof lines per Daml line, SimpleAsset 7.5 (7.7 before), SimpleDvP 2.9 (with step
+2.3's checked example); effect summaries closed by `daml_eff` alone, 9 of 9.
+
+Proposed for `docs/plan.md`, step 2.5: make it conditional on the observations above, keeping the
+round-trip lemmas as done.
+
+Next: the end-of-phase review (the `exercise` spec stays optional; see below).
+
+Later, at the maintainer's question: two further items of tech debt from step 2.4,
+`stdlib-polymorphism` (instances at every type argument multiply with each new type) and
+`dalf-sharing` (statically linked packages, the library and later interface packages, are
+translated once per generator run rather than once; for interfaces a matter of soundness).
+Both in `TECH_DEBT.md`, with `TODO`s in the generator.

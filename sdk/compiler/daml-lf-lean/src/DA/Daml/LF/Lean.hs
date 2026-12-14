@@ -261,7 +261,7 @@ header env imports =
     , "- One Lean namespace per LF module; LF names kept verbatim, in `«…»` where Lean needs it."
     , "- Only what the templates of the packages translated together reach is translated."
     , "- Records become structures with `encode`/`decode` to `LedgerModel.Value`, fields positional,"
-    , "  and the round-trip lemma `decode_encode`."
+    , "  and the round-trip lemma `decode_encode`; a derived `==` gets its specification `eq_spec`."
     , "- Every definition is a function into `LF`, or into `Update` if its type ends in `Update`;"
     , "  a pure subexpression stays a Lean term, `let` stays `let`, `case` becomes `match`."
     , "- A template becomes a `Template` value `<T>.template`, each choice a `Choice` value"
@@ -525,6 +525,12 @@ reachedDataTypes w order = pure (go S.empty direct)
 -- known structs, which reduce to the methods; a function argument (@foldr (++)@) becomes part
 -- of the instance. Under coherence the dictionaries are determined by the types; a function
 -- argument is not, and two instances with the same name are an error ('checkInstNames').
+--
+-- Every type argument is part of an instance, even one no dictionary depends on, so each new
+-- type multiplies the instances and their link lemmas: TODO(stdlib-polymorphism). The instances
+-- go to the first target package's file, so a separate run translates them again under the same
+-- names; the same holds for any statically linked package, interface packages included:
+-- TODO(dalf-sharing).
 lookupVal :: Bundle -> Qualified ExprValName -> Maybe DefValue
 lookupVal w q = M.lookup (qualPid q, qualModule q, qualObject q) (wAllVals w)
 
@@ -979,6 +985,50 @@ valueDecl env v = do
         [ "/-- LF: `" <> moduleNs env <> ":" <> unExprValName (dvalName v) <> "`" <> loc (dvalLocation v) <> " -/"
         , "@[daml_gen] def " <> ident (unExprValName (dvalName v)) <> " " <> T.unwords params <> " :" ]
         ++ defn ("    " <> res <> " :=") ls' ++ [""]
+        ++ maybe [] (eqSpec env (ident (unExprValName (dvalName v)))) (derivedEq env v)
+
+-- | The record whose derived @==@ a definition is: named @$c==…@, of type @R -> R -> Bool@ for a
+-- record @R@ of the target packages, and of the shape damlc derives: the fields of both sides
+-- bound in order, then a chain of builtin @EQUAL@s, field by field, that stops at the first
+-- @false@. A hand-written instance of another shape gets no specification.
+derivedEq :: Env -> DefValue -> Maybe (Qualified TypeConName)
+derivedEq env v = do
+    unless ("$c==" `T.isPrefixOf` unExprValName (dvalName v)) Nothing
+    ([TCon q, TCon q'], TBuiltin BTBool) <- pure (splitFun (dvalType v))
+    unless (q == q' && isTarget env q) Nothing
+    DefDataType { dataParams = [], dataCons = DataRecord fs@(_ : _) } <- M.lookup (typeKey q) (wTypes (envWorld env))
+    ([(a, _), (b, _)], ls, r) <- pure (peel [TCon q, TCon q] (dvalBody v))
+    let (ls', r') = lets (mkELets ls r)
+        bound = [ (x, (y, f)) | Binding (x, _) (ERecProj _ f (EVar y)) <- ls' ]
+        side y = [ x | (x, (y', _)) <- bound, y' == y ]
+        isEq f e = case collectApps e of
+            (EBuiltinFun BEEqual, [Left _, Right (EVar x), Right (EVar y)]) ->
+                lookup x bound == Just (a, f) && lookup y bound == Just (b, f)
+            _ -> False
+        chain [(f, _)] e = isEq f e
+        chain ((f, _) : rest) (ECase e alts)
+            | [t] <- [ x | CaseAlternative (CPBool True) x <- alts ]
+            , [EBuiltinFun (BEBool False)] <- [ x | CaseAlternative (CPBool False) x <- alts ]
+            , length alts == 2 = isEq f e && chain rest t
+        chain _ _ = False
+    unless (length bound == length ls' && length (side a) == length fs && length (side b) == length fs) Nothing
+    unless (chain fs r') Nothing
+    pure q
+  where
+    lets (ELet bd e) = let (bs, r) = lets e in (bd : bs, r)
+    lets e = ([], e)
+
+-- | The specification of a derived @==@: equality, in @daml_gen@ as a pre-rewrite (@↓@), so
+-- that unfolding proofs see @decide (a = b)@ instead of the field-by-field @match@.
+eqSpec :: Env -> Text -> Qualified TypeConName -> [Text]
+eqSpec env f q =
+    [ "/-- The derived `==` is equality. -/"
+    , "@[daml_gen ↓] theorem " <> t <> ".eq_spec (a b : " <> t <> ") : " <> f <> " a b = pure (decide (a = b)) := by"
+    , "  cases a; cases b"
+    , "  simp only [" <> f <> ", daml_gen, " <> t <> ".mk.injEq]"
+    , "  congr 1; grind"
+    , "" ]
+  where t = tyConRef env q
 
 -- | An instance of a library definition, from the root namespace, like 'valueDecl'.
 instDecl :: Env -> InstKey -> G [Text]
