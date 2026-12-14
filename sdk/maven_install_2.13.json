@@ -5,45 +5,45 @@
     "ch.qos.logback:logback-core": -1645228219,
     "com.auth0:java-jwt": 1268142488,
     "com.chuusai:shapeless_2.13": 1890991721,
-    "com.daml:base-errors_2.13": 1625252712,
-    "com.daml:bindings-java": 455903027,
-    "com.daml:community-admin-api_2.13": -1113172871,
-    "com.daml:community-base_2.13": -1341688916,
-    "com.daml:contextualized-logging_2.13": 818641898,
-    "com.daml:crypto_2.13": -1202554824,
-    "com.daml:daml-grpc-utils_2.13": -2011653164,
-    "com.daml:daml-jwt_2.13": 705301069,
-    "com.daml:daml-lf-api-type-signature_2.13": -771160783,
-    "com.daml:daml-lf-archive-encoder_2.13": 2102455120,
-    "com.daml:daml-lf-archive_2.13": 1418835521,
-    "com.daml:daml-lf-data_2.13": 1628447267,
-    "com.daml:daml-lf-encoder_2.13": -1733630693,
-    "com.daml:daml-lf-engine_2.13": 330283899,
-    "com.daml:daml-lf-ide-ledger_2.13": 960114469,
-    "com.daml:daml-lf-interpreter_2.13": 274282617,
-    "com.daml:daml-lf-language_2.13": 460623569,
-    "com.daml:daml-lf-parser_2.13": 4230808,
-    "com.daml:daml-lf-stable-packages_2.13": 1668868862,
-    "com.daml:daml-lf-transaction_2.13": 830551517,
-    "com.daml:daml-lf-upgrade-check_2.13": -2132672362,
-    "com.daml:daml-lf-validation_2.13": 1276446450,
-    "com.daml:daml-resources_2.13": 1773194155,
-    "com.daml:daml-tls_2.13": 1579754369,
-    "com.daml:ledger-api-core_2.13": 204183575,
-    "com.daml:ledger-api-proto": 920452461,
-    "com.daml:ledger-api-scala_2.13": -243428954,
-    "com.daml:ledger-api-value_2.13": 435624593,
-    "com.daml:ledger-resources_2.13": 1159867512,
-    "com.daml:logging-entries_2.13": -481111069,
-    "com.daml:magnolify-addon_2.13": -1409662568,
-    "com.daml:nonempty_2.13": 503697687,
-    "com.daml:observability-metrics_2.13": -461312296,
-    "com.daml:ports_2.13": 1434997267,
-    "com.daml:rs-grpc-bridge_2.13": -2004951101,
-    "com.daml:rs-grpc-pekko_2.13": -656122408,
-    "com.daml:scala-utils_2.13": 980866475,
-    "com.daml:testing-utils_2.13": -1175335883,
-    "com.daml:util-observability_2.13": -1066298291,
+    "com.daml:base-errors_2.13": -1840071732,
+    "com.daml:bindings-java": 1285545879,
+    "com.daml:community-admin-api_2.13": -283530019,
+    "com.daml:community-base_2.13": -512046064,
+    "com.daml:contextualized-logging_2.13": 1648284750,
+    "com.daml:crypto_2.13": -372911972,
+    "com.daml:daml-grpc-utils_2.13": -1182010312,
+    "com.daml:daml-jwt_2.13": 1534943921,
+    "com.daml:daml-lf-api-type-signature_2.13": 58482069,
+    "com.daml:daml-lf-archive-encoder_2.13": -1362869324,
+    "com.daml:daml-lf-archive_2.13": -2046488923,
+    "com.daml:daml-lf-data_2.13": -1836877177,
+    "com.daml:daml-lf-encoder_2.13": -903987841,
+    "com.daml:daml-lf-engine_2.13": 1159926751,
+    "com.daml:daml-lf-ide-ledger_2.13": 1789757321,
+    "com.daml:daml-lf-interpreter_2.13": 1103925469,
+    "com.daml:daml-lf-language_2.13": 1290266421,
+    "com.daml:daml-lf-parser_2.13": 833873660,
+    "com.daml:daml-lf-stable-packages_2.13": -1796455582,
+    "com.daml:daml-lf-transaction_2.13": 1660194369,
+    "com.daml:daml-lf-upgrade-check_2.13": -1303029510,
+    "com.daml:daml-lf-validation_2.13": 2106089302,
+    "com.daml:daml-resources_2.13": -1692130289,
+    "com.daml:daml-tls_2.13": -1885570075,
+    "com.daml:ledger-api-core_2.13": 1033826427,
+    "com.daml:ledger-api-proto": 1750095313,
+    "com.daml:ledger-api-scala_2.13": 586213898,
+    "com.daml:ledger-api-value_2.13": 1265267445,
+    "com.daml:ledger-resources_2.13": 1989510364,
+    "com.daml:logging-entries_2.13": 348531783,
+    "com.daml:magnolify-addon_2.13": -580019716,
+    "com.daml:nonempty_2.13": 1333340539,
+    "com.daml:observability-metrics_2.13": 368330556,
+    "com.daml:ports_2.13": -2030327177,
+    "com.daml:rs-grpc-bridge_2.13": -1175308249,
+    "com.daml:rs-grpc-pekko_2.13": 173520444,
+    "com.daml:scala-utils_2.13": 1810509327,
+    "com.daml:testing-utils_2.13": -345693031,
+    "com.daml:util-observability_2.13": -236655439,
     "com.eed3si9n.jarjarabrams:jarjar-abrams-assembly_2.12": -80051761,
     "com.github.scopt:scopt_2.13": -1045082748,
     "com.google.android:annotations": 1910180409,
@@ -141,118 +141,118 @@
     "com.auth0:jwks-rsa:jar:sources": 22837624,
     "com.chuusai:shapeless_2.13": 2069127382,
     "com.chuusai:shapeless_2.13:jar:sources": -502707430,
-    "com.daml:base-errors_2.13": -1528772576,
-    "com.daml:base-errors_2.13:jar:sources": 1808616004,
-    "com.daml:base-validation_2.13": 1742798629,
-    "com.daml:base-validation_2.13:jar:sources": -1522726817,
-    "com.daml:bindings-java": 747828914,
-    "com.daml:bindings-java:jar:sources": 1881199118,
-    "com.daml:blake2b_2.13": -733535328,
-    "com.daml:blake2b_2.13:jar:sources": 1875151868,
-    "com.daml:community-admin-api_2.13": 1254890483,
-    "com.daml:community-admin-api_2.13:jar:sources": 693280837,
-    "com.daml:community-base_2.13": 1918827750,
-    "com.daml:community-base_2.13:jar:sources": 831063140,
-    "com.daml:community-common_2.13": -1411752153,
-    "com.daml:community-common_2.13:jar:sources": -1585415269,
-    "com.daml:contextualized-logging_2.13": 296634041,
-    "com.daml:contextualized-logging_2.13:jar:sources": 4741183,
-    "com.daml:crypto_2.13": -744689273,
-    "com.daml:crypto_2.13:jar:sources": 797641141,
-    "com.daml:daml-grpc-utils_2.13": -1447863638,
-    "com.daml:daml-grpc-utils_2.13:jar:sources": 113959094,
-    "com.daml:daml-jwt_2.13": 1517145583,
-    "com.daml:daml-jwt_2.13:jar:sources": -947833075,
-    "com.daml:daml-lf-api-type-signature_2.13": -541922081,
-    "com.daml:daml-lf-api-type-signature_2.13:jar:sources": -1418882628,
-    "com.daml:daml-lf-archive-encoder_2.13": 993770743,
-    "com.daml:daml-lf-archive-encoder_2.13:jar:sources": -349988230,
-    "com.daml:daml-lf-archive_2.13": -1084154007,
-    "com.daml:daml-lf-archive_2.13:jar:sources": -715141061,
-    "com.daml:daml-lf-data_2.13": -40314644,
-    "com.daml:daml-lf-data_2.13:jar:sources": 940238281,
-    "com.daml:daml-lf-encoder_2.13": 1905937631,
-    "com.daml:daml-lf-encoder_2.13:jar:sources": -249473117,
-    "com.daml:daml-lf-engine_2.13": -249825319,
-    "com.daml:daml-lf-engine_2.13:jar:sources": 837404504,
-    "com.daml:daml-lf-ide-ledger_2.13": -889680034,
-    "com.daml:daml-lf-ide-ledger_2.13:jar:sources": 411734457,
-    "com.daml:daml-lf-interpreter_2.13": 1749733451,
-    "com.daml:daml-lf-interpreter_2.13:jar:sources": 1777948966,
-    "com.daml:daml-lf-language_2.13": 1274787683,
-    "com.daml:daml-lf-language_2.13:jar:sources": 626861298,
-    "com.daml:daml-lf-parser_2.13": 1698195307,
-    "com.daml:daml-lf-parser_2.13:jar:sources": 1683101828,
-    "com.daml:daml-lf-snapshot-proto_2.13": 938982639,
-    "com.daml:daml-lf-snapshot-proto_2.13:jar:sources": -1070951967,
-    "com.daml:daml-lf-stable-packages_2.13": 145423727,
-    "com.daml:daml-lf-stable-packages_2.13:jar:sources": 1090386233,
-    "com.daml:daml-lf-transaction_2.13": 51265673,
-    "com.daml:daml-lf-transaction_2.13:jar:sources": -1662279152,
-    "com.daml:daml-lf-upgrade-check_2.13": -2057929297,
-    "com.daml:daml-lf-upgrade-check_2.13:jar:sources": -2130049056,
-    "com.daml:daml-lf-validation_2.13": 1127203304,
-    "com.daml:daml-lf-validation_2.13:jar:sources": -1007532718,
-    "com.daml:daml-resources_2.13": -682174509,
-    "com.daml:daml-resources_2.13:jar:sources": -901856274,
-    "com.daml:daml-tls_2.13": -227878592,
-    "com.daml:daml-tls_2.13:jar:sources": -1471224779,
-    "com.daml:executors_2.13": 1314825112,
-    "com.daml:executors_2.13:jar:sources": 1369298726,
-    "com.daml:google-common-protos-scala_2.13": 1688214708,
-    "com.daml:google-common-protos-scala_2.13:jar:sources": -551298341,
-    "com.daml:kms-driver-api_2.13": -1519577975,
-    "com.daml:kms-driver-api_2.13:jar:sources": -913216375,
-    "com.daml:ledger-api-core_2.13": 1294272928,
-    "com.daml:ledger-api-core_2.13:jar:sources": 239080013,
-    "com.daml:ledger-api-proto": 1014459325,
-    "com.daml:ledger-api-proto:jar:sources": 1637714972,
-    "com.daml:ledger-api-scala_2.13": -542634632,
-    "com.daml:ledger-api-scala_2.13:jar:sources": -544976973,
-    "com.daml:ledger-api-size-config_2.13": 803408870,
-    "com.daml:ledger-api-size-config_2.13:jar:sources": 1390207830,
-    "com.daml:ledger-api-value-proto": -1370172458,
-    "com.daml:ledger-api-value-proto:jar:sources": 726747732,
-    "com.daml:ledger-api-value_2.13": -2078630275,
-    "com.daml:ledger-api-value_2.13:jar:sources": -1447091246,
-    "com.daml:ledger-resources_2.13": 312619027,
-    "com.daml:ledger-resources_2.13:jar:sources": 270601817,
-    "com.daml:logging-entries_2.13": 673102478,
-    "com.daml:logging-entries_2.13:jar:sources": -914284261,
-    "com.daml:magnolify-addon_2.13": 1548416185,
-    "com.daml:magnolify-addon_2.13:jar:sources": -387079044,
-    "com.daml:nameof_2.13": 853143554,
-    "com.daml:nameof_2.13:jar:sources": 1842363495,
-    "com.daml:nonempty_2.13": 226929109,
-    "com.daml:nonempty_2.13:jar:sources": -433840966,
-    "com.daml:observability-metrics_2.13": -603487885,
-    "com.daml:observability-metrics_2.13:jar:sources": 1729390326,
-    "com.daml:observability-tracing_2.13": -546043376,
-    "com.daml:observability-tracing_2.13:jar:sources": -578777763,
-    "com.daml:ports_2.13": 110773588,
-    "com.daml:ports_2.13:jar:sources": -2121422132,
-    "com.daml:resources-grpc_2.13": -457665288,
-    "com.daml:resources-grpc_2.13:jar:sources": -1536192353,
-    "com.daml:resources-pekko_2.13": -908380583,
-    "com.daml:resources-pekko_2.13:jar:sources": -1058237758,
-    "com.daml:rs-grpc-bridge_2.13": -1549448182,
-    "com.daml:rs-grpc-bridge_2.13:jar:sources": 416137902,
-    "com.daml:rs-grpc-pekko_2.13": 873672599,
-    "com.daml:rs-grpc-pekko_2.13:jar:sources": -2119485758,
-    "com.daml:scala-utils_2.13": -1268816449,
-    "com.daml:scala-utils_2.13:jar:sources": -992592555,
-    "com.daml:slick-fork_2.13": -1447394878,
-    "com.daml:slick-fork_2.13:jar:sources": -1913286752,
-    "com.daml:testing-utils_2.13": -2093866212,
-    "com.daml:testing-utils_2.13:jar:sources": 647276157,
-    "com.daml:traffic-enforcement-api_2.13": -1266418473,
-    "com.daml:traffic-enforcement-api_2.13:jar:sources": 1536217966,
-    "com.daml:util-external_2.13": -1392223697,
-    "com.daml:util-external_2.13:jar:sources": -1347507392,
-    "com.daml:util-observability_2.13": 786793185,
-    "com.daml:util-observability_2.13:jar:sources": 489131907,
-    "com.daml:wartremover-annotations_2.13": -392408757,
-    "com.daml:wartremover-annotations_2.13:jar:sources": 1993835062,
+    "com.daml:base-errors_2.13": -1195679424,
+    "com.daml:base-errors_2.13:jar:sources": 2145308661,
+    "com.daml:base-validation_2.13": -1567774738,
+    "com.daml:base-validation_2.13:jar:sources": 195258847,
+    "com.daml:bindings-java": 837997017,
+    "com.daml:bindings-java:jar:sources": 2127286832,
+    "com.daml:blake2b_2.13": -1826498750,
+    "com.daml:blake2b_2.13:jar:sources": 1706229224,
+    "com.daml:community-admin-api_2.13": 2011471055,
+    "com.daml:community-admin-api_2.13:jar:sources": -1278319670,
+    "com.daml:community-base_2.13": 1831367435,
+    "com.daml:community-base_2.13:jar:sources": -1696131631,
+    "com.daml:community-common_2.13": 1095563840,
+    "com.daml:community-common_2.13:jar:sources": -824484231,
+    "com.daml:contextualized-logging_2.13": -871268528,
+    "com.daml:contextualized-logging_2.13:jar:sources": -97354183,
+    "com.daml:crypto_2.13": 1726182681,
+    "com.daml:crypto_2.13:jar:sources": 1077126548,
+    "com.daml:daml-grpc-utils_2.13": -1383599380,
+    "com.daml:daml-grpc-utils_2.13:jar:sources": -84215144,
+    "com.daml:daml-jwt_2.13": 1134248547,
+    "com.daml:daml-jwt_2.13:jar:sources": -784346958,
+    "com.daml:daml-lf-api-type-signature_2.13": -2122260167,
+    "com.daml:daml-lf-api-type-signature_2.13:jar:sources": 1496063583,
+    "com.daml:daml-lf-archive-encoder_2.13": 2108380056,
+    "com.daml:daml-lf-archive-encoder_2.13:jar:sources": -503425967,
+    "com.daml:daml-lf-archive_2.13": 2117266231,
+    "com.daml:daml-lf-archive_2.13:jar:sources": 1682512120,
+    "com.daml:daml-lf-data_2.13": 351144754,
+    "com.daml:daml-lf-data_2.13:jar:sources": -1338302945,
+    "com.daml:daml-lf-encoder_2.13": -131878197,
+    "com.daml:daml-lf-encoder_2.13:jar:sources": -1588904206,
+    "com.daml:daml-lf-engine_2.13": 1835181956,
+    "com.daml:daml-lf-engine_2.13:jar:sources": -830080851,
+    "com.daml:daml-lf-ide-ledger_2.13": 106651863,
+    "com.daml:daml-lf-ide-ledger_2.13:jar:sources": -991516924,
+    "com.daml:daml-lf-interpreter_2.13": -566986903,
+    "com.daml:daml-lf-interpreter_2.13:jar:sources": 777985037,
+    "com.daml:daml-lf-language_2.13": -772657687,
+    "com.daml:daml-lf-language_2.13:jar:sources": -1041932625,
+    "com.daml:daml-lf-parser_2.13": 2074304722,
+    "com.daml:daml-lf-parser_2.13:jar:sources": 548937080,
+    "com.daml:daml-lf-snapshot-proto_2.13": -654615592,
+    "com.daml:daml-lf-snapshot-proto_2.13:jar:sources": 1595855073,
+    "com.daml:daml-lf-stable-packages_2.13": -1433589390,
+    "com.daml:daml-lf-stable-packages_2.13:jar:sources": -1982698086,
+    "com.daml:daml-lf-transaction_2.13": -1636686824,
+    "com.daml:daml-lf-transaction_2.13:jar:sources": 33650362,
+    "com.daml:daml-lf-upgrade-check_2.13": 878052356,
+    "com.daml:daml-lf-upgrade-check_2.13:jar:sources": -372002138,
+    "com.daml:daml-lf-validation_2.13": -1475731748,
+    "com.daml:daml-lf-validation_2.13:jar:sources": 527720441,
+    "com.daml:daml-resources_2.13": 254819462,
+    "com.daml:daml-resources_2.13:jar:sources": 507813578,
+    "com.daml:daml-tls_2.13": 1516014883,
+    "com.daml:daml-tls_2.13:jar:sources": -178351907,
+    "com.daml:executors_2.13": -1898659439,
+    "com.daml:executors_2.13:jar:sources": -1282670084,
+    "com.daml:google-common-protos-scala_2.13": 2129050673,
+    "com.daml:google-common-protos-scala_2.13:jar:sources": 871853818,
+    "com.daml:kms-driver-api_2.13": 767538102,
+    "com.daml:kms-driver-api_2.13:jar:sources": -1404664043,
+    "com.daml:ledger-api-core_2.13": 1803689779,
+    "com.daml:ledger-api-core_2.13:jar:sources": -2135439781,
+    "com.daml:ledger-api-proto": -1380700410,
+    "com.daml:ledger-api-proto:jar:sources": 248987064,
+    "com.daml:ledger-api-scala_2.13": 131665465,
+    "com.daml:ledger-api-scala_2.13:jar:sources": -329862305,
+    "com.daml:ledger-api-size-config_2.13": 164874059,
+    "com.daml:ledger-api-size-config_2.13:jar:sources": -1225943484,
+    "com.daml:ledger-api-value-proto": 693127122,
+    "com.daml:ledger-api-value-proto:jar:sources": -1997994192,
+    "com.daml:ledger-api-value_2.13": 2114095606,
+    "com.daml:ledger-api-value_2.13:jar:sources": -49176583,
+    "com.daml:ledger-resources_2.13": -812446921,
+    "com.daml:ledger-resources_2.13:jar:sources": -643266252,
+    "com.daml:logging-entries_2.13": -2014668949,
+    "com.daml:logging-entries_2.13:jar:sources": -543202261,
+    "com.daml:magnolify-addon_2.13": 386062670,
+    "com.daml:magnolify-addon_2.13:jar:sources": -975139533,
+    "com.daml:nameof_2.13": 2000716442,
+    "com.daml:nameof_2.13:jar:sources": -1170265839,
+    "com.daml:nonempty_2.13": 701884667,
+    "com.daml:nonempty_2.13:jar:sources": -1598369403,
+    "com.daml:observability-metrics_2.13": -1373477195,
+    "com.daml:observability-metrics_2.13:jar:sources": -497755299,
+    "com.daml:observability-tracing_2.13": -903130594,
+    "com.daml:observability-tracing_2.13:jar:sources": -35337211,
+    "com.daml:ports_2.13": -1062081319,
+    "com.daml:ports_2.13:jar:sources": 424978890,
+    "com.daml:resources-grpc_2.13": 229806696,
+    "com.daml:resources-grpc_2.13:jar:sources": -1185297441,
+    "com.daml:resources-pekko_2.13": -1551309420,
+    "com.daml:resources-pekko_2.13:jar:sources": -85385131,
+    "com.daml:rs-grpc-bridge_2.13": -429973247,
+    "com.daml:rs-grpc-bridge_2.13:jar:sources": 1958163341,
+    "com.daml:rs-grpc-pekko_2.13": -325528923,
+    "com.daml:rs-grpc-pekko_2.13:jar:sources": -1385393262,
+    "com.daml:scala-utils_2.13": -1074066299,
+    "com.daml:scala-utils_2.13:jar:sources": -1300800960,
+    "com.daml:slick-fork_2.13": 1227121257,
+    "com.daml:slick-fork_2.13:jar:sources": 1299645845,
+    "com.daml:testing-utils_2.13": -100580752,
+    "com.daml:testing-utils_2.13:jar:sources": -121315878,
+    "com.daml:traffic-enforcement-api_2.13": 259143392,
+    "com.daml:traffic-enforcement-api_2.13:jar:sources": 1452226644,
+    "com.daml:util-external_2.13": 228910680,
+    "com.daml:util-external_2.13:jar:sources": -1981060356,
+    "com.daml:util-observability_2.13": -971801021,
+    "com.daml:util-observability_2.13:jar:sources": -1567250861,
+    "com.daml:wartremover-annotations_2.13": 788696680,
+    "com.daml:wartremover-annotations_2.13:jar:sources": -752458974,
     "com.eed3si9n.jarjarabrams:jarjar-abrams-assembly_2.12": -13855911,
     "com.eed3si9n.jarjarabrams:jarjar-abrams-assembly_2.12:jar:sources": 350416343,
     "com.fasterxml.jackson.core:jackson-annotations": 1510045172,
@@ -952,395 +952,395 @@
     },
     "com.daml:base-errors_2.13": {
       "shasums": {
-        "jar": "2d24c34a1ef25235e379ae981104359737bdcbaf1e63357269f8a3a8a1d0f14d",
-        "sources": "94b8b0611aaa81215ac03d66ed884c5b05de142f0f5b5a6a60c442a169eac5c7"
+        "jar": "377739f5c8ba18a7cbc49594c318832c5765feefeb9d8a64edb96936303576c3",
+        "sources": "a63f6dfa8dba6d637ec37c15465b12e5cfcc5c9081c8d39eb57a10827cdda47c"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:base-validation_2.13": {
       "shasums": {
-        "jar": "cd546e0364fc90589147c9d627e772f814f517abc6ed0b253e38a209d9087759",
-        "sources": "5d72e50cd33f501655b3dd6b997497f0c7769b21d826f2f847a882b59bb3d01c"
+        "jar": "a52997145f7a6d00f2781452d266633739d00f8082506db427f4ded575189497",
+        "sources": "7b6971c8ec383b004fcb3c16d64b97281432480d09a7014f6c189e46c80f843b"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:bindings-java": {
       "shasums": {
-        "jar": "555ddae3eeae8b6d2ae7840c24081bb649c0610bf4ed44c68361fc288b87d523",
-        "sources": "f9c6e6924e5a9948c259403c75b8ae70bf73ed61db0f0ecbef11d248de3c6809"
+        "jar": "948d0ad003cb51f77b488202268502a04d58711686aa6d1f2d7988939f8c0db5",
+        "sources": "cb361449e5bdeb974b8dee00c0efd444a643f71d18de84704875ef3632bddb58"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:blake2b_2.13": {
       "shasums": {
-        "jar": "1a17387c1896f6858fc8b3051f789acc2496369a9d259f40298a854c4a65bea2",
-        "sources": "52e318405a1f29cf2d35231cab47e8ad1b6685449a96da4033f1de0264f745bb"
+        "jar": "08ef15a4fd7421004f7757e1b25486e4b3047e7ba118158c998d35762144ee3c",
+        "sources": "ca57337999e54bc3790ba7f71890e2f2c9d7f08bf0ff615cd33409d68ad8e36b"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:community-admin-api_2.13": {
       "shasums": {
-        "jar": "06e2929367a296f6e6a0a67ff1b551d082633eca2f6d7b76857e1f204dbd5252",
-        "sources": "9f284e8e9aa23307bd28f166b515c9c901af63fbc3539816b5f91a33ece11d4d"
+        "jar": "30b35e6177452813d8046935c9fa119135fa05c815970fdbe2a008dffac0c0ef",
+        "sources": "bcb6dc403fcfe2c5883590f212df05b8ecbf484aa288dd6916b1a9c8256e5edd"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:community-base_2.13": {
       "shasums": {
-        "jar": "103306838f5324172235c7c6d60470de65fbd3a683549136ca8e063dafa26ab3",
-        "sources": "a2c3e1dbcbe2dc734985d701e3634f0fdde48a134c10ec6e14a5bc5608017b54"
+        "jar": "146ece004f8cf442c73cf3fed1eede1677703e6fe1813b8cd20082f90ed63d3b",
+        "sources": "5585588a56593ad57098ce88f295d07e085a806fa5c2ebe236cd69015ae74baf"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:community-common_2.13": {
       "shasums": {
-        "jar": "d6cf7727f4ab0450b359bb14569faf8987df590fc92dc309ca8e7b5604a123f8",
-        "sources": "0edc5b52d54a270464f0f00eb76ca1968be7dd121bc7e74f6ceefd5b43d9151e"
+        "jar": "882c96fef4bb0ac0590d0a7472eba52da312a178f08aaa359edd2402c69635ed",
+        "sources": "b1e7a528605884e598d12306135f0a00d850322e36af81d0353d5b4859100b56"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:contextualized-logging_2.13": {
       "shasums": {
-        "jar": "6fc46d795e446946f5fcd813362a16591b9245b7ea00c091d55345a7078853cf",
-        "sources": "a18b05b96b013410e8fcb4c32c20c81557d80d78a5350e7d0172dffc1aee79c7"
+        "jar": "8a14df3d8f35f07283cbff7c5bc0d019b43ab75918fed1f5d419f97f2b8968a0",
+        "sources": "140d54e2d6a6cb92715428dc35bb4a353ae9c629b9ffc0bc37996544b35885fc"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:crypto_2.13": {
       "shasums": {
-        "jar": "1c145d9c15df822e90f2ee3319760181e452dac39fb4694b986b495827affde4",
-        "sources": "d7c1cfa8f8d4eba73558209b8696696d0ba7ae54d40459e02e35e3391e1f2c4f"
+        "jar": "b6631a6da022a1621ad6cd336e2f39b3cb32e2bfe937774684c9ca57c20d3fef",
+        "sources": "d30142a8877ba44de8ed0d1441a4a611c7e6d84babe4dd21b065c3049222d507"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-grpc-utils_2.13": {
       "shasums": {
-        "jar": "77d1d0890a646973744379527f02ce0a74d6ebdb04f09b388139c4a9cd8a276b",
-        "sources": "896f5e5b33c5f01108489bd487e46f59b0138e2160892ceac4015a3ea6c73c6b"
+        "jar": "fa766413db609df7537ca68dbe46e3de79c33b8a03baf3d38a318aff7d820899",
+        "sources": "067f52fed1d082e97b82e5f3c0ced6c316c5169f3cb6a1699a2be400ce8ac92c"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-jwt_2.13": {
       "shasums": {
-        "jar": "ce7bf70efb69395411724adeda53dc83b4475e04723d271c93b70792c0ca967f",
-        "sources": "2dad3ed61b62f48f13cc89e014b89be5b72b70ea16b454386f1b7ce539490a14"
+        "jar": "d01561be4520d5981706f3323b56bb8c9f20fcae350d3bb556adb61de5444a78",
+        "sources": "354051d8ce610c4e617405f71124c865ce295ba3ee6b9b4c0fcf9bf84cbe0fb1"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-api-type-signature_2.13": {
       "shasums": {
-        "jar": "afbd910ec93829d53d7b1b0ecb2c9da4c40fb2abcf385b30150d06a2540b7966",
-        "sources": "360c966a55e89fd44fba08d75401d6137cc25a59769eb5057a4fb2c93f41043e"
+        "jar": "7cc6214b5218ed851815790f9b5919aa3256aa907a52c2d5b1f0a14ba77b61c1",
+        "sources": "bee1fcf225d0c1389443d62a057817c787fbb09ce8375ebc0c8d611d818c43eb"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-archive-encoder_2.13": {
       "shasums": {
-        "jar": "53071573cad11c9294ba04fb87be03a71d22e78a680647e1f11e393d26f33100",
-        "sources": "49e73bdbb536d5a5a6827f343bccbff2d6ef2e6a2087f30377237df9a53fb44e"
+        "jar": "24cc1dafe5e6ce814930c26efc8111f92d2d59fb38e22f0f50d8b0516c75a1f3",
+        "sources": "6a0543d8fdc89d3615e7df37abe7baacab7f614838e3664f754993ef964fb811"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-archive_2.13": {
       "shasums": {
-        "jar": "d9662d7ffb9507bce758aef97daea999cf5e6206b8f9d9503dbc0d2bf331419e",
-        "sources": "577e9be50f061fee06d6accb060bfb2da72eb95450de8774debcaebd2dd908fd"
+        "jar": "ba43fe21eac1ee8af6dd2e843dacd9002f3d3e6bf2ba963ee74a4094ff8a0a59",
+        "sources": "8a1748d0b9d3abedd07a54a3cf25e6a124de0121304c210a9b2ab1255bf57efd"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-data_2.13": {
       "shasums": {
-        "jar": "3c132a1b9079c0d7d204b3224a27eedfa9a1727f05fb18ef5000542af28c5aff",
-        "sources": "c59a6d44f05d82fd3d39aa078a7a75ca4227ee6354e4f0f3e83ba33f1b3cbfaa"
+        "jar": "b73198c07f628d39726352fdc34eb1c9f3098480277b7a8d81150890f1faaee9",
+        "sources": "188ced0961271ea2e563a1f039ff469f9d52cd3a03895407164474fb31ae2267"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-encoder_2.13": {
       "shasums": {
-        "jar": "c19a698e175665ecf1456e5f5a412dd8e0e428e4ab6fc282b6537c2e7525e343",
-        "sources": "92ff2a0ac9dbfbc9d60f9c0afe846a0e0c5edfe7aaa632f2e01927f97abfef4c"
+        "jar": "9118c25bbeede0e3f65d69160c3ce62e0ea9d28ea08196f485bab2e5e72280f4",
+        "sources": "42697e36d85f70983fbd38e0d150c1eb0e431f3a910913ce90748521165f3cd5"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-engine_2.13": {
       "shasums": {
-        "jar": "be4f810b97cfb0930d61a7af6c4a6feebdd778a8049e9f1ee8283a822b92547d",
-        "sources": "f071c195411d2fc25fb6d79c6755b67522a1e040f9da776e957231f5c31dfc91"
+        "jar": "3676aee4a3b6d35283dec5884f7f399d7940f4951f675a4838d073572b886f2b",
+        "sources": "0446b51e1a20d8da854468c050ed320f879936c64651cecbf1a60d18e41e6293"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-ide-ledger_2.13": {
       "shasums": {
-        "jar": "d5cb8c7e54f82cc12334b78e615f840352f54d4aeea7a2a81f669bf86e9735d2",
-        "sources": "e14ef2c67a7b24a18b71194bfa907ecfbe979deca7fe1e0c8b0899bd8580d49a"
+        "jar": "3dd87eefbe3d8e8043ff75a004f891919b32c52cd32d1e3cb437375add339d8d",
+        "sources": "d32ec96c8d8897d42f4d5f7ee7ea3db40873cf75996862cd75ad97e2da18a552"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-interpreter_2.13": {
       "shasums": {
-        "jar": "4218d7e4105187b90245e393f46392c643f31aeab52cecfe3945c375f88609e9",
-        "sources": "b8f3bda0503e09581b743b369fc5a2900e89fd772e5347e5d5d45c562ca0f8e1"
+        "jar": "23def7242422f817f7d0b3cff250d5ddd27dfce6257d01745057504e851da3a9",
+        "sources": "04659c0a41dc3355f2e9e6e6dcb15273563ab57c53bfe38b72b4f7a2a4eb3877"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-language_2.13": {
       "shasums": {
-        "jar": "a5a789e8cb5c727bfc6f52074d9745fbdb652e708908d54879173dbec3359905",
-        "sources": "6405863508228178b6c912d818f7acdd5ea551a9bcb18528e7c9de4454118731"
+        "jar": "7861e3bac45e1b9ea57c981cc3ab92757ddc678168bef21ebd9c26dd6f221354",
+        "sources": "acca110935295d99d25c723f2a69739491e5079b4d5e49950a6d61a7658eaedd"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-parser_2.13": {
       "shasums": {
-        "jar": "d8a718e79b6518199c3e1c37e3dee198360971cadff6e74e4accf0fd5b412aab",
-        "sources": "2886598024f8a7327408f88ef3f71f9dd739c3dfbb60a4adb4c549689113960d"
+        "jar": "6f8ce37d16c6d3eedb7552b560880cfa8c158ee8992f3208e3661090716a72c3",
+        "sources": "ca2f7f5d173e5a91bb7b73998f3a1efd9304a5bea74bc06bb51a8555b41a7ede"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-snapshot-proto_2.13": {
       "shasums": {
-        "jar": "0b738b617cc12cc1288967e1da4e6f8886f4b7c56ba72a21f2a0e5d2d7113f1e",
-        "sources": "05d25d1f898349ee21854115da131bda2354fd1c519093a08a0a8eb6047a1e2f"
+        "jar": "79a9c38c69178faab1d9012883d0f6caa7f3623436dd4a2a9e46d142615de1c0",
+        "sources": "d4711a6f3659b5fe0a05c62d4a0de83aca1034f9c5a30b308343fa7b84599bf4"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-stable-packages_2.13": {
       "shasums": {
-        "jar": "e66dc4e8bf6122a2ec72c48240a2d57fc37dc2bffec91b94d3111dcdd719057b",
-        "sources": "72481899ac88064c7c893395d1f0800ba5978d253dcac2249517880248534ae1"
+        "jar": "5fa9d254caa4b91c796b2265e313a77be7e55e3796a33c633a364e47b4f6e6b0",
+        "sources": "355f54047498805ed57d956fea3be9f1720dbcec0a1ec5e9681191714d7d83a0"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-transaction_2.13": {
       "shasums": {
-        "jar": "5ea653291c0aad2beb1cfe5feafef1fc3f3977edbe04130312f63edc53d292a9",
-        "sources": "5743e2d2e1bc3a5d2b1a5480274e26e9e0a707488fe0fd2ae7c1fd6efd64f286"
+        "jar": "ed82cf5c51daf684de3c823c37f4a2a54974afb9c928a15fa35ab9280bcadfef",
+        "sources": "6607e24ff046f02d48b020df6e79317701932329dd5868d58f2e12c695d6196e"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-upgrade-check_2.13": {
       "shasums": {
-        "jar": "68365f0e268264b2f3a9f24b97078cd8b73ff830571297c40aa81819cbeee176",
-        "sources": "357e65a3a6d1716d81c023682932d68a2b76c3b0026a4e8d17c04b12027d4436"
+        "jar": "8dcbe1a8a7d3fbc7ebb233f4c3673c0d663ef8ef30758792c9eb50791616b963",
+        "sources": "1cb64a9bbb064bfd4f5aa1d624cf4e54469e21579ce663f96c2f30be47341dbc"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-lf-validation_2.13": {
       "shasums": {
-        "jar": "2e7fbfc2a4d2dbdee2b3338803e303364314431737cc9e43d0db1224bdf40a88",
-        "sources": "eaf8cb80c9918a7bf1c1f594e9f30605d0d6524e9afcabd876f4d6c6b1a35cf7"
+        "jar": "2374fd3f26f4d8cb6a1dbc21e5c65476efdd740d2dc540262c3874237bf91317",
+        "sources": "45b787bda6c173806f187a1c84cd9c03d5b0c73079ebbb0c2bcef1353918733a"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-resources_2.13": {
       "shasums": {
-        "jar": "0fb81c48347748d25bbc595fed1e3ec45015fa28ccd11d54a7b53edce1264ab7",
-        "sources": "ba031b17828b439ea7be99a270d630421b9c8a1a1d434047af3f4cd5a880c232"
+        "jar": "70da1554181b837bba32d735191649ee74584d5d34551417ed3eb649d96026dc",
+        "sources": "ac85c092126d85500908d3c6ccc5ad224829487853f804ec55ad385ad7b8eeba"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:daml-tls_2.13": {
       "shasums": {
-        "jar": "2d433f87117c494a36cff3e7effcaf32ade6d365eace271c24aad7a04049874f",
-        "sources": "5cc3dd4ff69f0a53d5b7018cd7f772cf1e0149cdee51e20ead1088b99917b4b3"
+        "jar": "2e8e125b93362cf2cbb90a4b9dad252d95bac3b5d4ab173f377bcf885219fa2a",
+        "sources": "b852177c19c6b002049024e8be08fc27db6927fa21ed75aad8a32c153bba65c0"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:executors_2.13": {
       "shasums": {
-        "jar": "ce52f3018fed78b6a90ff1d591913b4e94b6d6ffe54a3bfc28ec0e1e24f7f813",
-        "sources": "bb720a3445744a69d6bbfedb4b4d1a2d867b16e055cd17b081012e4d57171ac0"
+        "jar": "85170da9eb4696a9e13b66c2738bccfa79ba5bcedf217151ba192c03d32aa956",
+        "sources": "65feb3efa6bc9564c07955332e0118cf4056a5ad3b968f7a880f0f51085c7103"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:google-common-protos-scala_2.13": {
       "shasums": {
-        "jar": "469a94cc0ac42ffec471d8cbb71bec0842dd146d59e1bb5dfaf43f097386244e",
-        "sources": "82788f68c44529d33b6f322c5d91d5f070ef1abf33cc5cdcee342e5d1e597bff"
+        "jar": "76edbc4b31abaf939bf85eeaff653682e175bbb23f86c75174e5edec8bb97e78",
+        "sources": "6f385e0f4599c0625e73d2bd6b266376787741e8c526f43ea6a32480334f5671"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:kms-driver-api_2.13": {
       "shasums": {
-        "jar": "0cfef5a3ad4106c174114756cba8117b28aba63c879c646dcd8ea8fc91487a48",
-        "sources": "c093b9a3de5e6344ce1689094fb5089be6e43856da83be9e7b1ebf6ce11df947"
+        "jar": "c95efec7a56b28377c5e38ae59696a027194b116d254bb2e9a67c0713414105b",
+        "sources": "1395e27179987503f81bab239b72c3b87d410676ae62760a37424059981852f3"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-api-core_2.13": {
       "shasums": {
-        "jar": "5041d177d2fa0d3b8bb5beae78cd7cad17ca4dc56baac3af347914bab5a4bcd9",
-        "sources": "d81e87c8e19b82a12d59d54215a1484dd6ff6867dba5ca5e5986e1a80068234b"
+        "jar": "ab3f354c9a5ff336818e2eaf7105e249da676b4bbfc44dcf90f1803711565768",
+        "sources": "a517403baa5bac2b4606490274144915000cf5e47e8f358d23b33198963c679f"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-api-proto": {
       "shasums": {
-        "jar": "46b87930ff442d2ad633dcf20a9337009dc93a660f75274a5a5c310b3e8e8773",
-        "sources": "37b5a78d316ffed4a7c1444a7c0f8b1b95327d5a0060e8ffe58e56a19bf263ed"
+        "jar": "be3ebd4bfada11292da1b3a1738226398fd939dece793b3e1792db1a8135f3dc",
+        "sources": "9af2df40d3403f130e2030f9cdc640554012c6ea0e59e78afdc9fe3943b27196"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-api-scala_2.13": {
       "shasums": {
-        "jar": "6ac653102da601ee38a0e11605e5e65f763b951f0baccce6ffcd4ae4e6606fb1",
-        "sources": "e6dcfb0e6f9951a13f6766823eccee7551ae3c085f881ac1ea64ee06ddcb5809"
+        "jar": "fafd6da55f216948d37b57b2869e808d7f493a2e20b864202aa62912e4158e26",
+        "sources": "ec9cd9c8c3463cf364d7a2009ffb13d27a2e5a5a95f90303af875fea9b742d8f"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-api-size-config_2.13": {
       "shasums": {
-        "jar": "b84e3ae9a143771da22b52bd27af196a846dddf71703b96b586e4fcfe0bb4c99",
-        "sources": "2ed2f6c936a9cb72bf0070fe2455314ac21ba4b25b669945a4c637f5136894fb"
+        "jar": "648d13f30f9e82e1ed98758669461174b10243eeb9c498d94e5cf7034f011c8c",
+        "sources": "0243e7fe67b7890f63558deafe468e125a0e4cbeabbaf3ecfce71f37cd941015"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-api-value-proto": {
       "shasums": {
-        "jar": "8ccec3edf82e37e94035e50d7237e8f6082f083173a1eed6bf72a6ec58f54dca",
-        "sources": "c42cc021632ee707b15af22bc99a378268d82c1b57093a56ce8ca996faad66f6"
+        "jar": "fa73d796bffedef26b76a6946fe14438c4349000286bd76fd807de45249a5f53",
+        "sources": "36796068d9ac9c6820e44a0876cf0d282e3e3c59a8b7f113324242ff0507e743"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-api-value_2.13": {
       "shasums": {
-        "jar": "eb17ea295ba8f4073a7dd39482a25fc3d348d3fe4dbd5409594a17a0c7ae8efb",
-        "sources": "ee5838640122b517c5686af78cb51fef2a65211aad0db6bb17703b138d84822b"
+        "jar": "5f892f0be2ae6f58cf88a9ce5a6e311b3734a3560e56ee01f90426a6bfa50b32",
+        "sources": "35a301f56f9016bd39ff324fa6fea19a85838b210e19abe63f96d71098d905ad"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ledger-resources_2.13": {
       "shasums": {
-        "jar": "964a681a99393f0c2c9130f809fd8f8c99560b47970538a5c00042f90f837dc7",
-        "sources": "a085def8277e4e27273bbd389e6301e03a8098245d744e3c6c89de96cc6553c5"
+        "jar": "bf635f30187448f318ab638712ff0d07caf5fee03dc13cbd5205ac15fde50a1d",
+        "sources": "659ba026936ebcbd5ae6ac5af824dd6bba27b494b67c5a61a3f5321e940febfb"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:logging-entries_2.13": {
       "shasums": {
-        "jar": "f2c57d1ef9e3f3ce9272907e34a60d21b36ea889147d97e5b8ca83c3d81e7695",
-        "sources": "1c996041965f6d5518c9cbf799c135519ecf8c82317838aa54c091426840cee2"
+        "jar": "d0f448930bc88709c6721a0c4df9d75e63ef0cf1502c0881f0c96e9257469ced",
+        "sources": "48693dcc7d61e600b12e649e4fcd7dfe851771315b197348699be718603f9480"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:magnolify-addon_2.13": {
       "shasums": {
-        "jar": "78bbf73862ba68bbd47d78b2b7685aa67edac905de7028b83d2fe5d916be4463",
-        "sources": "a52f5c18d7e3c277d5ed40a001a2197d39f86938fedc66156cf412562a461cb5"
+        "jar": "af3d67402f3ec8fb1a98c0b82f205497f062d281bcbca1b44f7cfac3818f9064",
+        "sources": "2cca45791ab87ff076fec0d53bab10e2cd3b50d3f1fe84c5d499f2fd4b9bba64"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:nameof_2.13": {
       "shasums": {
-        "jar": "6e09f069222925d134c42336e4231b454b363e878ae3eb1f3c825c59f0e43faf",
-        "sources": "d95ca9bf86dd1c728aa624cb00a5f1e32dc17aa14506cb3f65864668ae3a4485"
+        "jar": "7217e0b8b3828627d137c0108f34c8605e2661a9a3e5d75254ced2fa41154016",
+        "sources": "2304a5c9cd61c5d4da3cf4f44ee231e851bc35b290ce97e01eb690f3084b179f"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:nonempty_2.13": {
       "shasums": {
-        "jar": "c2d95b5c572a32796a117d5b33d264f4c664724579e4029b12687736779d56ca",
-        "sources": "ef883e141fc378459af68a94540161222eb3486916c5d347397c1e80d58a6716"
+        "jar": "0eac951255c697adff9c60fa42c07b247501e82981f148645922e1583eea8575",
+        "sources": "288e10789a05efbf5a2ddb9cda436aeddf6e843dba5622fb70dddb0628a6cf2c"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:observability-metrics_2.13": {
       "shasums": {
-        "jar": "f2ea106f2dfd97d20f8b2bb6c197cd86dd90ee8912affd7f4ad5a287f37ebac0",
-        "sources": "2d7f34701912b083aa8af9b0d0c4aa13afb0eeb05d53caa5b20be9ab6e94d7dd"
+        "jar": "b6e43c24d5051b7d3a49e622678c2043ee0a2bf9e73fafc1360604c2481f92f1",
+        "sources": "d2f19a2c54131e1cbcc272c2871b75247826137afbf78135fc60330d78d84623"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:observability-tracing_2.13": {
       "shasums": {
-        "jar": "3af34df6cd3213cd8d764f2d6f80a6b558befa6da5efc85c46fccc7565f0dff0",
-        "sources": "a6ea0c38b6bfacbce127832506f7b43ca75d16b57bf4de932efd4e2f4635776b"
+        "jar": "a9184bc5ecd758041b337110688f51a9044989058b9d2361194275cd5e4f441e",
+        "sources": "84ee68a6317b12394a3a5b160b32c953fea2bf87c0205a68de8fea2a654db362"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:ports_2.13": {
       "shasums": {
-        "jar": "172ca633a42803a411553f119dabe473a2022b1076f9feddc42d6482378a0930",
-        "sources": "3f1c85ac9a219bd0e0a866698a77ec84503c0e34a10775924055337f3366387d"
+        "jar": "ffad3ad0a76f2b125e2fc1e614db7b4d311b2162a264129c22c8083d92add420",
+        "sources": "d71e7ad848c75798d3ea606a09520630721de7c3354b7eff83cdcba565cb4323"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:resources-grpc_2.13": {
       "shasums": {
-        "jar": "b3e16fcc0b2683f91d385bda5b916914ce75aa5d08b108fca3a76396e3852097",
-        "sources": "673aa4081823fec3898c8d074b8cd3bae817c407a3b20c23ed3ba9014a2c0806"
+        "jar": "55befe3c88c5cb3c5b715fe128977934e6ab7bf312133e2665f6f2625dd23bd6",
+        "sources": "fad84d508cfb57a0a9806eddac44796c3e8a00641a36b6f89eaf66a4bad4151c"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:resources-pekko_2.13": {
       "shasums": {
-        "jar": "354a1641037b90329017e01cc749da86062632ad3bdba15ada5314aecb74dc8f",
-        "sources": "7683629fa4e75bedf2edb9296e88aec889d4bab55d64a8a08e998846163ac02f"
+        "jar": "2928b7a413ed4bf23a02c1d2988c8338cca415572f9b1d9e3ba29c42461a1f80",
+        "sources": "2a759b9cce0e3bc62b590e859c0e19554b79b18fd81a6b4e01a613edf69d4cb4"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:rs-grpc-bridge_2.13": {
       "shasums": {
-        "jar": "c313316b18d6c192650b8520a473a44a0d0024ddf56ada9c7894e01c019ca899",
-        "sources": "482dd3e639305fbe3b78c74bc07bea41e34f7974ec680ab5aacddfe387399eda"
+        "jar": "ed6638cd674ecf3e6895bcadf2fb86d75b2e9a58964b9321489fed3b7e894626",
+        "sources": "bbe6c78f9880efc41108b259d45224bba165ca8e2619fddf6ec30cb214d1e6ba"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:rs-grpc-pekko_2.13": {
       "shasums": {
-        "jar": "8e9c202f005946a8298a1df53ae4b70224de5886560e24443e67332c8754448a",
-        "sources": "5a93db96ecf50a0208005d61ecaa551d3a063c20734b41436f3dce3851431b42"
+        "jar": "763eb2bc09fecdf7ad46d045f82f900fef12fc05c9d5dced2f59d2390d8d5af6",
+        "sources": "96bfe6a6461e291c57f47bf7f03a2146c91d9d309478fb5b5240c25198fa9b4f"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:scala-utils_2.13": {
       "shasums": {
-        "jar": "ccbdbc45c1d7c3d16b512c8f8921df1b7decc152a8870828b27c41e899207166",
-        "sources": "f1131788efa02138dde44af7d4a1814a0d27a742afb1def6b91bec4ba7570abd"
+        "jar": "6f84422d24766efde08fec8e4d4a09b7643fff7f32d4873c983fb5fe3cb844a2",
+        "sources": "3e58df70224e1fc10addccaa25916a8cff63d79da91a613047da433d6f1436c8"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:slick-fork_2.13": {
       "shasums": {
-        "jar": "2ded817718577894c03428f2fadcf4112d8b5ad2f254302a9e42445a507a145f",
-        "sources": "8f7b1f2c475f62f4322ccd392c504a032bc3117975474f96b13bc7f8d166b3ea"
+        "jar": "55acbdd1bda008205c6886987b02fe113a617dd744f31b7c804acc319979cc74",
+        "sources": "3fd43de9ff37be200efee5ee9cf73047ab0bcb778f815110167faa05c468d2f3"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:testing-utils_2.13": {
       "shasums": {
-        "jar": "d35d680ee449015a3b63605df87b2fde4b5c0e094d8325e438efe42e70285767",
-        "sources": "5d33c106d1983a9971f9aee76dede7c56f00fed67e89af3c81284b40a6ff875e"
+        "jar": "f96bf6a48c0f04666915b5e6f89c33286cfcc4d0d708081b63156457d1a7348b",
+        "sources": "c392a6f09c5ee668ef01fc69558f51b5742d7cfc00a17e70dd9dbe7d491a656f"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:traffic-enforcement-api_2.13": {
       "shasums": {
-        "jar": "4643229c41d66eeafd8edf89fa23d1ab3060760a0ae9ed35c284208763b75146",
-        "sources": "4204f8835bcc750ad59af7774a70c4b5fad0c56cd31e67a29a0b644b3a48b2a1"
+        "jar": "0338c0bf8dc6699ab32c92819a2d58d1229394e0f5e006fb7da1708ece929b89",
+        "sources": "909400a010dd23f3768607522ccf55c750d87ff19b2785c2710ad34aa8f929a7"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:util-external_2.13": {
       "shasums": {
-        "jar": "60ffb3684b826c5adc326bfc0cf554fe6646890ca648deddd0c3e0cc8df25f7d",
-        "sources": "6c66e1408bebb44756373090eecbf2802c2ba85e09f8e89d4b47221bb9a50621"
+        "jar": "27128335b0afd813a98f8d0c1f8db4597a15801d2204b1e547ea707f2400fa7f",
+        "sources": "0f7b4b1ad0d8011ad97e9820da0c7881c6f83273fe0251c3260f8b0ffbcea1e6"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:util-observability_2.13": {
       "shasums": {
-        "jar": "c1fda51c5395d70a366f774d45ea5e0148cd3e19c8f8be691a9b5f25115ce56c",
-        "sources": "3767003856d9d0ec6d5000b34eaed85a848b84d930256c74bc8b9f3dd51be16b"
+        "jar": "a354436bb449f9ad51db0293059eefe3ac78ded84e425ae48ce6924a79ec7e3b",
+        "sources": "fa8f2fac89b404b3d348dd6b09f984c8c4b709e841dbacfa23c6c89c67556707"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.daml:wartremover-annotations_2.13": {
       "shasums": {
-        "jar": "ba2fce89ae9ddd0125bca0b088f2eb4ed5bf7b166e517e36b1abcf6328163e16",
-        "sources": "032cba4896c39a48015a5562bad887982b57574c7a6308a363e3489c7fda591d"
+        "jar": "d144756cb333246b4b0d163aea6b9dd8664fe338dab47f5d61e0285c3b705858",
+        "sources": "d91ea51078e89a994902e8dde4a47a0dd477defe518c4bbb5b430b02a42297a3"
       },
-      "version": "3.9.0-snapshot.20261211.21857.0.vfcef04fb"
+      "version": "3.9.0-snapshot.20261211.21869.0.v3965e3f4"
     },
     "com.eed3si9n.jarjarabrams:jarjar-abrams-assembly_2.12": {
       "shasums": {
@@ -5497,6 +5497,7 @@
       "com.digitalasset.canton.protocol.v31",
       "com.digitalasset.canton.protocol.v32",
       "com.digitalasset.canton.protocol.v33",
+      "com.digitalasset.canton.protocol.v34",
       "com.digitalasset.canton.pruning",
       "com.digitalasset.canton.replica",
       "com.digitalasset.canton.resource",
