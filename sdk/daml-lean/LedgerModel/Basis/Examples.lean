@@ -3,6 +3,8 @@ Sanity checks: the integrity examples of LMD:243-376 and LMD:843-851 behave as
 LMD says.
 -/
 import LedgerModel.Basis.Validity
+import LedgerModel.Basis.Privacy
+import LedgerModel.Basis.ConsistencyProjection
 
 namespace LedgerModel.Examples
 
@@ -28,16 +30,16 @@ def asset (cid : ContractId) (issuer owner : Party) (what : String := "1 EUR") :
 
 /-- A consuming Exercise on contract `cid` with argument `arg`. -/
 def exe (cid : ContractId) (tpl : TemplateId) (arg : Value) (choice : String)
-    (choiceArg : Value) (actors sigs : List Party) (result : Value) (cs : List Action) :
-    Action :=
+    (choiceArg : Value) (actors sigs : List Party) (result : Value) (cs : List Action)
+    (obs : List Party := []) : Action :=
   exercise { kind := .consuming, cid, interfaceId := none, templateId := tpl,
              choice := { name := choice }, choiceArg, actors, choiceObservers := [],
-             result, signatories := sigs, arg } cs
+             result, signatories := sigs, observers := obs, arg } cs
 
 /-- `Transfer` on asset `cid`: the owner is the actor; creates the new asset. -/
 def transfer (cid newCid : ContractId) (issuer owner newOwner : Party) : Action :=
   exe cid simpleAsset (assetArg issuer owner) "Transfer" (.record [.party newOwner]) [owner]
-    [issuer] (.contractId newCid) [asset newCid issuer newOwner]
+    [issuer] (.contractId newCid) [asset newCid issuer newOwner] [owner]
 
 /-! ### Unauthorized transfer (LMD:287-305)
 Alice requests Bob's transfer. -/
@@ -168,5 +170,95 @@ example : ¬ Transaction.Conforms dvpModel [aliceForCarol] := by
 /-- With Carol as actor, the leg conforms. -/
 example : dvpModel (transfer 1 5 "Bank1" "Carol" "Bob") := by
   simp [transfer, exe, assetArg, simpleAsset]
+
+/-! ## Projection (LMD:969-1013)
+
+The `Settle` action on the DvP #3, with the two `Transfer` legs. -/
+
+/-- Each bank sees only its leg (LMD:983-985). -/
+example : Transaction.project (· = "Bank1") [settle 3 "Alice"] =
+    [transfer 1 5 "Bank1" "Alice" "Bob"] := by
+  rfl
+
+example : Transaction.project (· = "Bank2") [settle 3 "Alice"] =
+    [transfer 2 6 "Bank2" "Bob" "Alice"] := by
+  rfl
+
+/-- Both banks together see both legs, as two root actions. -/
+example : Transaction.project (· ∈ ["Bank1", "Bank2"]) [settle 3 "Alice"] =
+    [transfer 1 5 "Bank1" "Alice" "Bob", transfer 2 6 "Bank2" "Bob" "Alice"] := by
+  rfl
+
+/-- Alice, a signatory of the DvP, sees the whole action. -/
+example : Transaction.project (· = "Alice") [settle 3 "Alice"] = [settle 3 "Alice"] := by
+  rfl
+
+/-- Projecting Bank 1's projection to Bob leaves only the Create of Bob's new
+asset #5, a proper part of Bob's own projection (LMD:1011). -/
+example : (Transaction.project (· = "Bank1") [settle 3 "Alice"]).project (· = "Bob") =
+    [asset 5 "Bank1" "Bob"] := by
+  rfl
+
+/-! ## Reflection needs a signatory (LMD:553-595)
+
+Alice transfers her asset #1 to Bob; then the Bank exercises the
+non-consuming `Present` on #1 for Vivian. Alice is a stakeholder of #1 (its
+owner, an observer), but not a signatory, and not an informee of `Present`. Her
+projection is consistent for #1; the ledger is not. So reflection
+(`Ledger.consistentFor_of_project`) fails with a stakeholder in place of a
+signatory. -/
+
+/-- ④: the Bank's `Present` on #1, with choice observer Vivian. -/
+def present : Action :=
+  exercise { kind := .nonconsuming, cid := 1, interfaceId := none, templateId := simpleAsset,
+             choice := { name := "Present" }, choiceArg := .record [.party "Bank", .party "Vivian"],
+             actors := ["Bank"], choiceObservers := ["Vivian"], result := assetArg "Bank" "Alice",
+             signatories := ["Bank"], observers := ["Alice"], arg := assetArg "Bank" "Alice" } []
+
+def presentAfterTransfer : Ledger :=
+  [ { updateId := "TX 0", requesters := ["Bank"], tx := [asset 1 "Bank" "Alice"] },
+    { updateId := "TX 1", requesters := ["Alice"], tx := [transfer 1 2 "Bank" "Alice" "Bob"] },
+    { updateId := "TX 2", requesters := ["Bank"], tx := [present] } ]
+
+/-- Nodes: ① create #1, ② exercise #1, ③ create #2, ④ present #1. The
+consuming ② does not come after ④ (LMD:594-595). -/
+example : ¬ InternallyConsistentFor presentAfterTransfer.nodes 1 := by
+  intro h
+  have := (h 3 1 (by decide) (by decide) (by decide) (by decide) (by decide)).2 (by decide)
+  omega
+
+/-- Alice's projection drops ④ (LMD:592). -/
+theorem presentAfterTransfer_alice :
+    ProjectedUpdate.nodesList (presentAfterTransfer.project (· = "Alice")) =
+      Transaction.nodes [asset 1 "Bank" "Alice", transfer 1 2 "Bank" "Alice" "Bob"] :=
+  rfl
+
+/-- Alice's projection is consistent for #1 (LMD:593). -/
+example : ConsistentFor (ProjectedUpdate.nodesList (presentAfterTransfer.project (· = "Alice"))) 1 := by
+  rw [presentAfterTransfer_alice]
+  refine ⟨fun i j hi hj hij hci hcj => ?_,
+    fun _ => ⟨(asset 1 "Bank" "Alice").root, List.mem_cons_self .., rfl, trivial⟩⟩
+  have hl : (Transaction.nodes [asset 1 "Bank" "Alice", transfer 1 2 "Bank" "Alice" "Bob"]).length = 3 := rfl
+  rw [hl] at hi hj
+  match i, j, hi, hj, hij with
+  | 0, 0, _, _, h | 1, 1, _, _, h | 2, 2, _, _, h => exact absurd rfl h
+  | 0, 1, _, _, _ | 0, 2, _, _, _ | 1, 2, _, _, _ => exact ⟨fun _ => by decide, fun _ => by decide⟩
+  | 1, 0, _, _, _ | 2, 0, _, _, _ | 2, 1, _, _, _ =>
+    simp [Transaction.nodes, Action.nodesList, Action.nodes, asset, transfer, exe,
+      Node.IsCreate, Node.Consumes, Node.cid] at hci ⊢
+
+/-- Alice is an informee of the Create of #1, so preservation applies to her
+(`Ledger.project_consistentFor`), but she is not an informee of ④, so the
+hypothesis of reflection fails. -/
+example : (∀ n ∈ presentAfterTransfer.nodes, n.cid = 1 → n.IsCreate → n.HasInformeeIn (· = "Alice")) ∧
+    ¬ (∀ n ∈ presentAfterTransfer.nodes, n.cid = 1 → n.HasInformeeIn (· = "Alice")) := by
+  decide
+
+/-- The Bank, a signatory of #1, sees the violation in its own projection. -/
+example : ¬ ConsistentFor (ProjectedUpdate.nodesList (presentAfterTransfer.project (· = "Bank"))) 1 :=
+  fun h => by
+    have := Ledger.consistentFor_of_project (by decide) h
+    have := (this.1 3 1 (by decide) (by decide) (by decide) (by decide) (by decide)).2 (by decide)
+    omega
 
 end LedgerModel.Examples

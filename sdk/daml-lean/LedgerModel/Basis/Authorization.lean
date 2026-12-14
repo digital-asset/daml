@@ -56,6 +56,15 @@ theorem internallyWellAuthorized_exercise (n : ExerciseNode) (cs : List Action) 
 
 end Action
 
+/-- Internal well-authorization carries over to subactions: a subaction
+determines the same authorization contexts below it. -/
+theorem Action.InternallyWellAuthorized.sub {a b : Action} (h : a.InternallyWellAuthorized)
+    (hb : b ⊑ a) : b.InternallyWellAuthorized := by
+  induction hb with
+  | refl => exact h
+  | consequence hc _ ih =>
+    exact ih fun x ctx hx => h x ctx (.nested hc hx)
+
 /-- LMD:791: every root action is well-authorized, with the requesters as its
 authorization context (LMD:749). -/
 def Commit.WellAuthorized (cm : Commit) : Prop :=

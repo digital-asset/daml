@@ -141,18 +141,20 @@ theorem ledgerOk_iff {s s' : State} (l : Ledger) :
 
 /-! ## Main result -/
 
-/-- Inductive validity is validity (for all parties). -/
-theorem Ledger.validInd_iff (l : Ledger) : l.ValidInd m ↔ l.Valid m := by
+/-- Inductive validity is validity (for all parties) for some contract
+binding: the walk checks agreement between nodes, not a given binding. -/
+theorem Ledger.validInd_iff (l : Ledger) : l.ValidInd m ↔ ∃ bind, l.Valid bind m := by
   unfold Ledger.ValidInd
   simp only [ledgerOk_iff]
   constructor
   · intro ⟨s', hn, hcm⟩
-    obtain ⟨hcons, hwf⟩ := (nodesOk_empty_iff _).1 ⟨s', hn⟩
-    exact (Ledger.valid_iff m l).2
-      ⟨hcons, fun cm hcm' => (hcm cm hcm').2, fun cm hcm' => (hcm cm hcm').1, hwf⟩
-  · intro hv
-    obtain ⟨hcons, hconf, hwa, hwf⟩ := (Ledger.valid_iff m l).1 hv
-    obtain ⟨s', hn⟩ := (nodesOk_empty_iff _).2 ⟨hcons, hwf⟩
+    obtain ⟨hcons, hsig, hagree⟩ := (nodesOk_empty_iff _).1 ⟨s', hn⟩
+    obtain ⟨bind, hwf⟩ := (exists_wellFormed_iff _).2 ⟨hsig, hagree⟩
+    exact ⟨bind, (Ledger.valid_iff bind m l).2
+      ⟨hcons, fun cm hcm' => (hcm cm hcm').2, fun cm hcm' => (hcm cm hcm').1, hwf⟩⟩
+  · intro ⟨bind, hv⟩
+    obtain ⟨hcons, hconf, hwa, hwf⟩ := (Ledger.valid_iff bind m l).1 hv
+    obtain ⟨s', hn⟩ := (nodesOk_empty_iff _).2 ⟨hcons, hwf.1, hwf.agree⟩
     exact ⟨s', hn, fun cm hcm => ⟨hwa cm hcm, hconf cm hcm⟩⟩
 
 end LedgerModel

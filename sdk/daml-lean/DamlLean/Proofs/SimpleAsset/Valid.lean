@@ -48,9 +48,9 @@ theorem wellBehaved : WellBehaved SimpleAsset.package := by
     simp at hsc
 
 /-- **Step 1.6 for `SimpleAsset`.** Every ledger on which only `SimpleAsset` is vetted is valid
-for the contract model of its code. -/
+for the contract model of its code, for some contract binding. -/
 theorem reachable_valid {s : LedgerState} (h : Reachable SimpleAsset.package s) :
-    s.ledger.Valid (codeModel SimpleAsset.package) :=
+    ∃ bind, s.ledger.Valid bind (codeModel SimpleAsset.package) :=
   DamlLean.LF.reachable_valid wellBehaved h
 
 end DamlLean.Proofs.SimpleAsset

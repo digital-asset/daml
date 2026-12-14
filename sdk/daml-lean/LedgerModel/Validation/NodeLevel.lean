@@ -11,10 +11,6 @@ import LedgerModel.Basis.Consistency
 
 namespace LedgerModel
 
-theorem SameParties.trans {xs ys zs : List Party} (h₁ : xs =ₛ ys) (h₂ : ys =ₛ zs) :
-    xs =ₛ zs :=
-  ⟨fun _ h => h₂.1 (h₁.1 h), fun _ h => h₁.2 (h₂.2 h)⟩
-
 theorem Node.not_isCreate_of_uses {n : Node} (h : n.Uses) : ¬ n.IsCreate := by
   cases n <;> simp_all [Node.Uses, Node.IsCreate]
 
@@ -70,7 +66,8 @@ Create, the earlier one does not consume, and they agree on the contract data. -
 def NodeRel (n₁ n₂ : Node) : Prop :=
   n₁.cid = n₂.cid →
     ¬ n₂.IsCreate ∧ ¬ n₁.Consumes ∧
-    n₁.templateId = n₂.templateId ∧ n₁.signatories =ₛ n₂.signatories ∧ n₁.arg = n₂.arg
+    n₁.templateId = n₂.templateId ∧ n₁.signatories =ₛ n₂.signatories ∧ n₁.arg = n₂.arg ∧
+      n₁.observers =ₛ n₂.observers
 
 def Cond (ns : List Node) : Prop :=
   ns.Pairwise NodeRel ∧ (∀ n ∈ ns, n.signatories ≠ []) ∧
@@ -90,15 +87,17 @@ theorem pairwise_mem_cases {α : Type} {R : α → α → Prop} {l : List α} (h
 
 theorem Cond.agree {ns : List Node} (h : Cond ns) {a b : Node} (ha : a ∈ ns) (hb : b ∈ ns)
     (hc : a.cid = b.cid) :
-    a.templateId = b.templateId ∧ a.signatories =ₛ b.signatories ∧ a.arg = b.arg := by
+    a.templateId = b.templateId ∧ a.signatories =ₛ b.signatories ∧ a.arg = b.arg ∧
+      a.observers =ₛ b.observers := by
   rcases pairwise_mem_cases h.1 ha hb with rfl | hab | hba
-  · exact ⟨rfl, .refl _, rfl⟩
+  · exact ⟨rfl, .refl _, rfl, .refl _⟩
   · exact (hab hc).2.2
   · have := hba hc.symm
-    exact ⟨this.2.2.1.symm, this.2.2.2.1.symm, this.2.2.2.2.symm⟩
+    exact ⟨this.2.2.1.symm, this.2.2.2.1.symm, this.2.2.2.2.1.symm, this.2.2.2.2.2.symm⟩
 
 /-- The pairwise restatement agrees with the index-based definitions. -/
-theorem cond_iff (ns : List Node) : Cond ns ↔ Consistent ns ∧ WellFormed ns := by
+theorem cond_iff (ns : List Node) :
+    Cond ns ↔ Consistent ns ∧ (∀ n ∈ ns, n.signatories ≠ []) ∧ NodesAgree ns := by
   constructor
   · intro h
     refine ⟨fun c => ⟨?_, ?_⟩, h.2.1, fun a ha b hb hc => h.agree ha hb hc⟩
@@ -110,12 +109,12 @@ theorem cond_iff (ns : List Node) : Cond ns ↔ Consistent ns ∧ WellFormed ns 
     · intro ⟨n, hn, hnc, hu⟩
       obtain ⟨x, hx, hxc, hxcr⟩ := h.2.2 n hn hu
       exact ⟨x, hx, hxc.trans hnc, hxcr⟩
-  · intro ⟨hcons, hwf⟩
-    refine ⟨List.pairwise_iff_getElem.2 fun i j hi hj hlt hc => ?_, hwf.1, fun n hn hu => ?_⟩
+  · intro ⟨hcons, hsig, hagree⟩
+    refine ⟨List.pairwise_iff_getElem.2 fun i j hi hj hlt hc => ?_, hsig, fun n hn hu => ?_⟩
     · have hic := (hcons ns[i].cid).1 j i hj hi (Nat.ne_of_gt hlt) hc.symm rfl
       exact ⟨fun h' => absurd (hic.1 h') (Nat.lt_asymm hlt),
         fun h' => absurd (hic.2 h') (Nat.lt_asymm hlt),
-        hwf.2 _ (List.getElem_mem hi) _ (List.getElem_mem hj) hc⟩
+        hagree _ (List.getElem_mem hi) _ (List.getElem_mem hj) hc⟩
     · exact (hcons n.cid).2 ⟨n, hn, rfl, hu⟩
 
 theorem cond_snoc {ps : List Node} {n : Node} :
@@ -166,7 +165,7 @@ structure Inv (ps : List Node) (s : State) : Prop where
   created : ∀ c, s.created c = true ↔ ∃ x ∈ ps, x.cid = c ∧ x.IsCreate
   active_some : ∀ c info, s.active c = some info →
     (∃ x ∈ ps, x.cid = c ∧ x.IsCreate ∧ x.templateId = info.templateId ∧
-      x.signatories = info.signatories ∧ x.arg = info.arg) ∧
+      x.signatories = info.signatories ∧ x.arg = info.arg ∧ x.observers = info.observers) ∧
     ∀ y ∈ ps, y.cid = c → ¬ y.Consumes
   active_none : ∀ c, s.active c = none → (∃ x ∈ ps, x.cid = c ∧ x.IsCreate) →
     ∃ y ∈ ps, y.cid = c ∧ y.Consumes
@@ -191,15 +190,17 @@ theorem Inv.use_iff {ps : List Node} {s : State} (hinv : Inv ps s) {n : Node}
       obtain ⟨y, hy, hyc, hycons⟩ := hinv.active_none _ hact hcr
       simp [(hrel y hy hyc).2.1] at hycons
     | some info =>
-      obtain ⟨⟨x, hx, hxc, _, hxt, hxs, hxa⟩, _⟩ := hinv.active_some _ _ hact
+      obtain ⟨⟨x, hx, hxc, _, hxt, hxs, hxa, hxo⟩, _⟩ := hinv.active_some _ _ hact
       have := hrel x hx hxc
-      exact ⟨info, rfl, hxt ▸ this.2.2.1, hxs ▸ this.2.2.2.1, hxa ▸ this.2.2.2.2⟩
-  · intro ⟨info, hact, hmt, hms, hma⟩
-    obtain ⟨⟨x, hx, hxc, hxcr, hxt, hxs, hxa⟩, hnc⟩ := hinv.active_some _ _ hact
+      exact ⟨info, rfl, hxt ▸ this.2.2.1, hxs ▸ this.2.2.2.1, hxa ▸ this.2.2.2.2.1,
+        hxo ▸ this.2.2.2.2.2⟩
+  · intro ⟨info, hact, hmt, hms, hma, hmo⟩
+    obtain ⟨⟨x, hx, hxc, hxcr, hxt, hxs, hxa, hxo⟩, hnc⟩ := hinv.active_some _ _ hact
     refine ⟨fun a ha hac => ?_, ?_, ⟨x, hx, hxc, hxcr⟩⟩
     · have hag := hinv.cond.agree ha hx (hac.trans hxc.symm)
       exact ⟨Node.not_isCreate_of_uses hu, hnc a ha hac,
-        hag.1.trans (hxt.trans hmt), hag.2.1.trans (hxs ▸ hms), hag.2.2.trans (hxa.trans hma)⟩
+        hag.1.trans (hxt.trans hmt), hag.2.1.trans (hxs ▸ hms), hag.2.2.1.trans (hxa.trans hma),
+        hag.2.2.2.trans (hxo ▸ hmo)⟩
     · exact (hxs ▸ hms).ne_nil (hinv.cond.2.1 x hx)
 
 /-- A Create can be appended iff its contract ID is fresh. -/
@@ -261,7 +262,7 @@ theorem Inv.step {ps : List Node} {s s₁ : State} {n : Node} (hinv : Inv ps s)
   -- Facts that hold in every case, for nodes from `ps`.
   have lift_some : ∀ c info, s.active c = some info → n.cid ≠ c ∨ ¬ n.Consumes →
       (∃ x ∈ ps ++ [n], x.cid = c ∧ x.IsCreate ∧ x.templateId = info.templateId ∧
-        x.signatories = info.signatories ∧ x.arg = info.arg) ∧
+        x.signatories = info.signatories ∧ x.arg = info.arg ∧ x.observers = info.observers) ∧
       ∀ y ∈ ps ++ [n], y.cid = c → ¬ y.Consumes := by
     intro c info hact hn
     obtain ⟨⟨x, hx, h⟩, hnc⟩ := hinv.active_some c info hact
@@ -314,7 +315,7 @@ theorem Inv.step {ps : List Node} {s s₁ : State} {n : Node} (hinv : Inv ps s)
       split at hact
       · next hcn =>
         cases hact
-        refine ⟨⟨_, List.mem_append_right _ (List.mem_singleton_self _), hcn.symm, trivial, rfl, rfl, rfl⟩,
+        refine ⟨⟨_, List.mem_append_right _ (List.mem_singleton_self _), hcn.symm, trivial, rfl, rfl, rfl, rfl⟩,
           fun y hy hyc => ?_⟩
         rcases List.mem_append.1 hy with hy | hy
         · exact absurd (hyc.trans hcn) (hnone y hy)
@@ -374,10 +375,11 @@ theorem nodesOk_iff {ns ps : List Node} {s : State} (hinv : Inv ps s) :
       obtain ⟨s', hrest⟩ := (ih (hinv.step hs)).2 (by simpa using h)
       exact ⟨s', .cons hs hrest⟩
 
-/-- The walk from the empty state succeeds iff the nodes are consistent and
-well-formed. -/
+/-- The walk from the empty state succeeds iff the nodes are consistent, name
+signatories, and agree on the data of their contracts. -/
 theorem nodesOk_empty_iff (ns : List Node) :
-    (∃ s', (∅ ↝*[ns] s')) ↔ Consistent ns ∧ WellFormed ns := by
+    (∃ s', (∅ ↝*[ns] s')) ↔
+      Consistent ns ∧ (∀ n ∈ ns, n.signatories ≠ []) ∧ NodesAgree ns := by
   rw [nodesOk_iff Inv.empty, List.nil_append, cond_iff]
 
 end LedgerModel

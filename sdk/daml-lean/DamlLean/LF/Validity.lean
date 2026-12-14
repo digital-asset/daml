@@ -57,7 +57,8 @@ def codeModel (pkg : Package) : Model
 /-! ## The invariant and good behaviour (for review) -/
 
 /-- The data of a contract that nodes must agree on. -/
-def Contract.info (c : Contract) : ContractInfo := ⟨c.templateId, c.signatories, c.arg⟩
+def Contract.info (c : Contract) : ContractInfo :=
+  ⟨c.templateId, c.signatories, c.arg, c.observers⟩
 
 /-- The contracts of a run state, as `LedgerModel`'s inductive validity sees them: created
 are the ids below the counter, active those in the active list. -/
@@ -207,7 +208,8 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
     st2.view from rfl]
   refine .exercise (info := c.info) ?_ ?_ ?_ ?_ ?_
   · simp [St.view, hl, exNode]
-  · exact ⟨by simp [Contract.info, Node.templateId, exNode, ht], SameParties.refl _, rfl⟩
+  · exact ⟨by simp [Contract.info, Node.templateId, exNode, ht], SameParties.refl _, rfl,
+      SameParties.refl _⟩
   · exact hsub
   · exact ⟨⟨T, chs⟩, hT ▸ rfl, ⟨ch⟩, hch, rfl, rfl, t, arg, hd, rfl, hc, ho, st1, st2, r, rfl,
       hb, rfl, rfl⟩
@@ -283,9 +285,11 @@ theorem commit_txOk {pkg : Package} (hd : WellBehaved pkg) {s s' : LedgerState}
   rw [this]; exact hinv
 
 /-- **Step 1.6.** Every ledger that well-behaved code reaches is valid for the contract model of
-the code. -/
+the code, for some contract binding: the nodes on each contract agree on its data, as if its id
+were computed from that data (`LedgerModel.ContractBinding`). Here contract ids come from a
+counter (`ASSUMPTIONS.md`, A4), so the binding is the data each contract was created with. -/
 theorem reachable_valid {pkg : Package} (hd : WellBehaved pkg) {s : LedgerState}
-    (h : Reachable pkg s) : s.ledger.Valid (codeModel pkg) := by
+    (h : Reachable pkg s) : ∃ bind, s.ledger.Valid bind (codeModel pkg) := by
   have : LedgerOk (codeModel pkg) ∅ s.ledger s.view := by
     induction h with
     | empty =>

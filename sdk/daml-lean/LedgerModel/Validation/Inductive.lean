@@ -16,10 +16,12 @@ structure ContractInfo where
   templateId : TemplateId
   signatories : List Party
   arg : Value
+  observers : List Party
 
 /-- A node agrees with the contract data recorded at creation. -/
 def ContractInfo.Matches (info : ContractInfo) (n : Node) : Prop :=
-  info.templateId = n.templateId ∧ info.signatories =ₛ n.signatories ∧ info.arg = n.arg
+  info.templateId = n.templateId ∧ info.signatories =ₛ n.signatories ∧ info.arg = n.arg ∧
+    info.observers =ₛ n.observers
 
 /-- The contracts created so far, and the data of the active ones. -/
 structure State where
@@ -37,7 +39,7 @@ instance : EmptyCollection State := ⟨empty⟩
 
 def create (s : State) (n : CreateNode) : State where
   created c := c == n.cid || s.created c
-  active c := if c = n.cid then some ⟨n.templateId, n.signatories, n.arg⟩ else s.active c
+  active c := if c = n.cid then some ⟨n.templateId, n.signatories, n.arg, n.observers⟩ else s.active c
 
 def archive (s : State) (cid : ContractId) : State where
   created := s.created

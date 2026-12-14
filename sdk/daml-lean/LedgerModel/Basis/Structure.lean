@@ -31,6 +31,9 @@ Deviations: the node records the input contract's
   context of the consequences needs them (LMD:751), and LMD calls internal
   well-authorization a property of the action in isolation (LMD:833). Canton
   records them on the node (`Node.scala:230` at Canton `v3.7.3`).
+- `observers`: LMD does not list them on the node, but the informees of a
+  consuming Exercise include them (LMD:939), so projection needs them.
+  Canton records the stakeholders on the node (`Node.scala:229`).
 - `arg`: neither LMD nor Canton records it on the node. The Daml code computes
   the controllers (and the choice body) from it, so conformance of the action
   alone needs it (LMD:694-697). -/
@@ -45,6 +48,7 @@ structure ExerciseNode where
   choiceObservers : List Party
   result : Value
   signatories : List Party
+  observers : List Party
   arg : Value
   deriving Repr
 
@@ -56,6 +60,7 @@ structure FetchNode where
   templateId : TemplateId
   actors : List Party
   signatories : List Party
+  observers : List Party
   arg : Value
   deriving Repr
 

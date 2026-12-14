@@ -6,4 +6,6 @@ import LedgerModel.Basis.Consistency
 import LedgerModel.Basis.Conformance
 import LedgerModel.Basis.Authorization
 import LedgerModel.Basis.Validity
+import LedgerModel.Basis.Privacy
+import LedgerModel.Basis.ConsistencyProjection
 import LedgerModel.Basis.Examples

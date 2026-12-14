@@ -140,7 +140,8 @@ def exercise {α β γ : Type} (T : Template α) (ch : Choice α β γ) (cid : C
     { kind := if ch.consuming then .consuming else .nonconsuming
       cid := cid, interfaceId := none, templateId := T.id, choice := ⟨ch.name⟩
       choiceArg := ch.encodeArg arg, actors := ctrls, choiceObservers := obs
-      result := ch.encodeResult r, signatories := c.signatories, arg := c.arg }
+      result := ch.encodeResult r, signatories := c.signatories, observers := c.observers,
+      arg := c.arg }
   set { s' with actions := .exercise n s'.actions.reverse :: outer }
   pure r
 
