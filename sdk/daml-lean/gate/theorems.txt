@@ -14,3 +14,6 @@ DamlLean.Proofs.SimpleDvP.settle_supply
 DamlLean.Proofs.SimpleDvP.acceptAndSettle_supply
 DamlLean.Stdlib.concat_Party_eq
 DamlLean.Stdlib.assert_Update_eq
+# Phase F (proposed): validity for several packages, the link between the abstractions
+DamlLean.Proofs.SimpleDvP.reachable_valid
+DamlLean.Proofs.SimpleAsset.supply_eq_sum_balances

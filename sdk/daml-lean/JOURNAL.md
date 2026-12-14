@@ -1112,3 +1112,32 @@ packages; F.5 the final ledger system early, with the lifted ownership statement
 4.1 no longer meets amounts and loops first; 4.5 identifies counted contracts by stored
 signatories; 5.1 and the MainNet replay start in F.1. The status line says phase 2 is done.
 Rationale: front-load what decides reachability of the goal, while the proofs are small.
+
+## 2026-12-14 — Work on the review's findings about the statements
+
+Asked: the maintainer asked me to work, in my view, on the problems the review found with the
+statements, the main goal being to maximise the chance of reaching the end goal. Statements stay
+the maintainer's: new ones are proposals marked `REVIEW(maintainer)`; proofs are mine.
+
+Done:
+
+- **B6, validity for several packages** (plan F.4): `Proofs/SimpleDvP/Valid.lean`. Every choice
+  body of `SimpleAsset` and `SimpleDvP`, vetted together, keeps the run invariant, nested
+  exercises included (`Settle` through `Transfer`, `AcceptAndSettle` and `Execute` through
+  `Accept` and `Settle`); so `reachable_valid` holds for the union. New: `lift_preserves` (an
+  `LF` computation inside an update keeps the run state). No change to `codeModel` or
+  `WellBehaved` was needed; the bodies are taken in call order, so no induction on the run.
+- **B2, what the refinements mean** (plan F.2), three parts:
+  - `Proofs/SimpleAsset/Runs.lean`: a checked run on a ledger with only `SimpleAsset` vetted
+    through the abstraction functions: mint (supply 0 → 1, credit to the owner), transfer (debit
+    and credit, supply unchanged), archive (supply 1 → 0); and the supply's abstraction moves by
+    the model's `mint` and `burn`, taken by the issuer.
+  - `Proofs/SimpleAsset/Link.lean` (statement for review): the supply is the sum of the owners'
+    balances, over any duplicate-free list of parties that covers the owners; proved.
+  - `Proofs/SimpleAsset/Enabled.lean` (statements for review, not proved): the owner can always
+    transfer, the issuer can always mint and burn. Proving them needs specs of success, which
+    the effect summaries do not give.
+- **B3, B4, B5, A5**: in the plan (F.3, F.5, F.6, 4.5), as drafted above; no code yet. F.5 is the
+  one I would do next: it tests the agreed proof idea of phase 4 (registry actions with their
+  authorizers as the steps) on `SimpleAsset` with `SimpleDvP`, before phases 3 and 4 prove the
+  refinements again in the current shape.

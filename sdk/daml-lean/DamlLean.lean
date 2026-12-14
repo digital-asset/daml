@@ -12,3 +12,7 @@ import DamlLean.LF.Validity
 import DamlLean.Proofs.SimpleAsset.Valid
 import DamlLean.Proofs.SimpleDvP.Direct
 import DamlLean.Proofs.SimpleDvP.Lending
+import DamlLean.Proofs.SimpleDvP.Valid
+import DamlLean.Proofs.SimpleAsset.Runs
+import DamlLean.Proofs.SimpleAsset.Link
+import DamlLean.Proofs.SimpleAsset.Enabled
