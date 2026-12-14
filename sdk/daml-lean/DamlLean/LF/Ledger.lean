@@ -39,6 +39,12 @@ structure PkgTemplate where
 /-- The vetted code: the templates by id. -/
 abbrev Package := TemplateId → Option PkgTemplate
 
+/-- Two packages vetted together: a template id resolves in the first, else in the second. -/
+def Package.union (p q : Package) : Package := fun tid =>
+  match p tid with
+  | some e => some e
+  | none => q tid
+
 /-- Errors of command preprocessing: the command does not fit the vetted code.
 Engine: `refinement/CommandPreprocessor.scala:175-230` (`Error.Preprocessing`) -/
 inductive PreprocessErr where

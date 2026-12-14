@@ -89,4 +89,15 @@ theorem exercise_gen {α β γ : Type} (T : Template α) (ch : Choice α β γ) 
   all_goals simp_all [monadLift, MonadLiftT.monadLift, MonadExceptOf.throw, ExceptT.run,
     ExceptT.mk, subsetB, List.subset_def, withActions, exNode]
 
+/-- `fetch`, for any template: it records a fetch node and changes nothing else. -/
+theorem fetch_gen {α : Type} (T : Template α) (cid : ContractId) (s0 : St) (c0 : Ctx) :
+    ⦃ fun ctx s => ctx = c0 ∧ s = s0 ⦄ fetch T cid
+    ⦃ fun r ctx s => ∃ c, s0.active.lookup cid = some c ∧ c.templateId = T.id ∧
+        T.decode c.arg = some r ∧ fetchActors c0.authorizers c ≠ [] ∧ ctx = c0 ∧
+        s = { s0 with actions := .fetch (fetchNode cid (fetchActors c0.authorizers c) c) :: s0.actions };
+      (fun _ => True, fun _ => True) ⦄ := by
+  vcgen [fetch, failWith]
+  all_goals obtain ⟨rfl, rfl⟩ := ‹_ ∧ _›
+  all_goals simp_all
+
 end DamlLean.LF

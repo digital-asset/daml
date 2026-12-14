@@ -1,0 +1,101 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The SimpleDvP scenarios of the Lean tests (tests/DamlLeanTests/Main.lean), for the comparison
+-- with the engine (plan steps 1.4 and 2.1); as daml/simple-asset-test/daml/LeanScenarios.daml.
+-- The Lean model has no privacy (ASSUMPTIONS.md, A5): where the submitter does not see a
+-- contract it uses, `readAs` a stakeholder gives it the visibility the Lean model assumes.
+module LeanScenarios where
+
+import Daml.Script
+import SimpleAsset
+import SimpleDvP
+
+expectFailure : Text -> Either SubmitError a -> Script ()
+expectFailure name r = case r of
+  Left e -> debug ("FAILURE " <> name <> ": " <> show e)
+  Right _ -> abort ("expected a failure: " <> name)
+
+-- Alice's EUR from Bank1, Bob's USD from Bank2, and Alice's proposal to swap them.
+setup : Script (Party, Party, Party, ContractId SimpleAsset, ContractId SimpleAsset, ContractId ProposeSimpleDvP)
+setup = do
+  [alice, bob, bank1, bank2] <- mapA allocateParty ["Alice", "Bob", "Bank1", "Bank2"]
+  eur <- submit bank1 do createCmd SimpleAsset with issuer = bank1; owner = alice; asset = "1 EUR"
+  usd <- submit bank2 do createCmd SimpleAsset with issuer = bank2; owner = bob; asset = "1 USD"
+  proposal <- submit alice do
+    createCmd ProposeSimpleDvP with
+      proposer = alice; counterparty = bob; allocated = eur
+      expected = SimpleAsset with issuer = bank2; owner = bob; asset = "1 USD"
+  pure (alice, bob, bank2, eur, usd, proposal)
+
+leanDvpAcceptThenSettle = script do
+  (alice, bob, _, _, usd, proposal) <- setup
+  dvp <- submit bob do exerciseCmd proposal Accept with toBeAllocated = usd
+  _ <- submit (actAs bob <> readAs alice) do exerciseCmd dvp Settle with actor = bob
+  pure ()
+
+leanDvpAcceptAndSettle = script do
+  (alice, bob, _, _, usd, proposal) <- setup
+  _ <- submit (actAs bob <> readAs alice) do
+    exerciseCmd proposal AcceptAndSettle with toBeAllocated = usd
+  pure ()
+
+-- The helper contract, created and exercised in one commit; the Lean model has no
+-- CreateAndExercise, so there it is two root commands (ASSUMPTIONS.md, A9).
+leanDvpExecute = script do
+  (alice, bob, _, _, usd, proposal) <- setup
+  _ <- submit (actAs bob <> readAs alice) do
+    createAndExerciseCmd (AcceptAndSettleDvP with counterparty = bob)
+      (Execute with proposal; toBeAllocated = usd)
+  pure ()
+
+-- Bob allocates an asset other than the one Alice expects: the `assert` in Accept fails.
+leanDvpWrongAsset = script do
+  (alice, bob, bank2, _, _, proposal) <- setup
+  usd2 <- submit bank2 do createCmd SimpleAsset with issuer = bank2; owner = bob; asset = "2 USD"
+  r <- trySubmit bob do exerciseCmd proposal Accept with toBeAllocated = usd2
+  expectFailure "wrong asset" r
+
+-- Bob allocates Carol's asset: Accept's fetch is not authorized, as no stakeholder of the asset
+-- authorizes it.
+leanDvpFetchOthers = script do
+  (alice, bob, bank2, _, _, proposal) <- setup
+  carol <- allocateParty "Carol"
+  usd2 <- submit bank2 do createCmd SimpleAsset with issuer = bank2; owner = carol; asset = "1 USD"
+  r <- trySubmit (actAs bob <> readAs carol) do exerciseCmd proposal Accept with toBeAllocated = usd2
+  expectFailure "fetch of others' asset" r
+
+-- Carol settles a DvP she is not a party of: the `assert` in Settle fails.
+leanDvpSettleByStranger = script do
+  (alice, bob, _, _, usd, proposal) <- setup
+  carol <- allocateParty "Carol"
+  dvp <- submit bob do exerciseCmd proposal Accept with toBeAllocated = usd
+  r <- trySubmit (actAs carol <> readAs alice <> readAs bob) do exerciseCmd dvp Settle with actor = carol
+  expectFailure "settle by a stranger" r
+
+-- `createAuthError` of the documentation: Bob alone cannot create a DvP that Alice signs.
+leanDvpCreateAuthError = script do
+  (alice, bob, _, eur, usd, _) <- setup
+  r <- trySubmit bob do createCmd SimpleDvP with party1 = alice; party2 = bob; asset1 = eur; asset2 = usd
+  expectFailure "create without the other signatory" r
+
+-- `nestedAuthError` of the documentation: Alice allocates Carol's asset; Settle cannot transfer
+-- it, as Carol has not authorized anything.
+leanDvpNestedAuthError = script do
+  [alice, bob, carol, bank1, bank2] <- mapA allocateParty ["Alice", "Bob", "Carol", "Bank1", "Bank2"]
+  chf <- submit bank1 do createCmd SimpleAsset with issuer = bank1; owner = carol; asset = "1 CHF"
+  usd <- submit bank2 do createCmd SimpleAsset with issuer = bank2; owner = bob; asset = "1 USD"
+  proposal <- submit alice do
+    createCmd ProposeSimpleDvP with
+      proposer = alice; counterparty = bob; allocated = chf
+      expected = SimpleAsset with issuer = bank2; owner = bob; asset = "1 USD"
+  r <- trySubmit (actAs bob <> readAs carol) do
+    exerciseCmd proposal AcceptAndSettle with toBeAllocated = usd
+  expectFailure "nested authorization" r
+
+-- Accept consumes the proposal: a second Accept fails.
+leanDvpAcceptTwice = script do
+  (_, bob, _, _, usd, proposal) <- setup
+  _ <- submit bob do exerciseCmd proposal Accept with toBeAllocated = usd
+  r <- trySubmit bob do exerciseCmd proposal Accept with toBeAllocated = usd
+  expectFailure "accept twice" r

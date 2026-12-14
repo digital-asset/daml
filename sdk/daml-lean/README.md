@@ -29,6 +29,9 @@ the ledger-model documentation:
   from the DAR; the gate regenerates it and fails on a difference.
 - The Lean ledger model and the engine agree on 11 Daml Script scenarios, transaction by
   transaction and failure by failure.
+- Phase 2 is under way, on `SimpleDvP`, three templates that settle a swap of two
+  `SimpleAsset`s: it is translated ([`DamlLean/Target/SimpleDvP.lean`](DamlLean/Target/SimpleDvP.lean))
+  and agrees with the engine on 9 more scenarios. Progress is in [JOURNAL.md](JOURNAL.md).
 - The supply and ownership refinements are proved for `SimpleAsset`, and so is the validity of
   every reachable ledger, for any code that keeps the ledger model's run invariant (which code
   built from the primitives does; [ASSUMPTIONS.md](ASSUMPTIONS.md), A11). No `sorry`; only
@@ -66,7 +69,7 @@ Safe to skip: the files marked as generated in [.gitattributes](.gitattributes).
 | Path | What |
 |---|---|
 | `DamlLean/LF/` | The Lean side of the embedding: failure monad, `Update`, builtins, the executable ledger model, effect summaries, validity. |
-| `DamlLean/Stdlib/` | The few standard-library definitions phase 1 needs, by hand. |
+| `DamlLean/Stdlib/` | The few standard-library definitions the examples need, by hand. |
 | `DamlLean/Target/` | Generated Lean. Never edited by hand. |
 | `DamlLean/Models/` | The abstract models: the property statements. |
 | `DamlLean/Proofs/` | The proofs about the examples. |

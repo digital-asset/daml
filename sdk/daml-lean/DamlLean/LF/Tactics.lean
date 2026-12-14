@@ -22,7 +22,7 @@ syntax (name := damlEff) "daml_eff" (" [" simpLemma,* "]")? : tactic
 macro_rules
   | `(tactic| daml_eff) => `(tactic| daml_eff [])
   | `(tactic| daml_eff [$ts,*]) => `(tactic| (
-      simp only [daml_gen, exercise, create]
+      simp only [daml_gen, exercise, create, fetch]
       vcgen [failWith]
       all_goals try obtain ⟨rfl, rfl⟩ := ‹_ ∧ _›
       all_goals simp_all [subsetB, $ts,*]

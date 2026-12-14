@@ -15,7 +15,8 @@ node's signatories and observers. An exercise node conforms if a vetted choice o
 template, on the decoded contract and some argument that encodes to the node's, computes the
 node's controllers (its actors) and choice observers, has the node's consuming kind, and has a
 run of its body, with the actors' and signatories' authority from some state, that produces the
-node's consequences and result. No fetch nodes are produced yet.
+node's consequences and result. A fetch node conforms if its template is vetted, its argument
+decodes, and its actors are some of the contract's stakeholders, at least one.
 
 **Good behaviour** (`WellBehaved`, for review). Lean code in `Update` can do anything to the run
 state, also what no Daml code can (`set` it to anything). The theorem therefore assumes of the
@@ -52,7 +53,8 @@ def codeModel (pkg : Package) : Model
       ∃ (st st' : St) (r : sc.γ), st.actions = [] ∧
         (sc.ch.body n.cid t b).run (n.actors ++ n.signatories) st = some (.ok (r, st')) ∧
         st'.actions.reverse = cs ∧ sc.ch.encodeResult r = n.result
-  | .fetch _ => False
+  | .fetch n => ∃ e, pkg n.templateId = some e ∧ (∃ x : e.α, e.T.decode n.arg = some x) ∧
+      n.actors ≠ [] ∧ n.actors ⊆ n.signatories ++ n.observers
 
 /-! ## The invariant and good behaviour (for review) -/
 
@@ -196,6 +198,32 @@ theorem exercise_preserves {pkg : Package} {α β γ : Type} {T : Template α}
     exact h2.mono (fun p hp => by
       simp only [List.mem_append] at hp ⊢; exact hp.elim Or.inr Or.inl)
 
+theorem fetchActors_subset (auths : List Party) (c : Contract) :
+    fetchActors auths c ⊆ auths := fun p hp => by
+  simp only [fetchActors, List.mem_eraseDups, List.mem_filter] at hp; exact hp.1
+
+theorem fetchActors_stakeholders (auths : List Party) (c : Contract) :
+    fetchActors auths c ⊆ c.signatories ++ c.observers := fun p hp => by
+  simp only [fetchActors, List.mem_eraseDups, List.mem_filter, decide_eq_true_eq] at hp
+  exact hp.2
+
+/-- `fetch` keeps the invariant, for a vetted template. -/
+theorem fetch_preserves {pkg : Package} {α : Type} {T : Template α}
+    {chs : List (SomeChoice α)} (hT : pkg T.id = some ⟨T, chs⟩) (cid : ContractId) :
+    PreservesRunValid pkg (fetch T cid) := by
+  intro σ₀ auths st r st' hinv hrun
+  obtain ⟨c, hl, ht, hd, hne, -, rfl⟩ :=
+    Update.run_ok_of_triple (fetch_gen T cid st ⟨auths⟩)
+      (P := fun ctx s => ctx = ⟨auths⟩ ∧ s = st) ⟨rfl, rfl⟩ hrun
+  unfold RunValid at hinv ⊢
+  simp only [List.reverse_cons]
+  refine hinv.snoc (s₂ := st.view) (.fetch (info := c.info) ?_ ?_ ?_ ?_)
+  · simp [St.view, hl, fetchNode]
+  · exact ⟨rfl, SameParties.refl _, rfl, SameParties.refl _⟩
+  · exact fetchActors_subset _ _
+  · refine ⟨⟨T, chs⟩, ?_, ⟨r, hd⟩, hne, fetchActors_stakeholders _ _⟩
+    simpa [fetchNode, ht] using hT
+
 /-- Code that does not touch the run state keeps the invariant. -/
 theorem pure_preserves {pkg : Package} {α : Type} (a : α) : PreservesRunValid pkg (pure a : Update α) := by
   intro σ₀ auths st b st' hinv hrun
@@ -279,6 +307,7 @@ theorem codeModel_subactionClosed {pkg : Package} (hd : WellBehaved pkg) :
   intro a ha b hb
   match a, ha with
   | .create n, ha => rwa [Action.sub_create.1 hb]
+  | .fetch n, ha => rwa [Action.sub_fetch.1 hb]
   | .exercise n cs, ha =>
     rcases Action.sub_exercise.1 hb with rfl | ⟨c, hc, hbc⟩
     · exact ha

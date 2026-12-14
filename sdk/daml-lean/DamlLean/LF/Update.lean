@@ -134,6 +134,39 @@ def exercise {α β γ : Type} (T : Template α) (ch : Choice α β γ) (cid : C
   set { s' with actions := .exercise n s'.actions.reverse :: outer }
   pure r
 
+/-- The acting parties of a fetch: the authorizers that are stakeholders of the contract.
+Engine: `AuthorizationChecker.scala:96-111`. -/
+def fetchActors (auths : List Party) (c : Contract) : List Party :=
+  (auths.filter (· ∈ c.signatories ++ c.observers)).eraseDups
+
+/-- The node a fetch of `c` records. -/
+def fetchNode (cid : ContractId) (actors : List Party) (c : Contract) : FetchNode :=
+  ⟨cid, none, c.templateId, actors, c.signatories, c.observers, c.arg⟩
+
+/-- `fetch @T cid`: the contract's argument, if the contract is active and of template `T`, and
+the authorizers include one of its stakeholders. Records a Fetch node whose actors are the
+authorizers that are stakeholders.
+Engine: `Compiler.scala:764-795` (`translateFetchTemplateBody`: fetch the contract, then insert
+the node); `SBuiltinFun.scala:3226-3260` (`fetchTemplate`) and `:3768-3779`
+(`ensureContractActive`), as for `exercise`; `SBuiltinFun.scala:2160-2190`
+(`SBUInsertFetchNode`); `PartialTransaction.scala:435-475` (`insertFetch`: `actingParties =
+authorizers intersect stakeholders`); `AuthorizationChecker.scala:96-111` (`authorizeFetch`: that
+intersection is not empty). The metadata is not recomputed, as for `exercise` (`ASSUMPTIONS.md`,
+A2). -/
+def fetch {α : Type} (T : Template α) (cid : ContractId) : Update α := do
+  let s ← get
+  let some c := s.active.lookup cid
+    | failWith (if cid ∈ s.consumed then .contractNotActive cid else .contractNotFound cid)
+  if c.templateId != T.id then failWith (.wronglyTypedContract cid T.id c.templateId)
+  let some t := T.decode c.arg | failWith (.decodeFailed cid)
+  let ctx ← read
+  let actors := fetchActors ctx.authorizers c
+  if actors.isEmpty then
+    failWith (.failedAuthorization
+      s!"fetch: no stakeholder of {cid} ({c.signatories ++ c.observers}) among {ctx.authorizers}")
+  set { s with actions := .fetch (fetchNode cid actors c) :: s.actions }
+  pure t
+
 /-- Run an update for the given authorizers from a state: the result and the final state, or
 the error, or `none` for divergence. -/
 def Update.run {α : Type} (u : Update α) (authorizers : List Party) (s : St) :

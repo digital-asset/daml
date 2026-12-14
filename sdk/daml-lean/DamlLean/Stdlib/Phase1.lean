@@ -51,3 +51,15 @@ daml-prim, `DA.Exception.AssertionFailed:AssertionFailed` -/
       (.record [.text "Assertion failed"]))
 
 end DA.Internal.Assert
+
+namespace DA.Internal.Prelude
+
+/-- `concat @Party`: `$cmconcat2 @Party`, which is `$dmmconcat @(List Party) ($fMonoid[] @Party)`,
+that is `foldr (++) []` (`GHC.Base:foldr` of daml-prim, `$fSemigroup[]`, whose `<>` is `++`).
+Written as a right fold, as the LF computes it; `concat_Party_eq` links it to `List.flatten`.
+LF: daml-stdlib, `DA.Internal.Prelude:concat`, `$cmconcat2`, `$dmmconcat`, `$fMonoid[]`,
+`$fSemigroup[]`, `++` -/
+@[daml_gen] def concat_Party (xss : List (List Party)) : LF (List Party) :=
+  pure (xss.foldr (· ++ ·) [])
+
+end DA.Internal.Prelude

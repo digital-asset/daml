@@ -17,4 +17,8 @@ open LedgerModel
 Engine: `SBEqual`, `SBuiltinFun.scala:1334-1343` (`svalue.Equality.areEqual`) -/
 @[daml_gen] def EQUAL_Party (a b : Party) : Bool := a == b
 
+/-- `EQUAL @Text`: texts are equal as strings. Pure and total.
+Engine: as `EQUAL_Party` -/
+@[daml_gen] def EQUAL_Text (a b : String) : Bool := a == b
+
 end DamlLean.LF

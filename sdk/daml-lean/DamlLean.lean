@@ -4,6 +4,7 @@ import DamlLean.Models.OwnershipModel
 import DamlLean.Models.Refinement
 import DamlLean.LF.Pretty
 import DamlLean.Target.SimpleAsset
+import DamlLean.Target.SimpleDvP
 import DamlLean.LF.Run
 import DamlLean.LF.System
 import DamlLean.Proofs.SimpleAsset.Refinement

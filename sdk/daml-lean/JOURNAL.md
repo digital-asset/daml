@@ -607,3 +607,55 @@ Learned:
   (12 lines per choice, all alike). Both grow with every choice; `SimpleDvP` will show by how much.
 
 Next: step 2.1.
+
+## 2026-12-14 — 2.1 Translate `SimpleDvP`
+
+Done:
+
+- **The example.** `daml/simple-dvp` (the three templates of the ledger-model documentation's
+  `SimpleDvP.daml`) and `daml/simple-dvp-test` (its scripts, unchanged, and 9 scenarios in
+  `LeanScenarios.daml`); [daml/SOURCE.md](daml/SOURCE.md) lists the changes. Decided: `simple-dvp`
+  is its own package with a data dependency on `simple-asset`, not one package with both, so that
+  `SimpleAsset`'s package and its proved refinements stay as they are, and so that step 2.3 has
+  "the DvP package on the ledger" next to the asset package. This departs from the plan's "depends
+  only on the standard library"; *proposed for `docs/plan.md`*: "depends only on the standard
+  library and the earlier examples".
+- **The generator** (`compiler/daml-lf-lean`) translates several DARs together:
+  `daml-lf-lean-bin DAR MODULE OUT [DAR MODULE OUT …]`, one Lean module per target package, each
+  importing the target modules it references. Definitions, templates and choices are emitted in
+  one dependency order (choices interleaved, since a choice body can exercise a choice of an
+  earlier template); a cycle through choices is reported as "recursion through the choice table",
+  unsupported. `generate.sh` runs it once for both packages; `dars.lock` has a line per package.
+  The generator was extended directly, without a hand-written target first: the shape of phase 1
+  carried over, and the new pieces were library primitives.
+- **What `SimpleDvP` brought, and how each is translated:**
+
+  | LF feature | Translation |
+  |---|---|
+  | `fetch` (`fetchedAsset <- fetch allocated`) | New primitive `fetch T cid` in `Update.lean`, following the engine: acting parties are the authorizers that are stakeholders, at least one (citations in its docstring); a fetch node is recorded. |
+  | Nested exercises, across packages (`Settle` exercises `SimpleAsset`'s `Transfer`) | `exercise T.template T.Choices.C cid arg`, as at the top level; the generator orders the choices. |
+  | `==` on a record (`fetchedAsset == expected`) | Not generic: damlc specialises it to the derived `$c==` of `SimpleAsset`, plain LF, translated like any definition (it now appears in `SimpleAsset.lean`, reached from `SimpleDvP`). Text equality is a new builtin `EQUAL_Text`. |
+  | Type classes | Reach LF already specialised, except dictionary-passing standard-library functions; `concat` on parties is the only one met, by hand in `Stdlib/Phase1.lean` (`concat_Party`). |
+  | A tuple result (`(ContractId SimpleAsset, ContractId SimpleAsset)`) | `DA.Types:Tuple2` becomes `α × β`; the result encodes as a record of two contract ids. |
+  | A record in a record (`expected : SimpleAsset` in `ProposeSimpleDvP`) | Decoding of nested records in the codec (`let f ← T.decode f`). |
+  | References between modules and packages | One Lean namespace per template as before; `import` of the other target module. |
+  | An impure list literal (signatories `[proposer] ++ toParties …`) | `[(← a), (← b)]`. |
+
+- **Validity for fetch** (`Validity.lean`): `codeModel` now has a case for fetch nodes (vetted
+  template, the argument decodes, the actors are some of the stakeholders, at least one; *for
+  review*, with the rest of the code model), `fetch_gen` summarises the primitive, and
+  `fetch_preserves` shows it keeps `RunValid`. `daml_eff` unfolds `fetch` too.
+- **Tests.** 9 Lean tests of `SimpleDvP` (`tests/DamlLeanTests/Main.lean`; a test now names its
+  package); the oracle prints fetch nodes; `check.sh` compares every `daml/*` with a
+  `LeanScenarios.daml`. Lean and the engine agree on all 20 scenarios.
+
+Learned:
+
+- The engine and the Lean model agreed on the first run for every DvP scenario, fetch actors
+  included. The DvP code lends authority as the plan expected: Bob's `Accept` creates a
+  `SimpleDvP` signed by Alice and Bob, whose `Settle` then transfers Alice's asset (step 2.3).
+- Visibility: in the scripts, Bob needs Alice's asset disclosed; the Lean model has no privacy
+  (A5), so the scenarios use `readAs` instead.
+
+Next: the maintainer's draft review on PR #23743 asks for another pass on the proof
+infrastructure first; then step 2.2.
