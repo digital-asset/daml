@@ -1,4 +1,5 @@
 import DamlLean.Target.SimpleAsset
+import DamlLean.LF.Validity
 import LedgerModel.Basis.Privacy
 
 /-!
@@ -40,5 +41,10 @@ def sizes (p : Party) : List Nat :=
 example : sizes "Alice" = [1, 2] := rfl
 example : sizes "Bob" = [1] := rfl
 example : sizes "Carol" = [] := rfl
+
+/-! The binding of `reachable_valid` is the data of the Creates: contract 1, created by the
+transfer, is the Bank's asset with Bob as owner and observer. -/
+example : (Ledger.createBinding afterTransfer.ledger 1).signatories = ["Bank"] := rfl
+example : (Ledger.createBinding afterTransfer.ledger 1).observers = ["Bob"] := rfl
 
 end DamlLeanTests.Reachable

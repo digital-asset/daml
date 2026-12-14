@@ -538,12 +538,14 @@ Done:
   under projection (preservation for stakeholders, reflection for signatories), and authenticated
   contract IDs as a contract binding. Exercise and Fetch nodes record the contract's observers;
   the Lean model's exercise nodes now do too.
-- **Statement change:** `reachable_valid` now concludes `∃ bind, s.ledger.Valid bind (codeModel
-  pkg)`, because `LedgerModel`'s validity is relative to a contract binding and its inductive
-  validity, which the proof uses, gives validity for some binding. With ids from a counter (A4),
-  the binding is the data each contract was created with.
+- **Statement change:** `LedgerModel`'s validity is now relative to a contract binding (the data
+  a contract id stands for). `reachable_valid` concludes `s.ledger.Valid s.ledger.createBinding
+  (codeModel pkg)`: the binding is the data each contract's Create records, as the maintainer
+  decided over the weaker `∃ bind`. `wellFormed_createBinding` shows that consistent nodes that
+  agree on their contracts' data record what their Creates bind.
 - New: `reachable_project_consistent`, the projection lens: on every reachable ledger, each
-  party's projection is consistent for every contract it is a stakeholder of. Checked for axioms
+  party's projection is consistent for every contract it is a stakeholder of, by the data of
+  its Create. Checked for axioms
   by the gate. `tests/DamlLeanTests/Reachable.lean` shows that projections differ (Alice sees
   two commits, Bob one node, Carol nothing).
 - Plan: step 2.0 (proof infrastructure, with measures of automation and build time, and a check

@@ -284,12 +284,52 @@ theorem commit_txOk {pkg : Package} (hd : WellBehaved pkg) {s s' : LedgerState}
   have : s'.view = st.view := by simp only [LedgerState.view, St.view, ha, hn]
   rw [this]; exact hinv
 
+/-! ## The contract binding -/
+
+/-- The binding of contract ids that a ledger's Creates give: each id is bound to the data its
+first Create records. `LedgerModel` asks of a valid ledger that every node record the data its
+contract id binds, as Canton's authenticated contract ids guarantee
+(`LedgerModel.ContractBinding`). Here ids come from a counter (`ASSUMPTIONS.md`, A4), so the
+binding is the data each contract was created with. -/
+def createBinding (ns : List Node) : ContractBinding := fun c =>
+  match ns.find? (fun n => decide n.IsCreate && n.cid == c) with
+  | some n => n.data
+  | none => default
+
+/-- The ledger's binding: that of its nodes. -/
+def _root_.LedgerModel.Ledger.createBinding (l : Ledger) : ContractBinding :=
+  DamlLean.LF.createBinding l.nodes
+
+/-- Consistent nodes that name signatories and agree on their contracts' data record the data
+their Creates bind. -/
+theorem wellFormed_createBinding {ns : List Node} (hcons : Consistent ns)
+    (hsig : ∀ n ∈ ns, n.signatories ≠ []) (hagree : NodesAgree ns) :
+    WellFormed (createBinding ns) ns := by
+  have hb : ∀ n ∈ ns, n.Bound (createBinding ns) := fun n hn => by
+    -- Every node's contract has a Create: itself, or by consistency.
+    have hcr : ∃ x ∈ ns, x.cid = n.cid ∧ x.IsCreate := by
+      by_cases hc : n.IsCreate
+      · exact ⟨n, hn, rfl, hc⟩
+      · exact (hcons n.cid).2 ⟨n, hn, rfl, by cases n <;> simp_all [Node.IsCreate, Node.Uses]⟩
+    cases hf : ns.find? (fun x => decide x.IsCreate && x.cid == n.cid) with
+    | none =>
+      rw [List.find?_eq_none] at hf
+      obtain ⟨x, hx, hxc, hxcr⟩ := hcr
+      exact absurd (by simp [hxc, hxcr]) (hf x hx)
+    | some x =>
+      have hx := List.mem_of_find?_eq_some hf
+      have hxc : x.cid = n.cid := by
+        have := List.find?_some hf; simp at this; exact this.2
+      have hag := hagree n hn x hx hxc.symm
+      simp only [Node.Bound, createBinding, hf, Node.data]
+      exact ⟨hag.1, hag.2.1, hag.2.2.1, hag.2.2.2⟩
+  exact ⟨hsig, fun n hn _ => hb n hn, fun n hn _ => hb n hn⟩
+
 /-- **Step 1.6.** Every ledger that well-behaved code reaches is valid for the contract model of
-the code, for some contract binding: the nodes on each contract agree on its data, as if its id
-were computed from that data (`LedgerModel.ContractBinding`). Here contract ids come from a
-counter (`ASSUMPTIONS.md`, A4), so the binding is the data each contract was created with. -/
+the code, with the binding of its Creates: every node on a contract records the data the
+contract was created with. -/
 theorem reachable_valid {pkg : Package} (hd : WellBehaved pkg) {s : LedgerState}
-    (h : Reachable pkg s) : ∃ bind, s.ledger.Valid bind (codeModel pkg) := by
+    (h : Reachable pkg s) : s.ledger.Valid s.ledger.createBinding (codeModel pkg) := by
   have : LedgerOk (codeModel pkg) ∅ s.ledger s.view := by
     induction h with
     | empty =>
@@ -299,6 +339,9 @@ theorem reachable_valid {pkg : Package} (hd : WellBehaved pkg) {s : LedgerState}
     | commit _ hc ih =>
       obtain ⟨htx, hl⟩ := commit_txOk hd hc
       rw [hl]; exact ih.snoc htx
-  exact (Ledger.validInd_iff _).1 ⟨_, this⟩
+  obtain ⟨bind, hv⟩ := (Ledger.validInd_iff _).1 ⟨_, this⟩
+  obtain ⟨hcons, hconf, hauth, hwf⟩ := (Ledger.valid_iff bind _ _).1 hv
+  exact (Ledger.valid_iff _ _ _).2
+    ⟨hcons, hconf, hauth, wellFormed_createBinding hcons hwf.1 hwf.agree⟩
 
 end DamlLean.LF
