@@ -847,3 +847,28 @@ Done: the views of `DamlLean/LF/Contracts.lean` are named after the Daml functio
 meaning: `Contract.as?` is `Contract.fromAnyTemplate`, `Active.get?` (`A ? cid`) is
 `Active.fetch?`, `Active.all` is `Active.query`, and their lemmas accordingly. The notation
 `A ? cid` stays. No statement changes meaning.
+
+## 2026-12-14 — 2.3 Properties: other code acting for an owner
+
+Asked (plan): with the DvP package on the ledger, record as a Lean `example` the run in which
+one party, by accepting a proposal, moves the other's asset in a commit that it requests alone.
+
+Done: `Proofs/SimpleDvP/Lending.lean`. With `SimpleAsset` and `SimpleDvP` vetted, from the
+reachable state after the setup of `LeanScenarios.daml` (Alice's EUR #0, Bob's USD #1, Alice's
+proposal #2), Bob alone takes a step of `ledgerSystem` (`AcceptAndSettle`) after which #0 is
+archived, Bob owns a copy of Alice's EUR (#4) and Alice one of Bob's USD (#5); Alice's balance
+of Bank1's EUR in the ownership abstraction falls from 1 to 0. Lean checks it by kernel
+evaluation (`decide +kernel`, standard axioms only); the reachability and the step are built
+from `step_of_isOk`, a commit that evaluates to success is a step by its requesters.
+
+Learned:
+
+- As the plan expected: with other code vetted, `ledgerSystem` does not refine the ownership
+  model when the parties of a step are the commit's requesters; Alice's debit is in a step that
+  Bob takes. Phase 4's idea, the authorizers of the registry's outermost actions as the parties,
+  fits: here the `Transfer` of #0 runs inside `Settle`, with Bob and the DvP's signatories,
+  Alice among them, as authorizers. `settle_eff` (step 2.2) already states that authority.
+- Evaluating the model in the kernel is cheap at this size (1 s for four commits), so concrete
+  runs can be recorded as checked `example`s next to the proofs, not only as tests.
+
+Next: step 2.4.
