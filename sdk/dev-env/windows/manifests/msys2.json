@@ -205,7 +205,7 @@
             "mv $dir\\msys64\\* $dir",
             "rm -r -Force $dir\\msys64",
             "$ErrorActionPreference = 'Continue'",
-            "iex \"$dir\\usr\\bin\\bash.exe -lc 'pacman --version'\"",
+            "iex \"$dir\\usr\\bin\\bash.exe -lc 'for postinst in /etc/post-install/*.post; do . `$postinst; done; pacman --version'\"",
             "iex \"$dir\\usr\\bin\\bash.exe -lc 'pacman -U --noconfirm --needed /*.msys2 > /pacman-install.log 2>&1'\"",
             "$pacmanExitCode = $LASTEXITCODE",
             "$ErrorActionPreference = 'Stop'",
