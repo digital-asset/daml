@@ -1141,3 +1141,33 @@ Done:
   one I would do next: it tests the agreed proof idea of phase 4 (registry actions with their
   authorizers as the steps) on `SimpleAsset` with `SimpleDvP`, before phases 3 and 4 prove the
   refinements again in the current shape.
+
+## F.5 The final ledger system, early: statements (for review) and a checked run
+
+Asked: "Let's do F.5." Then the maintainer clarified: the unit is not a registry's actions
+but the actions of an *app*, a set of packages. Recorded under the agreed proof idea in the plan
+(phase 4); F.5 and 4.2–4.4 say "app".
+
+Done (statements marked `REVIEW(maintainer)`; nothing general proved yet, by design):
+
+- `LF/Actions.lean`: `Action.applyTo` / `applyAll` (an action's effect on the active
+  contracts); `App` (package ids) and `App.owns`; `appActions` (the app's outermost actions in a
+  transaction, each with its authorizers: the requesters at the root, the exercised contract's
+  signatories and the actors inside other code's exercises); `Active.restrict`; `ActionSteps`;
+  `RefinesByActions` (form of 4.3); `Vetting` and `ReachableV` (a sketch of the form of 3.3:
+  each party vets its own packages; a commit runs its first requester's code; every action
+  conforms to the code of each required authorizer).
+- `Proofs/SimpleDvP/Actions.lean`: the Lending commit of 2.3 (Bob alone requests, Alice's
+  balance falls), seen by the app `SimpleAsset`'s actions: a fetch and two `Transfer`s, each
+  authorized by Alice and Bob; along them every falling balance is authorized by its owner; and
+  the app actions' effect on the app's contracts equals the commit's. Checked by
+  `decide +kernel`. Restated targets `SupplyByActions` and `OwnershipByActions` for the app
+  `SimpleAsset` with `SimpleDvP` vetted beside it.
+
+Learned: definitions over the nested `Action` type compiled by well-founded recursion block
+`decide +kernel`; writing them as mutual structural recursion
+(`termination_by structural`) fixes that.
+
+Next (blocking): the maintainer agrees on `App`, `appActions`, `RefinesByActions` and
+`ReachableV`. Then `commit_restrict` (a commit's effect on the app's contracts is its app actions'
+effect) and the proof of `OwnershipByActions`.
