@@ -7,7 +7,8 @@ header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
 ## Until 2026-12-15 (Exclusive)
-
+- Drop incremental builds - the flag is now disabled, and all code relating to
+  handling on-disk incremental builds has been moved.
 - JavaScript codegen: `@daml/types` now imports the lodash functions it uses
   individually, so bundlers no longer include all of lodash. The lodash part
   of a minified bundle shrinks from 71 kB to 31 kB.

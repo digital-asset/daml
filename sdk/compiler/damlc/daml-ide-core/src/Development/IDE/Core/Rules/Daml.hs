@@ -20,7 +20,6 @@ import qualified Proto3.Suite             as Proto
 import qualified DA.Daml.LF.Proto3.Decode as Decode
 import qualified DA.Daml.LF.Proto3.Encode as Encode
 import HscTypes
-import MkIface
 import Maybes (MaybeErr(..), rightToMaybe)
 import TcRnMonad (initIfaceLoad)
 import qualified "zip-archive" Codec.Archive.Zip as ZipArchive
@@ -388,110 +387,6 @@ extractImports = foldr (\(mod, imp) (mods, imps) -> (mod:mods, imp `merge` imps)
   where
     merge = LF.mergeImportedPackages
 
-
--- This rule is for on-disk incremental builds. We cannot use the fine-grained rules that we have for
--- in-memory builds since we need to be able to serialize intermediate results. GHC doesn’t provide a way to serialize
--- TypeCheckedModules or CoreModules. In addition to that, making this too fine-grained would probably also incur a performance penalty.
--- Therefore we have a single rule that performs the steps parsed module -> typechecked module -> core module -> Daml-LF module.
--- This rule writes both the .dalf and the .hi files.
--- We use the ABI hash of the .hi files to detect if we need to recompile dependent files. Note that this is more aggressive
--- than just looking at the file hash. E.g., consider module A depending on module B. If B changes but its ABI hash stays the same
--- we do not need to recompile A.
-generateSerializedDalfRule :: ComponentVersioned => Options -> Rules ()
-generateSerializedDalfRule options =
-    defineOnDisk $ \GenerateSerializedDalf file ->
-      OnDiskRule
-        { getHash = do
-              exists <- liftIO $ Dir.doesFileExist (fromNormalizedFilePath $ hiFileName file)
-              if exists
-                  then do
-                    hsc <- hscEnv <$> use_ GhcSession file
-                    pm <- use_ GetParsedModule file
-                    iface <- liftIO $ loadIfaceFromFile hsc pm (hiFileName file)
-                    pure $ fingerprintToBS $ mi_mod_hash iface
-                  else pure ""
-        , runRule = do
-            lfVersion <- getDamlLfVersion
-            -- build dependencies
-            files <- discardInternalModules (optUnitId options) . transitiveModuleDeps =<< use_ GetDependencies file
-            dalfDeps <- map fst <$> uses_ ReadSerializedDalf files
-            -- type checking
-            pm <- use_ GetParsedModule file
-            deps <- uses_ ReadInterface files
-            hsc <- hscEnv <$> use_ GhcSession file
-            (diags, mbRes) <- liftIO $ ondiskTypeCheck hsc deps pm
-            case mbRes of
-                Nothing -> pure (diags, Nothing)
-                Just tm -> fmap (first (diags ++)) $ do
-                    liftIO $ writeIfaceFile
-                      (hsc_dflags hsc)
-                      (fromNormalizedFilePath $ hiFileName file)
-                      (hm_iface $ tmrModInfo tm)
-                    -- compile to core
-                    (diags, mbRes) <- liftIO $ ondiskDesugar hsc (tmrModule tm)
-                    case mbRes of
-                        Nothing -> pure (diags, Nothing)
-                        Just core -> fmap (first (diags ++)) $ do
-                            -- lf conversion
-                            PackageMap pkgMap <- use_ GeneratePackageMap file
-                            stablePkgs <- useNoFile_ GenerateStablePackages
-                            imports <- use_ GeneratePackageImports file
-                            DamlEnv{envEnableInterfaces} <- getDamlServiceEnv
-                            let modInfo = tmrModInfo tm
-                                details = hm_details modInfo
-                                modIface = hm_iface modInfo
-                            case convertModule lfVersion envEnableInterfaces (optLfConversionWarningFlags options) pkgMap (Map.map LF.dalfPackageId stablePkgs) file core modIface details of
-                                Left e -> pure ([e], Nothing)
-                                Right (rawDalf, conversionWarnings) -> do
-                                    -- LF postprocessing
-                                    pkgs <- getExternalPackages file
-                                    let selfPkg = buildPackage
-                                                    (packageMetadataFromOptions options)
-                                                    lfVersion
-                                                    dalfDeps
-                                                    imports
-                                        world = LF.initWorldSelf pkgs selfPkg
-                                        simplified = LF.simplifyModule (LF.initWorld [] lfVersion) lfVersion rawDalf
-                                        -- NOTE (SF): We pass a dummy LF.World to the simplifier because we don't want inlining
-                                        -- across modules when doing incremental builds. The reason is that our Shake rules
-                                        -- use ABI changes to determine whether to rebuild the module, so if an implementaion
-                                        -- changes without a corresponding ABI change, we would end up with an outdated
-                                        -- implementation.
-                                        serializabilityOptions = Serializability.SerializabilityOptions
-                                            { soForceUtilityPackage = getForceUtilityPackage $ optForceUtilityPackage options
-                                            , soExplicitSerializable = getExplicitSerializable $ optExplicitSerializable options
-                                            }
-
-                                    case Serializability.inferModule world serializabilityOptions simplified of
-                                        Left err -> pure (conversionWarnings ++ [ideErrorPretty file err], Nothing)
-                                        Right dalf -> do
-                                            let (diags, checkResult) = diagsToIdeResult file $ LF.checkModule world lfVersion dalf
-                                            fmap (conversionWarnings ++ diags,) $ case checkResult of
-                                                Nothing -> pure Nothing
-                                                Just () -> do
-                                                    writeDalfFile (dalfFileName file) (dalf, imports)
-                                                    pure (Just $ fingerprintToBS $ mi_mod_hash $ hm_iface $ tmrModInfo tm)
-        }
-
-readSerializedDalfRule :: Rules ()
-readSerializedDalfRule =
-    defineEarlyCutoff $ \ReadSerializedDalf file -> do
-      let dalfFile = dalfFileName file
-      needOnDisk GenerateSerializedDalf file
-      dalf <- readDalfFromFile dalfFile
-      (_, iface) <- use_ ReadInterface file
-      --TODO[RB] ask Remy if we should do some fingerprintToBS magic
-      pure (Just $ fingerprintToBS $ mi_mod_hash iface, ([], Just dalf))
-
-readInterfaceRule :: Rules ()
-readInterfaceRule =
-    defineEarlyCutoff $ \ReadInterface file -> do
-      hsc <- hscEnv <$> use_ GhcSession file
-      needOnDisk GenerateSerializedDalf file
-      pm <- use_ GetParsedModule file
-      iface <- liftIO $ loadIfaceFromFile hsc pm (hiFileName file)
-      pure (Just $ fingerprintToBS $ mi_mod_hash iface, ([], Just (pm_mod_summary pm, iface)))
-
 loadIfaceFromFile :: HscEnv -> ParsedModule -> NormalizedFilePath -> IO ModIface
 loadIfaceFromFile hsc pm hiFile = initIfaceLoad hsc $ do
     let mod = ms_mod $ pm_mod_summary pm
@@ -796,31 +691,6 @@ generatePackageRule =
         WhnfPackage deps <- use_ GeneratePackageDeps file
         dalf <- use_ GenerateDalf file
         return ([], Just $ WhnfPackage $ deps{LF.packageModules = NM.insert dalf (LF.packageModules deps)})
-
--- We don’t really gain anything by turning this into a rule since we only call it once
--- and having it be a function makes the merging a bit easier.
-generateSerializedPackage :: LF.PackageName -> Maybe LF.PackageVersion -> LF.PackageMetadata -> [NormalizedFilePath] -> MaybeT Action LF.Package
-generateSerializedPackage pkgName pkgVersion meta rootFiles = do
-    fileDeps <- usesE' GetDependencies rootFiles
-    let allFiles = nubSort $ rootFiles <> concatMap transitiveModuleDeps fileDeps
-    files <- lift $ discardInternalModules (Just $ pkgNameVersion pkgName pkgVersion) allFiles
-    (dalfs, imports) <- extractImports <$> usesE' ReadSerializedDalf files
-    lfVersion <- lift getDamlLfVersion
-    pure $ buildPackage meta lfVersion dalfs imports
-
--- | Artifact directory for incremental builds.
-buildDir :: FilePath
-buildDir = ".daml/build"
-
--- | Path to the dalf file used in incremental builds.
-dalfFileName :: NormalizedFilePath -> NormalizedFilePath
-dalfFileName file =
-    toNormalizedFilePath' $ buildDir </> fromNormalizedFilePath file -<.> "dalf"
-
--- | Path to the interface file used in incremental builds.
-hiFileName :: NormalizedFilePath -> NormalizedFilePath
-hiFileName file =
-    toNormalizedFilePath' $ buildDir </> fromNormalizedFilePath file -<.> "hi"
 
 readDalfFromFile :: NormalizedFilePath -> Action LF.ModuleWithImports
 readDalfFromFile dalfFile = do
@@ -1565,9 +1435,6 @@ damlRule opts = do
     generateRawDalfRule opts
     generateDalfRule opts
     generatePackageImports
-    generateSerializedDalfRule opts
-    readSerializedDalfRule
-    readInterfaceRule
     generateDocTestModuleRule
     generatePackageMapRule opts
     generateStablePackagesRule opts

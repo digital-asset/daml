@@ -16,7 +16,6 @@ module DA.Daml.Options.Types
     , DlintOptions(..)
     , DlintUsage(..)
     , Haddock(..)
-    , IncrementalBuild(..)
     , IgnorePackageMetadata(..)
     , PackageFlag(..)
     , ModRenaming(..)
@@ -128,8 +127,6 @@ data Options = Options
     -- ^ Whether to enable lexer option `Opt_Haddock` (default is `Haddock False`).
   , optCppPath :: Maybe FilePath
     -- ^ Enable CPP, by giving filepath to the executable.
-  , optIncrementalBuild :: IncrementalBuild
-  -- ^ Whether to do an incremental on-disk build as opposed to keeping everything in memory.
   , optIgnorePackageMetadata :: IgnorePackageMetadata
   -- ^ Whether to ignore the package metadata generated from the daml.yaml
   -- This is set to True when building data-dependency packages where we
@@ -204,9 +201,6 @@ allWarningFlagParsers =
     (ProdT warningFlagParserInlineDamlCustom
       (ProdT TypeCheckerError.warningFlagParser
         (ProdT LFConversion.warningFlagParser ProdZ)))
-
-newtype IncrementalBuild = IncrementalBuild { getIncrementalBuild :: Bool }
-  deriving Show
 
 newtype IgnorePackageMetadata = IgnorePackageMetadata { getIgnorePackageMetadata :: Bool }
   deriving Show
@@ -344,7 +338,6 @@ defaultTestOptions mbVersion =
         , optCoreLinting = False
         , optHaddock = Haddock False
         , optCppPath = Nothing
-        , optIncrementalBuild = IncrementalBuild False
         , optIgnorePackageMetadata = IgnorePackageMetadata False
         , optEnableOfInterestRule = False
         , optAccessTokenPath = Nothing
