@@ -201,6 +201,8 @@ def install_java_deps():
             "org.bouncycastle:bcprov-jdk18on:1.87",
             "org.bouncycastle:bcutil-jdk18on:1.87",
             "org.checkerframework:checker:3.28.0",
+            # Pinned: checker-qual >= 3.49.2 crashes the bundled turbine (header compiler) when reading MethodParameters.
+            "org.checkerframework:checker-qual:3.49.1",
             "org.flywaydb:flyway-core:8.4.1",
             "org.freemarker:freemarker-gae:2.3.32",
             "org.jline:jline-reader:3.22.0",
