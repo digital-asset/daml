@@ -10,10 +10,9 @@ import * as fs from "fs";
 import { ViewColumn, ExtensionContext } from "vscode";
 import * as util from "util";
 import fetch from "node-fetch";
-import { DamlLanguageClient, EnvVars } from "./language_client";
+import { DamlLanguageClient } from "./language_client";
 import { resetTelemetryConsent, getTelemetryConsent } from "./telemetry";
 import { WebviewFiles, getVRFilePath } from "./virtual_resource_manager";
-import * as child_process from "child_process";
 import * as semver from "semver";
 
 const versionContextKey = "version";
@@ -156,24 +155,6 @@ export async function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(d1, d2, d3, d4, d5, d6);
 }
 
-interface IdeManifest {
-  [multiPackagePath: string]: EnvVars;
-}
-
-function parseIdeManifest(path: string): IdeManifest | null {
-  try {
-    const json = JSON.parse(fs.readFileSync(path, "utf8"));
-    const manifest: IdeManifest = {};
-    for (const entry of json) {
-      manifest[entry["multi-package-directory"]] = entry.environment;
-    }
-    return manifest;
-  } catch (e) {
-    outputChannel.appendLine("Failed to parse ide-manifest file: " + e);
-    return null;
-  }
-}
-
 function fileExists(path: string): Promise<boolean> {
   return new Promise(r => fs.access(path, fs.constants.F_OK, e => r(!e)));
 }
@@ -185,47 +166,12 @@ async function showRecommendedDirenvPage() {
   );
 }
 
-async function tryGenerateIdeManifest(
-  rootPath: string,
-  envrcExistsWithoutExt: boolean,
-): Promise<boolean> {
-  const generateIdeManifestCommand =
-    rootPath + '/gradlew run --args="--project-dir ' + rootPath + '"';
-  try {
-    await util.promisify(child_process.exec)(generateIdeManifestCommand, {
-      cwd: rootPath,
-    });
-    return true;
-  } catch (e) {
-    outputChannel.appendLine("Gradle setup failure: " + e);
-    vscode.window
-      .showInformationMessage(
-        "Daml is starting without gradle environment." +
-          (envrcExistsWithoutExt
-            ? " You may be missing a direnv extension."
-            : ""),
-        "See Output",
-        ...(envrcExistsWithoutExt ? ["Install direnv"] : []),
-      )
-      .then((resp: string | undefined) => {
-        if (resp == "See Output") outputChannel.show();
-        if (resp == "Install direnv") showRecommendedDirenvPage();
-      });
-  }
-  return false;
-}
-
 async function startLanguageServers(context: ExtensionContext) {
   const config = vscode.workspace.getConfiguration("daml");
   const consent = await getTelemetryConsent(config, context);
   const rootPath = vscode.workspace.workspaceFolders?.[0].uri.fsPath;
   if (!rootPath) throw "Couldn't find workspace root";
-  const multiPackageSupportOpt = config.get("multiPackageIdeSupport");
-  const usingDpm = config.get("useDPMWhenAvailable");
-  const allowMultiIde = multiPackageSupportOpt || usingDpm;
-  const gradleSupport = config.get("multiPackageIdeGradleSupport");
 
-  const gradlewExists = await fileExists(rootPath + "/gradlew");
   // Of the 3 direnv extensions I found, mkhl.direnv is most popular and only one that populates environment variables for other extensions
   // As such, it is the one we recommend.
   const envrcExistsWithoutExt: boolean =
@@ -262,50 +208,14 @@ async function startLanguageServers(context: ExtensionContext) {
     }
   }
 
-  var isGradleProject = false;
-  if (allowMultiIde && gradleSupport && gradlewExists) {
-    isGradleProject = await tryGenerateIdeManifest(
-      rootPath,
-      envrcExistsWithoutExt,
-    );
-  }
-
-  if (isGradleProject) {
-    const ideManifest: IdeManifest | null = parseIdeManifest(
-      rootPath + "/build/ide-manifest.json",
-    );
-    if (!ideManifest)
-      throw "Failed to find and parse ide manifest for gradle project.";
-    // If we only have one Multi-IDE, we don't need the `--ide-identifier`, which gives us slightly improved backwards compatibility
-    const singleMultiIde = Object.keys(ideManifest).length == 1;
-    let n = 0;
-    for (const projectPath in ideManifest) {
-      let envVars = ideManifest[projectPath];
-      n++;
-      const languageClient = await DamlLanguageClient.build(
-        projectPath,
-        envVars,
-        config,
-        outputChannel,
-        consent,
-        context,
-        webviewFiles,
-        singleMultiIde ? undefined : n.toString(),
-      );
-      if (languageClient) damlLanguageClients[projectPath] = languageClient;
-    }
-  } else {
-    const languageClient = await DamlLanguageClient.build(
-      rootPath,
-      process.env,
-      config,
-      outputChannel,
-      consent,
-      context,
-      webviewFiles,
-    );
-    if (languageClient) damlLanguageClients[rootPath] = languageClient;
-  }
+  damlLanguageClients[rootPath] = await DamlLanguageClient.build(
+    rootPath,
+    config,
+    outputChannel,
+    consent,
+    context,
+    webviewFiles,
+  );
 }
 
 async function stopLanguageServers() {

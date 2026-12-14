@@ -243,13 +243,20 @@ if [ "$(uname -s)" == "Linux" ]; then
   wrapper="$WORKDIR/$NAME/$NAME"
   cat > "$wrapper" <<EOF
 #!/usr/bin/env sh
-SOURCE_DIR="\$(cd \$(dirname \$(readlink -f "\$0")); pwd)"
+# Resolve the install directory from the script's own path, never from \$PWD.
+# Quote every expansion: the install path can contain spaces.
+SELF="\$(readlink -f -- "\$0")" || exit 1
+SOURCE_DIR="\$(dirname -- "\$SELF")" || exit 1
 LIB_DIR="\$SOURCE_DIR/lib"
+if [ ! -x "\$LIB_DIR/$ld_name" ]; then
+  echo "ERROR: cannot find \$LIB_DIR/$ld_name" >&2
+  exit 1
+fi
 if [ -z "\${LOCALE_ARCHIVE}" -a -f "/usr/lib/locale/locale-archive" ]; then
   export LOCALE_ARCHIVE="/usr/lib/locale/locale-archive"
 fi
 # Execute the wrapped application through the provided dynamic linker
-exec \$LIB_DIR/$ld_name --library-path "\$LIB_DIR" "\$LIB_DIR/$NAME" "\$@"
+exec "\$LIB_DIR/$ld_name" --library-path "\$LIB_DIR" "\$LIB_DIR/$NAME" "\$@"
 EOF
   chmod a+x "$wrapper"
 elif [[ "$(uname -s)" == "Darwin" ]]; then

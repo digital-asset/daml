@@ -123,11 +123,6 @@
                     "default": true,
                     "description": "Enables support for multi-package projects in the IDE. Can only be disabled when using legacy Daml Assistant."
                 },
-                "daml.multiPackageIdeGradleSupport": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "Incomplete/Experimental: Enable multi-package IDE Gradle integration."
-                },
                 "daml.useDPMWhenAvailable": {
                     "type": "boolean",
                     "default": true,

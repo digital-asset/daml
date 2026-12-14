@@ -324,7 +324,6 @@ cmdMultiIde _numProcessors =
   where
     cmd = fmap (Command MultiIde Nothing) $ runMultiIde
         <$> (getFlagResult <$> logLevelOpt)
-        <*> optional (strOptionOnce $ long "ide-identifier" <> help "Identifier string for this IDE")
         <*> many (strArgument mempty)
 
 cmdUpgradeCheck :: ComponentVersion.Class.ComponentVersioned => Int -> Mod CommandFields Command

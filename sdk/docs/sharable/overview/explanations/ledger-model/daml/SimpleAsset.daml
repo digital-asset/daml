@@ -6,6 +6,8 @@ module SimpleAsset where
 import Daml.Script
 import Daml.Script.Internal
 import DA.Either
+import DA.Time
+import DA.Date
 
 -- SNIPPET-ASSET-START
 template SimpleAsset with
@@ -35,6 +37,46 @@ template SimpleAsset with
         assert $ actor == issuer || actor == owner
         pure this
 -- SNIPPET-ASSET-PRESENT-END
+
+-- SNIPPET-ASSET-LOCK-BEGIN
+    choice Lock : ContractId LockedAsset
+      with
+        holder : Party
+        expiresAt : Time
+      controller owner, holder
+      do
+        create LockedAsset with asset = this; ..
+-- SNIPPET-ASSET-LOCK-END
+
+-- SNIPPET-LOCKED-ASSET-BEGIN
+template LockedAsset with
+    asset : SimpleAsset
+    holder : Party
+    expiresAt : Time
+  where
+    signatory holder, signatory asset
+    observer observer asset
+
+    choice UnlockOwner : ContractId SimpleAsset
+      controller asset.owner
+      do
+        expired <- isLedgerTimeGT expiresAt
+        assert $ expired
+        create asset
+
+    choice Unlock : ContractId SimpleAsset
+      controller holder
+      do
+        create asset
+
+    nonconsuming choice Exhibit : LockedAsset
+      with
+        viewer : Party
+      observer viewer
+      controller asset.owner
+      do
+        pure this
+-- SNIPPET-LOCKED-ASSET-END
 
 simpleAsset = script do
     alice <- allocateParty "Alice"
@@ -118,3 +160,61 @@ projectionReflect = script do
 -- SNIPPET-projection-reflect-END
 
     assert $ isLeft result
+
+
+lockUnlock = script do
+    alice <- allocateParty "Alice"
+    bob <- allocateParty "Bob"
+    bank <- allocateParty "Bank"
+
+    let now = time (date 2025 Jun 15) 1 0 0
+    setTime now
+    passTime $ hours (-1)
+-- SNIPPET-lock-unlock-BEGIN
+    let asset = SimpleAsset with
+         issuer = bank
+         owner = alice
+         asset = "1 CHF"
+    before <- submit bank $ do createCmd asset
+
+    passTime $ hours 1
+
+    let expiresAt = now `addRelTime` (hours 10)
+    locked <- submit (actAs [alice, bob]) $ do
+      exerciseCmd before $ Lock with holder = bob, expiresAt = expiresAt
+
+    passTime $ hours 11
+
+    after <- submit alice $ do exerciseCmd locked UnlockOwner
+-- SNIPPET-lock-unlock-END
+    pure ()
+
+lockExhibitUnlock = script do
+    alice <- allocateParty "Alice"
+    bob <- allocateParty "Bob"
+    bank <- allocateParty "Bank"
+    vivian <- allocateParty "Vivian"
+
+    let now = time (date 2025 Jun 15) 0 0 0 
+    setTime now
+-- SNIPPET-lock-exhibit-unlock-BEGIN
+    let asset = SimpleAsset with
+         issuer = bank
+         owner = alice
+         asset = "1 CHF"
+    before <- submit bank $ do createCmd asset
+
+    let expiresAt = now `addRelTime` (hours 10)
+    locked <- submit (actAs [alice, bob]) $ do
+      exerciseCmd before $ Lock with holder = bob, expiresAt = expiresAt
+
+    passTime $ hours 5
+
+    submit alice $ do
+      exerciseCmd locked $ Exhibit with viewer = vivian
+
+    passTime $ seconds (- 1)
+
+    after <- submit bob $ do exerciseCmd locked Unlock
+-- SNIPPET-lock-exhibit-unlock-END
+    pure ()
