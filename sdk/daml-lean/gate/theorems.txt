@@ -5,3 +5,5 @@ DamlLean.Proofs.SimpleAsset.ownershipRefinement
 # Step 1.6
 DamlLean.LF.reachable_valid
 DamlLean.Proofs.SimpleAsset.reachable_valid
+# The projection lens (review of phase 1)
+DamlLean.LF.reachable_project_consistent

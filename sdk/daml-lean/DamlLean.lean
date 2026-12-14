@@ -8,4 +8,5 @@ import DamlLean.LF.Run
 import DamlLean.LF.System
 import DamlLean.Proofs.SimpleAsset.Refinement
 import DamlLean.LF.Validity
+import DamlLean.LF.Projection
 import DamlLean.Proofs.SimpleAsset.Valid
