@@ -48,6 +48,34 @@ steps:
       GITHUB_TOKEN: $(GH_DAML_READONLY)
 
   - powershell: |
+      $watcher = Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.ps1'
+      Set-Content -Path $watcher -Value @'
+      $perl = "$env:USERPROFILE\dadew\scoop\apps\msys2\current\usr\bin\perl.exe"
+      $log = Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.log'
+      $present = Test-Path $perl
+      "$(Get-Date -Format o) start present=$present" | Add-Content $log
+      $deadline = (Get-Date).AddHours(3)
+      while ((Get-Date) -lt $deadline) {
+        $now = Test-Path $perl
+        if ($now -ne $present) {
+          $present = $now
+          "$(Get-Date -Format o) present=$present" | Add-Content $log
+          if (-not $present) {
+            $since = (Get-Date).AddMinutes(-15)
+            Get-CimInstance Win32_Process |
+              Where-Object { $_.CreationDate -gt $since } |
+              Sort-Object CreationDate |
+              Format-List ProcessId, ParentProcessId, CreationDate, CommandLine |
+              Out-String -Width 2000 | Add-Content $log
+          }
+        }
+        Start-Sleep -Milliseconds 50
+      }
+      '@
+      Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $watcher
+    displayName: 'Watch msys2 perl'
+
+  - powershell: |
       if (Test-Path .\build.ps1) {
         .\build.ps1
       } else {
@@ -75,12 +103,23 @@ steps:
       $ErrorActionPreference = 'Continue'
       $msys2 = "$env:USERPROFILE\dadew\scoop\apps\msys2\current"
       Get-ChildItem "$msys2\usr\bin\perl*" | Format-Table Name, Length, LastWriteTime -AutoSize | Out-String -Width 200
+      $installedExecutables = @(
+        'usr\bin\perl.exe', 'usr\bin\perl5.44.0.exe', 'usr\bin\bash.exe', 'usr\bin\make.exe', 'usr\bin\m4.exe',
+        'usr\bin\diff.exe', 'usr\bin\patch.exe', 'usr\bin\nc.exe', 'usr\bin\zip.exe', 'usr\bin\unzip.exe',
+        'usr\bin\autoconf-2.71', 'usr\bin\aclocal-1.16', 'usr\bin\automake-1.16', 'usr\lib\git-core\git.exe',
+        'ucrt64\bin\jq.exe', 'ucrt64\bin\postgres.exe'
+      )
+      $installedExecutables | ForEach-Object {
+        $item = Get-Item (Join-Path $msys2 $_) -ErrorAction SilentlyContinue
+        [pscustomobject]@{ Path = $_; Present = [bool]$item; Length = $item.Length; LastWriteTime = $item.LastWriteTime }
+      } | Format-Table -AutoSize | Out-String -Width 200
       Get-MpComputerStatus | Format-List RealTimeProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected, AntivirusSignatureVersion | Out-String -Width 200
       Get-MpPreference | Format-List ExclusionPath, ExclusionProcess, MAPSReporting, SubmitSamplesConsent | Out-String -Width 200
       Get-MpThreatDetection | Format-List | Out-String -Width 400
       Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 500 |
         Where-Object { $_.Id -in 1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119 } |
         Format-List TimeCreated, Id, Message | Out-String -Width 400
+      Get-Content (Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.log')
     displayName: 'Diagnose missing msys2 perl'
     condition: failed()
 
