@@ -10,9 +10,13 @@ module DA.Cli.Damlc.Dpm
 
 import DA.Daml.Project.Consts (packagePathEnvVar, projectPathEnvVar)
 import Control.Monad (void)
+import qualified Data.ByteString.Lazy as BSL
+import qualified Data.Text as T
+import Data.Text.Encoding (decodeUtf8With)
+import Data.Text.Encoding.Error (lenientDecode)
 import System.Environment (getEnv, getEnvironment)
 import System.Exit (ExitCode (..))
-import System.Process (CreateProcess (..), proc, readCreateProcessWithExitCode)
+import System.Process.Typed (nullStream, proc, readProcess, setEnv, setStdin, setWorkingDir)
 
 -- | The variables that a dpm this process runs must not inherit.
 projectEnvironmentVariables :: [String]
@@ -37,12 +41,16 @@ runDpm directory arguments = do
             , name `notElem` projectEnvironmentVariables
             ]
     (exit, out, err) <-
-        readCreateProcessWithExitCode
-            (proc dpm arguments) {cwd = Just directory, env = Just environment}
-            ""
+        readProcess
+            . setWorkingDir directory
+            . setEnv environment
+            . setStdin nullStream
+            $ proc dpm arguments
     pure $ case exit of
-        ExitSuccess -> Right (out <> err)
-        _ -> Left err
+        ExitSuccess -> Right (text out <> text err)
+        _ -> Left (text err)
+  where
+    text = T.unpack . decodeUtf8With lenientDecode . BSL.toStrict
 
 -- | Install the SDK and the components the project in @directory@ names.
 installPackage :: FilePath -> IO (Either String ())
