@@ -48,6 +48,34 @@ steps:
       GITHUB_TOKEN: $(GH_DAML_READONLY)
 
   - powershell: |
+      $watcher = Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.ps1'
+      Set-Content -Path $watcher -Value @'
+      $perl = "$env:USERPROFILE\dadew\scoop\apps\msys2\current\usr\bin\perl.exe"
+      $log = Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.log'
+      $present = Test-Path $perl
+      "$(Get-Date -Format o) start present=$present" | Add-Content $log
+      $deadline = (Get-Date).AddHours(3)
+      while ((Get-Date) -lt $deadline) {
+        $now = Test-Path $perl
+        if ($now -ne $present) {
+          $present = $now
+          "$(Get-Date -Format o) present=$present" | Add-Content $log
+          if (-not $present) {
+            $since = (Get-Date).AddMinutes(-15)
+            Get-CimInstance Win32_Process |
+              Where-Object { $_.CreationDate -gt $since } |
+              Sort-Object CreationDate |
+              Format-List ProcessId, ParentProcessId, CreationDate, CommandLine |
+              Out-String -Width 2000 | Add-Content $log
+          }
+        }
+        Start-Sleep -Milliseconds 50
+      }
+      '@
+      Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $watcher
+    displayName: 'Watch msys2 perl'
+
+  - powershell: |
       if (Test-Path .\build.ps1) {
         .\build.ps1
       } else {
@@ -70,6 +98,74 @@ steps:
       #   number).
       SKIP_TESTS: ${{parameters.skip_tests}}
       TEST_MODE: ${{parameters.test_mode}}
+
+  - powershell: |
+      $ErrorActionPreference = 'Continue'
+      $msys2 = "$env:USERPROFILE\dadew\scoop\apps\msys2\current"
+      function Invoke-Diagnosed([String] $exe, [String[]] $arguments) {
+        $stdout = Join-Path $env:AGENT_TEMPDIRECTORY 'diag-stdout.txt'
+        $stderr = Join-Path $env:AGENT_TEMPDIRECTORY 'diag-stderr.txt'
+        $process = Start-Process -FilePath $exe -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $null = $process.Handle
+        if (-not $process.WaitForExit(60000)) { $process.Kill(); "TIMED OUT after 60 s: $exe" }
+        "exe: $exe"
+        "exit: 0x{0:X8}" -f $process.ExitCode
+        "stdout: $(Get-Content -Raw $stdout)"
+        "stderr: $(Get-Content -Raw $stderr)"
+      }
+      $execroot = Get-ChildItem "$env:USERPROFILE\_bazel_u\*\execroot\com_github_digital_asset_daml" -Directory | Sort-Object LastWriteTime | Select-Object -Last 1
+      $outputBase = Split-Path (Split-Path $execroot.FullName)
+      $opensslRepoBin = "$outputBase\external\openssl_dev_env\usr\bin"
+      "===== openssl: execroot $($execroot.FullName)"
+      Get-ChildItem "$msys2\usr\bin\openssl.exe", "$msys2\usr\bin\msys-ssl-*.dll", "$msys2\usr\bin\msys-crypto-*.dll", "$msys2\usr\bin\msys-2.0.dll",
+        "$opensslRepoBin\openssl.exe", "$opensslRepoBin\msys-ssl-*.dll", "$opensslRepoBin\msys-crypto-*.dll", "$opensslRepoBin\msys-2.0.dll" |
+        Format-Table FullName, Length, LastWriteTime, LinkType -AutoSize | Out-String -Width 400
+      "===== openssl version from msys2"
+      Invoke-Diagnosed "$msys2\usr\bin\openssl.exe" @('version')
+      "===== openssl version from openssl_dev_env"
+      Invoke-Diagnosed "$opensslRepoBin\openssl.exe" @('version')
+      "===== test-certificates genrule rerun with bash -x"
+      $certsOut = "$($execroot.FullName)\bazel-out\x64_windows-opt\bin\test-common\test-certificates"
+      Get-ChildItem $certsOut -Exclude '*.genrule_script.sh' | Remove-Item -Recurse -Force
+      Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$($execroot.FullName)\NEWCERTS_ALTERNATIVE_DIR"
+      Push-Location $execroot.FullName
+      $env:PATH = "$msys2\usr\bin;$msys2\bin;C:\Windows;C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0"
+      $env:RUNFILES_MANIFEST_ONLY = '1'
+      & "$msys2\usr\bin\bash.exe" -x bazel-out/x64_windows-opt/bin/test-common/test-certificates/test-certificates.genrule_script.sh 2>&1 | Out-String -Width 400
+      "genrule exit: $LASTEXITCODE"
+      Pop-Location
+      Get-ChildItem "$msys2\usr\bin\perl*" | Format-Table Name, Length, LastWriteTime -AutoSize | Out-String -Width 200
+      $installedExecutables = @(
+        'usr\bin\perl.exe', 'usr\bin\perl5.44.0.exe', 'usr\bin\bash.exe', 'usr\bin\make.exe', 'usr\bin\m4.exe',
+        'usr\bin\diff.exe', 'usr\bin\patch.exe', 'usr\bin\nc.exe', 'usr\bin\zip.exe', 'usr\bin\unzip.exe',
+        'usr\bin\autoconf-2.71', 'usr\bin\aclocal-1.16', 'usr\bin\automake-1.16', 'usr\lib\git-core\git.exe',
+        'ucrt64\bin\jq.exe', 'ucrt64\bin\postgres.exe'
+      )
+      $installedExecutables | ForEach-Object {
+        $item = Get-Item (Join-Path $msys2 $_) -ErrorAction SilentlyContinue
+        [pscustomobject]@{ Path = $_; Present = [bool]$item; Length = $item.Length; LastWriteTime = $item.LastWriteTime }
+      } | Format-Table -AutoSize | Out-String -Width 200
+      Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected, AntivirusSignatureVersion | Out-String -Width 200
+      Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntivirusProduct | Format-List displayName, pathToSignedProductExe, productState | Out-String -Width 400
+      Get-MpPreference | Format-List ExclusionPath, ExclusionProcess, MAPSReporting, SubmitSamplesConsent | Out-String -Width 200
+      Get-MpThreatDetection | Format-List | Out-String -Width 400
+      Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 500 |
+        Where-Object { $_.Id -in 1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119 } |
+        Format-List TimeCreated, Id, Message | Out-String -Width 400
+      Get-Content (Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.log')
+      "===== files missing from installed msys2 packages (pacman -Qkq)"
+      & "$msys2\usr\bin\bash.exe" -lc 'pacman -Qkq' 2>&1 | Out-String -Width 400
+      "===== pacman-install.log"
+      Get-Content "$msys2\pacman-install.log"
+      "===== var\log\pacman.log"
+      Get-Content "$msys2\var\log\pacman.log"
+      "===== running services"
+      Get-CimInstance Win32_Service | Where-Object { $_.State -eq 'Running' } | Sort-Object Name |
+        Format-Table Name, DisplayName, PathName -AutoSize | Out-String -Width 400
+      "===== running processes"
+      Get-Process | Sort-Object Name | Format-Table Name, Id, StartTime, Path, Company -AutoSize | Out-String -Width 400
+    displayName: 'Diagnose missing msys2 perl'
+    condition: failed()
 
   - template: publish-platform-independence-dar.yml
     parameters:
