@@ -18,15 +18,20 @@ MavenInfo = provider(
         "maven_dependencies": """
         The Maven coordinates of the direct dependencies of this target.
         """,
+        "maven_description": """
+        The description of this artifact.
+        """,
     },
 )
 
 _EMPTY_MAVEN_INFO = MavenInfo(
     maven_coordinates = None,
     maven_dependencies = [],
+    maven_description = None,
 )
 
 _MAVEN_COORDINATES_PREFIX = "maven_coordinates="
+_MAVEN_DESCRIPTION_PREFIX = "maven_description="
 
 # Map from a dependency to the exclusions for that dependency.
 # The exclusions will be automatically inserted in every pom file that
@@ -82,6 +87,7 @@ def _collect_maven_info_impl(_target, ctx):
             return [MavenInfo(
                 maven_coordinates = "{}:{}".format(replacements[workspace], jar_version(jar.label.name)),
                 maven_dependencies = [],
+                maven_description = jar.label.name,
             )]
 
         if MavenInfo not in jar:
@@ -97,6 +103,7 @@ def _collect_maven_info_impl(_target, ctx):
                     return e[MavenInfo]
 
     maven_coordinates = None
+    maven_description = None
     only_external_deps = False
     fat_jar = False
     for tag in tags:
@@ -108,6 +115,8 @@ def _collect_maven_info_impl(_target, ctx):
             if has_scala_version_suffix(ctx.rule.kind, version, tags):
                 artifact_id += "_{}".format(scala_major_version)
             maven_coordinates = "{}:{}:{}".format(group_id, artifact_id, version)
+        if tag.startswith(_MAVEN_DESCRIPTION_PREFIX):
+            maven_description = tag[len(_MAVEN_COORDINATES_PREFIX):]
         if tag == "only_external_deps":
             only_external_deps = True
         if tag == "fat_jar":
@@ -126,6 +135,7 @@ def _collect_maven_info_impl(_target, ctx):
             MavenInfo(
                 maven_coordinates = maven_coordinates,
                 maven_dependencies = [] if fat_jar else filtered_deps,
+                maven_description = maven_description,
             ),
         ]
     else:
@@ -185,6 +195,7 @@ def _pom_file(ctx):
     groupId = maven_coordinates[0]
     artifactId = maven_coordinates[1]
     version = maven_coordinates[2]
+    maven_description = ctx.attr.target[MavenInfo].maven_description
 
     formatted_deps = []
     for dep in [":".join(d) for d in sorted([d.split(":") for d in mvn_deps])]:
@@ -211,6 +222,7 @@ def _pom_file(ctx):
         "{groupId}": groupId,
         "{artifactId}": artifactId,
         "{version}": version,
+        "{description}": maven_description if maven_description != None else artifactId,
     })
 
     ctx.actions.expand_template(
