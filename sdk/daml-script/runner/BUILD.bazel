@@ -60,7 +60,7 @@ da_scala_library(
         "@maven//:com_daml_daml_lf_core",
         "@maven//:com_daml_daml_lf_runtime",
         "@maven//:com_daml_daml_lf_ide_ledger",
-        "@maven//:com_daml_daml_tls",
+        "@maven//:com_daml_base_security",
         "@maven//:com_daml_ledger_api_core",
         "@maven//:com_daml_ledger_api_scala",
         "@maven//:com_daml_ledger_api_value",
