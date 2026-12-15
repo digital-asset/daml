@@ -115,8 +115,8 @@ function da_install_all([String] $Directory) {
         $out = (scoop install $_ *>&1) | Out-String
         $out = $out -join "`r`n" | Out-String
         $prevInstallFailed = $out -like "*It looks like a previous installation of $app failed*"
-        $alreadyInstalled = $out -like "*is already installed.*"
-        $justInstalled = $out -like "*was installed successfully!*"
+        $alreadyInstalled = da_scoop_reports_already_installed $out $app
+        $justInstalled = da_scoop_reports_installed $out $app
 
         If ($prevInstallFailed) {
             da_warn "$app installation failed - trying to reinstall"
@@ -168,6 +168,14 @@ function da_install_all([String] $Directory) {
     }
 }
 
+function da_scoop_reports_installed([String] $out, [String] $app) {
+    return $out -like "*'$app' (*) was installed successfully!*"
+}
+
+function da_scoop_reports_already_installed([String] $out, [String] $app) {
+    return $out -like "*'$app' (*) is already installed.*"
+}
+
 function da_reset_app([String] $app) {
     $out = (scoop reset $app *>&1)
     $out = $out -join "`r`n" | Out-String
@@ -187,8 +195,8 @@ function da_reinstall_app([String] $app) {
     $out = (scoop install $app *>&1)
     $out = $out -join "`r`n" | Out-String
 
-    $alreadyInstalled = $out -like "*is already installed.*"
-    $justInstalled = $out -like "*was installed successfully!*"
+    $alreadyInstalled = da_scoop_reports_already_installed $out $app
+    $justInstalled = da_scoop_reports_installed $out $app
 
     If (-not($alreadyInstalled -or $justInstalled)) {
         return $False, $out
