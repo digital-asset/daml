@@ -342,8 +342,8 @@ liftClosedExpr e = do
                     EVal <$> selfQualify name
 
                 -- This happens when the information in the World is incomplete, preventing
-                -- full typechecking. That happens when compiling with --incremental=yes,
-                -- or when simplifying mutually recursive functions.
+                -- full typechecking. That happens when simplifying mutually
+                -- recursive functions.
                 Left _ ->
                     pure e
 

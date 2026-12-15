@@ -134,14 +134,23 @@ instance Action Formula where
   Conjunction cs >>= fnf = Conjunction $ map (>>= fnf) cs
   Disjunction ds >>= fnf = Disjunction $ map (>>= fnf) ds
 
--- | `zipFormulas` takes to formulas of same shape, meaning only
--- propositions are different and zips them up.
+-- | `zipFormulas` takes two formulas of same shape, meaning only
+-- propositions are different and zips them up. It fails if the
+-- shapes differ, including when two corresponding conjunctions or
+-- disjunctions have a different number of elements.
 zipFormulas : Formula t -> Formula s -> Formula (t, s)
 zipFormulas (Proposition p) (Proposition q) = Proposition (p, q)
 zipFormulas (Negation f1) (Negation f2) = Negation $ zipFormulas f1 f2
-zipFormulas (Conjunction fs1) (Conjunction fs2) = Conjunction $ zipWith zipFormulas fs1 fs2
-zipFormulas (Disjunction fs1) (Disjunction fs2) = Disjunction $ zipWith zipFormulas fs1 fs2
+zipFormulas (Conjunction fs1) (Conjunction fs2) = Conjunction $ zipFormulaLists fs1 fs2
+zipFormulas (Disjunction fs1) (Disjunction fs2) = Disjunction $ zipFormulaLists fs1 fs2
 zipFormulas _ _ = error "Formula structures do not match."
+
+-- Like `zipWith zipFormulas`, but fails instead of truncating when the
+-- lists have different lengths.
+zipFormulaLists : [Formula t] -> [Formula s] -> [Formula (t, s)]
+zipFormulaLists [] [] = []
+zipFormulaLists (f1 :: fs1) (f2 :: fs2) = zipFormulas f1 f2 :: zipFormulaLists fs1 fs2
+zipFormulaLists _ _ = error "Formula structures do not match."
 
 -- | `substitute` takes a truth assignment and substitutes `True` or
 -- `False` into the respective places in a formula.

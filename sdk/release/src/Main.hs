@@ -153,10 +153,11 @@ main = do
                   when optsUploadToGoogleArtifactRegistry $ do
                     $logInfo "Uploading to Google Artifact Registry"
                     garConfig <- liftIO googleArtifactRegistryConfigFromEnv
-                    tryUploadToGoogleArtifactRegistry garConfig releaseDir mvnUploadArtifacts
-                  $logInfo "Uploading to Maven Central"
-                  mavenUploadConfig <- liftIO mavenConfigFromEnv
-                  uploadToMavenCentral mavenUploadConfig releaseDir mvnUploadArtifacts
+                    uploadToGoogleArtifactRegistry garConfig releaseDir mvnUploadArtifacts
+                  when optsUploadToMavenCentral $ do
+                    $logInfo "Uploading to Maven Central"
+                    mavenUploadConfig <- liftIO mavenConfigFromEnv
+                    uploadToMavenCentral mavenUploadConfig releaseDir mvnUploadArtifacts
                 else
                   $logInfo "No artifacts to upload to Maven Central"
 
