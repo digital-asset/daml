@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 load("//bazel/versions:canton.version.bzl", "CANTON_VERSION")
+load("//canton:canton_jar.bzl", "local_canton_repo")
 
 def _toml_key(coordinates):
     return "".join([c if c.isalnum() or c in "-_" else "_" for c in coordinates.elems()])
@@ -32,6 +33,7 @@ def _impl(module_ctx):
         artifacts = artifacts,
         version = CANTON_VERSION,
     )
+    local_canton_repo()
 
 canton_extension = module_extension(
     implementation = _impl,
