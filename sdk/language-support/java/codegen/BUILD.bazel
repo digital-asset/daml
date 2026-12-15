@@ -441,7 +441,7 @@ da_scala_test(
         "@maven//:com_daml_ledger_api_core_2_13",
         "@maven//:com_daml_ledger_api_scala_2_13",
         "@maven//:com_daml_testing_utils_2_13",
-        "@maven//:com_daml_util_observability_2_13",
+        "@maven//:com_daml_base_observability_2_13",
         "@maven//:com_google_protobuf_protobuf_java",
         "@maven//:com_thesamet_scalapb_lenses_2_13",
         "@maven//:com_thesamet_scalapb_scalapb_runtime_2_13",
