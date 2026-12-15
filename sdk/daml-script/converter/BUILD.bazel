@@ -12,8 +12,7 @@ da_scala_library(
     srcs = glob(["src/main/scala/**/*.scala"]),
     scala_deps = [
         "@maven//:com_daml_daml_lf_core",
-        "@maven//:com_daml_daml_lf_engine",
-        "@maven//:com_daml_daml_lf_interpreter",
+        "@maven//:com_daml_daml_lf_runtime",
         "@maven//:org_scalaz_scalaz_core",
         "@maven//:org_typelevel_cats_core",
     ],
