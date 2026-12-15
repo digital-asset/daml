@@ -65,7 +65,8 @@ jobs:
         set -uo pipefail
         cache_flags="--remote_cache=https://bazel-cache.da-ext.net/202610"
         key=""
-        if [ -n "${GCRED:-}" ]; then
+        # Azure leaves the macro unexpanded when the secret is unavailable, e.g. on fork PRs.
+        if [ -n "${GCRED:-}" ] && [[ "$GCRED" != '$('* ]]; then
           key="${AGENT_TEMPDIRECTORY:-/tmp}/gcred-${BUILD_BUILDID}.json"
           rm -f "$key"
           umask 077
@@ -235,7 +236,8 @@ jobs:
         set -uo pipefail
         cache_flags="--remote_cache=https://bazel-cache.da-ext.net/202610"
         key=""
-        if [ -n "${GCRED:-}" ]; then
+        # Azure leaves the macro unexpanded when the secret is unavailable, e.g. on fork PRs.
+        if [ -n "${GCRED:-}" ] && [[ "$GCRED" != '$('* ]]; then
           key="${AGENT_TEMPDIRECTORY:-/tmp}/gcred-${BUILD_BUILDID}.json"
           rm -f "$key"
           umask 077
@@ -373,7 +375,8 @@ jobs:
     - powershell: |
         $cacheFlags = '--remote_cache=https://bazel-cache.da-ext.net/202610'
         $key = ''
-        if ($env:GCRED) {
+        # Azure leaves the macro unexpanded when the secret is unavailable, e.g. on fork PRs.
+        if ($env:GCRED -and $env:GCRED -notlike '$(*') {
           $tempDir = if ($env:AGENT_TEMPDIRECTORY) { $env:AGENT_TEMPDIRECTORY } else { [System.IO.Path]::GetTempPath() }
           $key = Join-Path $tempDir "gcred-$($env:BUILD_BUILDID).json"
           try {
