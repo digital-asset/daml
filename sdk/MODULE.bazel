@@ -789,32 +789,11 @@ canton_ext.maven(
         "com.daml:magnolify-addon_2.13",
         "com.daml:testing-utils_2.13",
         "com.daml:test-evidence-scalatest_2.13",
-
         "com.daml:daml-lf-core_2.13",
-        "com.daml:crypto_2.13",
-
         "com.daml:base-security_2.13",
-        "com.daml:daml-tls_2.13",
-        "com.daml:daml-jwt_2.13",
-
         "com.daml:base-util_2.13",
-        "com.daml:scala-utils_2.13",
-        "com.daml:nonempty_2.13",
-        "com.daml:logging-entries_2.13",
-
         "com.daml:base-runtime_2.13",
-        "com.daml:ledger-resources_2.13",
-        "com.daml:daml-resources_2.13",
-        "com.daml:ports_2.13",
-        "com.daml:rs-grpc-bridge_2.13",
-        "com.daml:rs-grpc-pekko_2.13",
-
         "com.daml:base-observability_2.13",
-        "com.daml:daml-grpc-utils_2.13",
-        "com.daml:contextualized-logging_2.13",
-        "com.daml:observability-metrics_2.13",
-        "com.daml:util-observability_2.13",
-        "com.daml:base-errors_2.13",
     ],
 )
 use_repo(canton_ext, "canton_maven")
