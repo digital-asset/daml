@@ -50,14 +50,7 @@ private[integrationtest] object UnsafeHMACSigning extends WithExecuteUnsafe {
 // Only for testing use
 private object UnsafeBase64 extends WithExecuteUnsafe {
 
-  private val defaultEncoder = java.util.Base64.getUrlEncoder
-
   private val encoderWithoutPadding = java.util.Base64.getUrlEncoder.withoutPadding
-
-  private val defaultDecoder = java.util.Base64.getUrlDecoder
-
-  def encode(bs: Array[Byte]): Either[JwtError, Array[Byte]] =
-    encode(defaultEncoder, bs)
 
   def encodeWithoutPadding(bs: Array[Byte]): Either[JwtError, Array[Byte]] =
     encode(encoderWithoutPadding, bs)
@@ -67,7 +60,4 @@ private object UnsafeBase64 extends WithExecuteUnsafe {
       bs: Array[Byte],
   ): Either[JwtError, Array[Byte]] =
     executeUnsafe(encoder.encode(bs), Symbol("Base64.encode"))
-
-  def decode(base64str: String): Either[JwtError, String] =
-    executeUnsafe(new String(defaultDecoder.decode(base64str)), Symbol("Base64.decode"))
 }
