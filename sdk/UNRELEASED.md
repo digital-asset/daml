@@ -28,6 +28,8 @@ Wednesday after your change.
 - `zipFormulas` in `DA.Logic` now fails if two matching conjunctions or
   disjunctions have a different number of elements. Before, it dropped the extra
   elements.
+- Daml Stdlib: `minstd_uniform_rand` in `DA.Random` implements uniform random sampling
+  using a rejection sampling algorithm.
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.

@@ -23,6 +23,7 @@ next s = (48271 * s) % 2147483647
 
 -- | Get the next number from 0 to `bound - 1` and the next generator state.
 -- The result is predictable. See the warning on this module.
+-- This function is subject to selection bias as it does not perform any rejection sampling.
 minstd_rand : Int -> Minstd -> (Minstd, Int)
 minstd_rand bound (Minstd state) =
   let
@@ -44,3 +45,26 @@ minstd_initFromTime = do
   let clk = convertRelTimeToMicroseconds $ subTime t (datetime 1970 Jan 1 0 0 0)
   let s = (67826523 + clk) % 2147483647
   return $ Minstd $ next s
+
+-- Implementation of uniform random sampling using a rejection sampling algorithm
+-- Ref: https://en.wikipedia.org/wiki/Rejection_sampling
+
+-- | Unbiased mapping via rejection sampling.
+-- Uses x = s - 1 ∈ [0, 2147483646] and rejects when x ≥ 2147483647 - 2147483647 % bound,
+-- so every outcome has exactly 2147483647 / bound preimages.
+-- Where a preimage is the number of values in the range 1..2147483647 that `minstd_rand` maps to a given value.
+minstd_uniform_sample : Int -> Int -> Int -> Int -> Optional (Int, Int)
+minstd_uniform_sample limit bound 0 _ = None
+minstd_uniform_sample limit bound fuel state = do
+  let s = next state
+  if s - 1 < limit then
+    Some((s - 1) % bound, s)
+  else
+    minstd_uniform_sample limit bound (fuel - 1) s
+
+-- | Uniform random sampling.
+-- `None` if bound = 0, bound > 2147483647, or fuel runs out (probability < 2^-64).
+minstd_uniform_rand : Int -> Int -> Optional (Int, Int)
+minstd_uniform_rand 0 _ = None
+minstd_uniform_rand bound _ | 2147483646 < bound = None
+minstd_uniform_rand bound s = minstd_uniform_sample (2147483647 - 2147483647 % bound) bound 64 s
