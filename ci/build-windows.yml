@@ -71,6 +71,19 @@ steps:
       SKIP_TESTS: ${{parameters.skip_tests}}
       TEST_MODE: ${{parameters.test_mode}}
 
+  - powershell: |
+      $ErrorActionPreference = 'Continue'
+      $msys2 = "$env:USERPROFILE\dadew\scoop\apps\msys2\current"
+      Get-ChildItem "$msys2\usr\bin\perl*" | Format-Table Name, Length, LastWriteTime -AutoSize | Out-String -Width 200
+      Get-MpComputerStatus | Format-List RealTimeProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected, AntivirusSignatureVersion | Out-String -Width 200
+      Get-MpPreference | Format-List ExclusionPath, ExclusionProcess, MAPSReporting, SubmitSamplesConsent | Out-String -Width 200
+      Get-MpThreatDetection | Format-List | Out-String -Width 400
+      Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 500 |
+        Where-Object { $_.Id -in 1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119 } |
+        Format-List TimeCreated, Id, Message | Out-String -Width 400
+    displayName: 'Diagnose missing msys2 perl'
+    condition: failed()
+
   - template: publish-platform-independence-dar.yml
     parameters:
       platform: 'windows'
