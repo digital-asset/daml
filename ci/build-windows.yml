@@ -113,13 +113,25 @@ steps:
         $item = Get-Item (Join-Path $msys2 $_) -ErrorAction SilentlyContinue
         [pscustomobject]@{ Path = $_; Present = [bool]$item; Length = $item.Length; LastWriteTime = $item.LastWriteTime }
       } | Format-Table -AutoSize | Out-String -Width 200
-      Get-MpComputerStatus | Format-List RealTimeProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected, AntivirusSignatureVersion | Out-String -Width 200
+      Get-MpComputerStatus | Format-List AMRunningMode, AMServiceEnabled, AntivirusEnabled, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IsTamperProtected, AntivirusSignatureVersion | Out-String -Width 200
+      Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntivirusProduct | Format-List displayName, pathToSignedProductExe, productState | Out-String -Width 400
       Get-MpPreference | Format-List ExclusionPath, ExclusionProcess, MAPSReporting, SubmitSamplesConsent | Out-String -Width 200
       Get-MpThreatDetection | Format-List | Out-String -Width 400
       Get-WinEvent -LogName 'Microsoft-Windows-Windows Defender/Operational' -MaxEvents 500 |
         Where-Object { $_.Id -in 1006, 1007, 1008, 1015, 1116, 1117, 1118, 1119 } |
         Format-List TimeCreated, Id, Message | Out-String -Width 400
       Get-Content (Join-Path $env:AGENT_TEMPDIRECTORY 'watch-perl.log')
+      "===== files missing from installed msys2 packages (pacman -Qkq)"
+      & "$msys2\usr\bin\bash.exe" -lc 'pacman -Qkq' 2>&1 | Out-String -Width 400
+      "===== pacman-install.log"
+      Get-Content "$msys2\pacman-install.log"
+      "===== var\log\pacman.log"
+      Get-Content "$msys2\var\log\pacman.log"
+      "===== running services"
+      Get-CimInstance Win32_Service | Where-Object { $_.State -eq 'Running' } | Sort-Object Name |
+        Format-Table Name, DisplayName, PathName -AutoSize | Out-String -Width 400
+      "===== running processes"
+      Get-Process | Sort-Object Name | Format-Table Name, Id, StartTime, Path, Company -AutoSize | Out-String -Width 400
     displayName: 'Diagnose missing msys2 perl'
     condition: failed()
 
