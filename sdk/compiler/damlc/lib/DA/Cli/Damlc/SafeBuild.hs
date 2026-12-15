@@ -26,7 +26,6 @@ module DA.Cli.Damlc.SafeBuild
   ) where
 
 import DA.Cli.Options (CliOptions (..))
-import DA.Daml.Options.Types (getIncrementalBuild)
 import Data.List (isPrefixOf, stripPrefix)
 import Data.Maybe (mapMaybe, maybeToList)
 import Options.Applicative (Parser, help, long, switch)
@@ -66,7 +65,6 @@ data UnsafeReason
   = OptionNamesProgram
   | OptionOutsidePackage
   | OptionJobs
-  | OptionIncremental
   deriving (Eq, Show)
 
 -- | The options of a @daml.yaml@ that @--safe@ refuses. 'CliOptions' is the
@@ -83,9 +81,6 @@ unsafeOptions options = concat
       ]
     , [ UnsafeOption "--jobs" (Just (show threads)) OptionJobs
       | Provided threads <- [cliOptThreads options]
-      ]
-    , [ UnsafeOption "--incremental" (Just "yes") OptionIncremental
-      | getIncrementalBuild (getFlagResult (cliOptIncrementalBuild options))
       ]
     , [ UnsafeOption flagName (Just path) OptionOutsidePackage
       | (flagName, paths) <- pathOptions
@@ -120,8 +115,6 @@ renderUnsafeOption unsafe = rendered <> ", which " <> reason
         OptionOutsidePackage -> "makes the build read a file outside of the package"
         OptionJobs ->
             "sets the number of jobs, and the package id of a build at more than one job is not reproducible"
-        OptionIncremental ->
-            "reuses the artifacts of an earlier build, and the package id of such a build is not reproducible"
 
 -- | Report every option of the @daml.yaml@ that @--safe@ refuses and exit
 -- before the build starts.
