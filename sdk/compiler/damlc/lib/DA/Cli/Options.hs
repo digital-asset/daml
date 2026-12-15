@@ -12,6 +12,7 @@ import Data.List.Extra     (lower, splitOn, trim)
 import Options.Applicative hiding (option, strOption)
 import qualified Options.Applicative (option, strOption)
 import Options.Applicative.Extended
+import Options.Applicative.Help.Chunk (stringChunk)
 import Data.List
 import Data.Maybe
 import qualified DA.Pretty           as Pretty
@@ -26,7 +27,6 @@ import qualified DA.Service.Logger as Logger
 import qualified Module as GHC
 import qualified Text.ParserCombinators.ReadP as R
 import qualified Data.Text as T
-import Data.Traversable (for)
 import DA.Daml.LF.TypeChecker.Error.WarningFlags
 import Data.HList
 import qualified DA.Daml.LF.TypeChecker.Error as TypeCheckerError
@@ -708,9 +708,13 @@ explicitSerializableOpt = fmap ExplicitSerializable <$>
             \Currently opt-in, but this will become the default in a future release."
 
 -- Explicitly matching on the constructor to avoid accidentally forgetting a field
-cliOptionsToOptions :: EnableScriptService -> CliOptions -> Options
-cliOptionsToOptions enableScriptService CliOptions {..} =
-  Options
+cliOptionsToOptions :: EnableScriptService -> CliOptions -> OrParserFailure Options
+cliOptionsToOptions enableScriptService CliOptions {..}
+  | getExplicitSerializable (getFlagResult cliOptExplicitSerializable)
+  , getForceUtilityPackage (getFlagResult cliOptForceUtilityPackage)
+  = Left $ parserFailureFromString
+    "--explicit-serializable=yes cannot be combined with --force-utility-package=yes"
+  | otherwise = Right Options
     { optMbPackageName = getFlagResult cliOptMbPackageName
     , optMbPackageVersion = getFlagResult cliOptMbPackageVersion
     , optPackageDbs = cliOptPackageDbs
@@ -757,8 +761,9 @@ cliOptionsToOptions enableScriptService CliOptions {..} =
 type OrParserFailure a = Either (ParserFailure ParserHelp) a
 
 optionsParser :: Either (ParserFailure ParserHelp) CliOptions -> Int -> EnableScriptService -> Parser (Maybe GHC.UnitId) -> Parser (OverwritableFlagResult DlintUsage) -> Parser (Either (ParserFailure ParserHelp) Options)
-optionsParser eCliOptions numProcessors enableScriptService parseUnitId parseDlintUsage =
-  for eCliOptions $ \cliOptions -> cliOptionsToOptions enableScriptService . (cliOptions <> ) <$> cliOptionsParser numProcessors parseUnitId parseDlintUsage
+optionsParser (Left err) _ _ _ _ = pure (Left err)
+optionsParser (Right cliOptions) numProcessors enableScriptService parseUnitId parseDlintUsage =
+  cliOptionsToOptions enableScriptService . (cliOptions <> ) <$> cliOptionsParser numProcessors parseUnitId parseDlintUsage
 
 -- Provides a useful build-options error message around the parse error
 handleBuildOptionsParserFailure :: OrParserFailure a -> IO a
@@ -788,3 +793,14 @@ studioReplaceOpt =
         "always" -> Just ReplaceExtAlways
         "published" -> Just ReplaceExtPublished
         _ -> Nothing
+
+-- Helper to construct a parser failure from a plain string.  This can be used
+-- to still get a "ParserFailure" after we're done parsing all individual
+-- options, from different sources.  We use this to reject certain option
+-- combinations.
+parserFailureFromString :: String -> ParserFailure ParserHelp
+parserFailureFromString msg = ParserFailure . const $
+    ( mempty { helpError = stringChunk msg }
+    , ExitFailure 1
+    , prefColumns defaultPrefs
+    )
