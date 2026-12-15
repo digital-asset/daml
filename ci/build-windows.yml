@@ -102,6 +102,38 @@ steps:
   - powershell: |
       $ErrorActionPreference = 'Continue'
       $msys2 = "$env:USERPROFILE\dadew\scoop\apps\msys2\current"
+      function Invoke-Diagnosed([String] $exe, [String[]] $arguments) {
+        $stdout = Join-Path $env:AGENT_TEMPDIRECTORY 'diag-stdout.txt'
+        $stderr = Join-Path $env:AGENT_TEMPDIRECTORY 'diag-stderr.txt'
+        $process = Start-Process -FilePath $exe -ArgumentList $arguments -NoNewWindow -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+        $null = $process.Handle
+        if (-not $process.WaitForExit(60000)) { $process.Kill(); "TIMED OUT after 60 s: $exe" }
+        "exe: $exe"
+        "exit: 0x{0:X8}" -f $process.ExitCode
+        "stdout: $(Get-Content -Raw $stdout)"
+        "stderr: $(Get-Content -Raw $stderr)"
+      }
+      $execroot = Get-ChildItem "$env:USERPROFILE\_bazel_u\*\execroot\com_github_digital_asset_daml" -Directory | Sort-Object LastWriteTime | Select-Object -Last 1
+      $outputBase = Split-Path (Split-Path $execroot.FullName)
+      $opensslRepoBin = "$outputBase\external\openssl_dev_env\usr\bin"
+      "===== openssl: execroot $($execroot.FullName)"
+      Get-ChildItem "$msys2\usr\bin\openssl.exe", "$msys2\usr\bin\msys-ssl-*.dll", "$msys2\usr\bin\msys-crypto-*.dll", "$msys2\usr\bin\msys-2.0.dll",
+        "$opensslRepoBin\openssl.exe", "$opensslRepoBin\msys-ssl-*.dll", "$opensslRepoBin\msys-crypto-*.dll", "$opensslRepoBin\msys-2.0.dll" |
+        Format-Table FullName, Length, LastWriteTime, LinkType -AutoSize | Out-String -Width 400
+      "===== openssl version from msys2"
+      Invoke-Diagnosed "$msys2\usr\bin\openssl.exe" @('version')
+      "===== openssl version from openssl_dev_env"
+      Invoke-Diagnosed "$opensslRepoBin\openssl.exe" @('version')
+      "===== test-certificates genrule rerun with bash -x"
+      $certsOut = "$($execroot.FullName)\bazel-out\x64_windows-opt\bin\test-common\test-certificates"
+      Get-ChildItem $certsOut -Exclude '*.genrule_script.sh' | Remove-Item -Recurse -Force
+      Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "$($execroot.FullName)\NEWCERTS_ALTERNATIVE_DIR"
+      Push-Location $execroot.FullName
+      $env:PATH = "$msys2\usr\bin;$msys2\bin;C:\Windows;C:\Windows\System32;C:\Windows\System32\WindowsPowerShell\v1.0"
+      $env:RUNFILES_MANIFEST_ONLY = '1'
+      & "$msys2\usr\bin\bash.exe" -x bazel-out/x64_windows-opt/bin/test-common/test-certificates/test-certificates.genrule_script.sh 2>&1 | Out-String -Width 400
+      "genrule exit: $LASTEXITCODE"
+      Pop-Location
       Get-ChildItem "$msys2\usr\bin\perl*" | Format-Table Name, Length, LastWriteTime -AutoSize | Out-String -Width 200
       $installedExecutables = @(
         'usr\bin\perl.exe', 'usr\bin\perl5.44.0.exe', 'usr\bin\bash.exe', 'usr\bin\make.exe', 'usr\bin\m4.exe',
