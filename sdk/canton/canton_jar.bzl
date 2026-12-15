@@ -3,23 +3,33 @@
 
 load("@bazel_skylib//rules:copy_file.bzl", "copy_file")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@bazel_tools//tools/build_defs/repo:local.bzl", "new_local_repository")
 load("//bazel/versions:canton.version.bzl", "CANTON_LOCAL_PATH", "CANTON_SHA256", "CANTON_VERSION")
 
+def _empty_repo_impl(repository_ctx):
+    repository_ctx.file("BUILD.bazel", "")
+
+_empty_repo = repository_rule(implementation = _empty_repo_impl)
+
+# Registers @canton_local, pointing at CANTON_LOCAL_PATH when set.
 def local_canton_repo():
     if CANTON_LOCAL_PATH != None:
-        native.new_local_repository(
+        new_local_repository(
             name = "canton_local",
             path = CANTON_LOCAL_PATH,
             build_file_content = """
 filegroup(
   name = "bundle.jar",
   srcs = glob([
-    "community/app/target/release/canton-open-source-3.9.0-SNAPSHOT/lib/canton-open-source-3.9.0-SNAPSHOT.jar"
+    "community/app/target/release/canton-open-source-{v}/lib/canton-open-source-{v}.jar"
   ]),
   visibility = ["//visibility:public"],
 )
-            """,
+            """.format(v = CANTON_VERSION),
         )
+    else:
+        # use_repo() in MODULE.bazel is static, so @canton_local must always exist.
+        _empty_repo(name = "canton_local")
 
 def _canton_bucket(tag):
     # Stable release tags look like "3.5.1" or "3.5.1-rc2"; everything else
