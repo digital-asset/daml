@@ -16,9 +16,7 @@ da_scala_library(
     ],
     scala_deps = [
         "@maven//:com_chuusai_shapeless",
-        "@maven//:com_daml_daml_lf_data",
-        "@maven//:com_daml_daml_lf_language",
-        "@maven//:com_daml_daml_lf_transaction",
+        "@maven//:com_daml_daml_lf_core",
         "@maven//:org_scalacheck_scalacheck",
         "@maven//:org_typelevel_cats_core",
         "@maven//:org_typelevel_cats_kernel",

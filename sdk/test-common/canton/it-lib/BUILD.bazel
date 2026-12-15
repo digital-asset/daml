@@ -33,7 +33,7 @@ da_scala_library(
         "@maven//:ch_qos_logback_logback_core",
         "@maven//:com_auth0_java_jwt",
         "@maven//:com_daml_daml_jwt_2_13",
-        "@maven//:com_daml_daml_lf_data_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
         "@maven//:com_daml_daml_resources_2_13",
         "@maven//:com_daml_daml_tls_2_13",
         "@maven//:com_daml_ledger_api_core_2_13",
@@ -63,7 +63,7 @@ da_scala_test(
     deps = [
         ":it-lib",
         "//test-common/canton/ports-testing",
-        "@maven//:com_daml_daml_lf_data_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
         "@maven//:com_daml_daml_resources_2_13",
         "@maven//:com_daml_ledger_api_core_2_13",
         "@maven//:com_daml_ledger_resources_2_13",
