@@ -36,8 +36,8 @@ data VerifyResult
     | BuildFailed String
       -- ^ The rebuild wrote no DAR, with the tail of its output.
     | NotVerifiable String
-      -- ^ What the unpack said when it refused the DAR, which the damlc the
-      -- DAR records decides. Nothing the operator can do.
+      -- ^ Why unpack-dar refused the DAR, as the damlc the DAR records
+      -- reported it.
     | WorkDirectoryNotEmpty FilePath
       -- ^ The directory the operator named holds files verify did not write.
 
@@ -51,13 +51,12 @@ verifyExitCode = \case
 
 -- | The exit code of a @verify@ that compared nothing, because the DAR, the
 -- work directory or the rebuilt DAR could not be read or written, or because
--- the damlc the DAR records could not be installed. Exit 1 says that a DAR
--- does not reproduce its package id, so a failure of this machine does not
--- share it.
+-- the damlc the DAR records could not be installed. Exit 1 is reserved for a
+-- DAR that does not reproduce its package id.
 errorExitCode :: ExitCode
 errorExitCode = ExitFailure 4
 
--- | The verdict, one line.
+-- | One line per result.
 instance Pretty VerifyResult where
     pPrint = string . \case
         Verified packageId ->
@@ -70,7 +69,7 @@ instance Pretty VerifyResult where
         WorkDirectoryNotEmpty path ->
             "the work directory " <> show path <> " holds files verify did not write"
 
--- | What to print after the verdict, for the outcomes that carry more.
+-- | The output that follows the result line, for the results that carry more.
 verifyDetail :: VerifyResult -> Maybe String
 verifyDetail = \case
     BuildFailed output -> Just output
@@ -85,9 +84,9 @@ verifyDetail = \case
 type Rebuild = FilePath -> FilePath -> IO (Either String ())
 
 -- | How 'verifyDar' unpacks: the DAR and the directory to write the tree
--- into, and what the unpack said when it refused the DAR.
+-- into, and why unpack-dar refused the DAR.
 --
--- The caller supplies it, because the unpack runs in the damlc the DAR
+-- The caller supplies it, because unpack-dar runs in the damlc the DAR
 -- records, and only the CLI layer can run dpm.
 type Unpack = FilePath -> FilePath -> IO (Either String ())
 
@@ -99,7 +98,7 @@ unpackedSubdirectory, rebuiltDarName :: FilePath
 unpackedSubdirectory = "unpacked"
 rebuiltDarName = "rebuilt.dar"
 
--- | The file that denotes @verify@ wrote this work directory.
+-- | The file that marks a work directory as one @verify@ wrote.
 workDirectoryMarker :: FilePath
 workDirectoryMarker = ".damlc-verify"
 
@@ -111,8 +110,8 @@ workDirectoryMarker = ".damlc-verify"
 -- directory that is removed before this returns.
 verifyDar :: Unpack -> Rebuild -> Maybe FilePath -> FilePath -> IO VerifyResult
 verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
-    -- Every verdict but the last is a refusal, so each check throws the
-    -- verdict it reaches and the rest of the run is the happy path.
+    -- Only the last step compares ids, so every earlier step stops the run
+    -- with the VerifyResult it reached.
     outcome $ do
         let unpackedDir = workDir </> unpackedSubdirectory
             rebuiltDar = workDir </> rebuiltDarName
@@ -127,9 +126,8 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
   where
     outcome = fmap (either id id) . runExceptT
 
-    -- A step that refuses carries the verdict its Left becomes.
     withRefusal :: Monad m => (e -> VerifyResult) -> Either e a -> ExceptT VerifyResult m a
-    withRefusal verdict = except . either (Left . verdict) Right
+    withRefusal result = except . either (Left . result) Right
 
     withWorkDirectory act = case workDirectory of
         Nothing -> withTempDir act
@@ -150,7 +148,7 @@ verifyDar unpack rebuild workDirectory darPath = withWorkDirectory $ \workDir ->
 
     markerContent = unlines
         [ "This directory holds the unpacked tree and the rebuilt DAR of damlc verify."
-        , "Each run replaces both. Remove the directory to reclaim the space."
+        , "Each run replaces both."
         ]
 
 mainPackageIdOf :: FilePath -> IO (Either String LF.PackageId)

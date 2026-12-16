@@ -66,9 +66,7 @@ data UnsafeReason
   | OptionJobs
   deriving (Eq, Show)
 
--- | The options of a @daml.yaml@ that @--safe@ refuses. 'CliOptions' is the
--- result of the build option parser, so the check reads the values that damlc
--- interprets and not the text of the options.
+-- | The options of a @daml.yaml@ that @--safe@ refuses.
 unsafeOptions :: CliOptions -> [UnsafeOption]
 unsafeOptions options = concat
     [ [ UnsafeOption "--cpp" (Just path) OptionNamesProgram
@@ -125,8 +123,7 @@ checkSafeBuildOptions options = case unsafeOptions options of
         exitFailure
 
 -- | Report every option of the @daml.yaml@ that @--safe@ would refuse, and
--- build all the same. An author who does not run verify learns from this that
--- the DARs of the package cannot be verified.
+-- build all the same.
 warnUnsafeBuildOptions :: CliOptions -> IO ()
 warnUnsafeBuildOptions options = case unsafeOptions options of
     [] -> pure ()

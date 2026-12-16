@@ -1,8 +1,8 @@
 -- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
 -- SPDX-License-Identifier: Apache-2.0
 
--- | The DARs both the packaging and the verify tests build, and the
--- reading of a built DAR.
+-- | The DARs the packaging and the verify tests build, and the helpers that
+-- read a built DAR.
 module DA.Test.DarFixtures
     ( rebuildOrFail
     , buildDependencyDar
@@ -31,7 +31,6 @@ import Test.Tasty.HUnit
 import ComponentVersion (ComponentVersioned, componentVersionString)
 
 
--- | Rebuild the unpacked tree
 rebuildOrFail :: FilePath -> FilePath -> IO ()
 rebuildOrFail damlc rebuildDir = do
     (exit, out, err) <- readCreateProcessWithExitCode

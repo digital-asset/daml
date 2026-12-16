@@ -1563,19 +1563,18 @@ execUnpackDar inFile outputDir allowSnapshot =
         putStrLn $ "Unpacked " <> inFile <> " into " <> unpackedRoot <> "."
         putStrLn $ "The DAR holds package id " <> T.unpack (LF.unPackageId unpackedMainPackageId) <> "."
 
-        -- source: can name a file, and the modules then sit above it, so the directory they were moved to is not one the reader can derive.
+        -- source: may name a file, so the module directory is its parent and
+        -- cannot be derived from the daml.yaml.
         putStrLn $ "Its modules are under " <> (unpackedRoot </> unpackedSourceRoot) <> "."
         hFlush stdout
-        -- unpack-dar writes the tree the DAR describes and says what a build
-        -- in it does. verify is the command that decides whether the DAR
-        -- reproduces its package id.
+        -- unpack-dar reports these and writes the tree all the same, so the
+        -- exit code stays 0 and the rebuild decides.
         unless (null unpackedNotReproducible) $
           hPutStrLn stderr $ intercalate "\n" $
             [ "damlc build in that directory does not reproduce the package id the DAR holds:" ]
             <> [ "  " <> DA.Pretty.renderPretty finding <> "."
                | finding <- unpackedNotReproducible
                ]
-        -- Both reports predict a build failure rather than impose a policy.
         unless (null unpackedMissingModules) $
           hPutStrLn stderr $ intercalate "\n"
             [ "The DAR carries no source for "
@@ -1641,9 +1640,8 @@ unpackThroughDpm
               <> ["--" <> allowSnapshotDamlcFlag | allowSnapshot]
           case unpacked of
             Left err -> pure (Left err)
-            -- unpack-dar reports what a build in the tree does, which it does
-            -- not refuse the DAR for. verify decides nothing from it, and the
-            -- operator reads it beside whatever the rebuild says next.
+            -- The report does not refuse the DAR, so it goes to stderr and
+            -- the rebuild decides.
             Right report -> do
               unless (null report) $ hPutStr stderr report
               pure (Right ())
@@ -1651,8 +1649,7 @@ unpackThroughDpm
 -- | Install the damlc that the project in @compilerDir@ names, when the
 -- operator asked for it.
 --
--- An install that fails leaves this machine without the compiler the DAR
--- records, which says nothing about the DAR, so it throws and @verify@ exits
+-- A failed install says nothing about the DAR, so it throws and @verify@ exits
 -- as a run that compared nothing.
 installRecordedDamlc :: Bool -> FilePath -> IO ()
 installRecordedDamlc install compilerDir =
@@ -1666,9 +1663,8 @@ installRecordedDamlc install compilerDir =
 --
 -- dpm resolves that component before it runs the command, so @damlc --help@
 -- reports whether this machine holds the damlc the DAR records without
--- reading the DAR or writing anything. Its absence is a failure of the
--- machine, and an unpack that runs without this check reports it as a DAR
--- that is not verifiable.
+-- reading the DAR or writing anything. Without this check, a machine that does
+-- not have it is reported as a DAR that cannot be verified.
 checkRecordedDamlcRuns :: T.Text -> FilePath -> IO ()
 checkRecordedDamlcRuns damlcVersion compilerDir =
   runDpm compilerDir ["damlc", "--help"] >>= \case
@@ -1680,22 +1676,22 @@ checkRecordedDamlcRuns damlcVersion compilerDir =
 
 -- | Build the tree `damlc verify` unpacked, through dpm, so that the damlc the
 -- embedded daml.yaml names is the compiler that rebuilds the DAR.
--- The build runs at one job, because a parallel build permutes unique
--- allocation and gives a fresh package id per run on a package whose module
--- structure parallelises.
+--
+-- The build runs at one job: a parallel build allocates unique names in
+-- another order each run, so the package id is not reproducible.
 rebuildUnpackedDar :: FilePath -> FilePath -> IO (Either String ())
 rebuildUnpackedDar unpackedDir outputDar =
-  -- The unpack installed the damlc this tree names, so the build resolves it.
+  -- unpack-dar installed the damlc this tree names, so dpm resolves it here.
   fmap void (runDpm unpackedDir buildArgs)
   where
     -- Multi-package support is on by default and searches upward from the
     -- package for a multi-package.yaml, so one above the work directory would
     -- add packages that the DAR does not carry to the rebuild.
     --
-    -- --safe refuses a build option of the embedded daml.yaml that names a
-    -- program for the build to run, reads a file the DAR does not carry, or
-    -- makes the package id depend on how the build ran. Without it such a
-    -- build runs and the package ids it compares say nothing about the DAR.
+    -- --safe refuses a build option of the embedded daml.yaml that would make
+    -- the rebuilt package id depend on anything outside the DAR, so without it
+    -- the ids the rebuild compares say nothing about the DAR. See
+    -- DA.Cli.Damlc.SafeBuild.
     buildArgs =
       [ "build"
       , "--safe"

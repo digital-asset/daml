@@ -93,16 +93,18 @@ data UnpackError
       -- ^ The @components:@ are not the ones damlc writes, so damlc did not assemble this archive.
     | DependencyOutsideArchive DependencyRefused
     | InterpolationEnabled
-      -- ^ The embedded file leaves interpolation on, so a rebuild substitutes values of this machine into its fields.
+      -- ^ The embedded file leaves interpolation on, so a rebuild would
+      -- substitute this machine's values into its fields.
     | ModulesWithoutSource [Ghc.ModuleName]
     | UpgradesNamesPath FilePath
-      -- ^ An @upgrades:@ that names a DAR, while damlc records the predecessor's package id, which needs no file.
+      -- ^ The @upgrades:@ path.
     | ArchiveEntryEscapes FilePath
     | ArchiveEntriesCollide FilePath
-      -- ^ The path two entries are written to, where the file a build reads is not the file that was checked.
+      -- ^ The output path two entries resolve to.
     | OutputDirectoryNotEmpty FilePath
     | MainDalfDisagreesWithEmbedded T.Text T.Text
-      -- ^ The main DALF's name and version against the embedded @name@ and @version@, which a rebuild writes into the package it hashes.
+      -- ^ The main DALF's name and version, then the embedded @name@ and
+      -- @version@.
     | ManifestDisagreesWithEmbedded T.Text T.Text
       -- ^ The manifest's @Name@ against the embedded @name@ and @version@.
     | ArchiveUnreadable String
@@ -147,11 +149,11 @@ instance Pretty UnpackError where
                 <> show (T.unpack fromEmbedded)
         ArchiveUnreadable message -> message
 
--- | Unpack @darPath@ into @outputDir@, which must be empty or absent, or a rebuild there could use source the DAR never carried.
+-- | Unpack @darPath@ into @outputDir@, which must be empty or absent, or a
+-- rebuild there could use source the DAR never carried.
 unpackDar
     :: AllowSnapshotDamlc -> FilePath -> FilePath -> IO (Either UnpackError UnpackedDar)
 unpackDar allowSnapshot darPath outputDir = runExceptT $ do
-    -- An empty or absent directory, or a rebuild could use source the DAR never carried.
     usable <- liftIO $ outputDirectoryUsable outputDir
     unless usable $ throwE (OutputDirectoryNotEmpty outputDir)
     existed <- liftIO $ doesDirectoryExist outputDir
@@ -167,7 +169,8 @@ unpackDar allowSnapshot darPath outputDir = runExceptT $ do
     DalfManifest {mainDalfPath, packageName} <-
         liftEither ArchiveUnreadable (readDalfManifest archive)
 
-    -- One entry per written file, so that every check below reads the bytes the tree gets.
+    -- One entry per written file, so that every check below reads the bytes
+    -- the tree gets.
     let packageDir = takeDirectory mainDalfPath
     written <- liftEither id (resolveEntryUnpackPaths outputDir packageDir archive)
     embeddedBytes <- case bytesWrittenTo written outputDir embeddedDamlYamlEntryPath of
@@ -178,7 +181,8 @@ unpackDar allowSnapshot darPath outputDir = runExceptT $ do
     damlcVersion <- damlcVersionOfEmbedded allowSnapshot config
     disabled <- liftEither EmbeddedDamlYamlUnparseable (interpolationDisabled config)
 
-    -- relativeSource refuses to write a source: that escapes, and this reads the field back as untrusted text.
+    -- buildDar refuses a source: that escapes the package root, and the field
+    -- is read back here because the DAR is untrusted.
     let source = normalise (pSrc fields)
     when (escapes source) $ throwE (SourceEscapesPackageRoot (pSrc fields))
 
@@ -256,10 +260,7 @@ damlcVersionOfEmbedded allowSnapshot config =
         =<< liftEither EmbeddedDamlYamlUnparseable (damlcVersionOf allowSnapshot config)
 
 -- | The damlc version the @daml.yaml@ of a DAR records, read from the bytes
--- 'embeddedDamlYamlBytes' returns. A caller checks the @components:@ entry
--- with this before it writes those bytes for dpm, so that an entry naming
--- something other than a released damlc is refused here, with the reason,
--- instead of reaching dpm as a component to resolve.
+-- 'embeddedDamlYamlBytes' returns.
 recordedDamlcVersion
     :: AllowSnapshotDamlc -> BSL.ByteString -> Either UnpackError T.Text
 recordedDamlcVersion allowSnapshot bytes =
@@ -349,13 +350,11 @@ splitPathAnyOS :: FilePath -> [String]
 splitPathAnyOS = splitWhen (\character -> character == '/' || character == '\\')
 
 -- | Whether an archive entry name ends with a separator, which is how the zip
--- format marks a directory entry. An archive may write the Windows separator
--- or the Linux one.
+-- format marks a directory entry.
 hasTrailingPathSeparator :: FilePath -> Bool
 hasTrailingPathSeparator name = any (`isSuffixOf` name) ["/", "\\"]
 
--- | An archive entry name without its trailing separator, the Windows one or
--- the Linux one.
+-- | An archive entry name without its trailing separator.
 dropTrailingPathSeparator :: FilePath -> FilePath
 dropTrailingPathSeparator name
     | hasTrailingPathSeparator name = take (length name - 1) name

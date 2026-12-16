@@ -265,7 +265,7 @@ tests damlc =
             helper <- darEntryEnding (proj </> "built.dar") "Helper.daml"
             let stripped = dir </> "stripped.dar"
             removeDarEntry (proj </> "built.dar") stripped helper
-            -- The unpack names the module and writes the tree, and the
+            -- unpack-dar names the module and writes the tree, and the
             -- build then stops at the import it cannot resolve.
             out <- expectVerify damlc stripped (ExitFailure 2)
             assertInfixOf "no source for Helper" out
@@ -358,9 +358,8 @@ tests damlc =
                 , "      controller owner"
                 , "      do pure ()"
                 ]
-            -- A changed source has to land on mismatch, not on not verifiable:
-            -- otherwise a report of tampering and a DAR that cannot be checked
-            -- are the same answer.
+            -- A changed source has to exit 1, not 3: tampering and a DAR that
+            -- cannot be checked must not share an exit code.
             out <- expectVerify damlc tampered (ExitFailure 1)
             assertInfixOf "mismatch" out
 
@@ -376,7 +375,7 @@ tests damlc =
             out <- expectVerify damlc broken (ExitFailure 2)
             assertInfixOf "build failed" out
 
-      , testCase "a DAR that records a damlc dpm cannot resolve is an error, not a mismatch" $ withTempDir $ \dir -> do
+      , testCase "a damlc dpm cannot resolve exits 4" $ withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             embedded <- embeddedDamlYamlOf dar
             -- A release version, so that the components: entry follows the
@@ -449,7 +448,7 @@ tests damlc =
             -- dpm names the component it cannot resolve in its own error.
             expectRefusedBeforeUnpacking damlc recorded dir
                 "which is not a release version"
-            -- With the flag the version is accepted, and the unpack writes
+            -- With the flag the version is accepted, and unpack-dar writes
             -- the tree it writes for any other DAR.
             let unpacked = dir </> "allowed"
             void $ unpackDarOrFailWith damlc ["--allow-snapshot-damlc"] recorded unpacked
@@ -474,7 +473,7 @@ tests damlc =
             expectReportedByUnpack damlc climbing dir (ExitFailure 2)
                 "a rebuild would read a file that the DAR does not carry"
 
-      , testCase "verify keeps a Daml package that the work directory holds" $
+      , testCase "a work directory with a Daml package in it is refused" $
           withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             let work = dir </> "work"
@@ -509,7 +508,7 @@ tests damlc =
                 [damlcComponentEntry]
                 ["build-options: ['--jobs=4']"]
             -- A build at four jobs compiles, and only --safe stops it, so
-            -- this case claims that the rebuild of verify passes --safe.
+            -- this case asserts that the rebuild of verify passes --safe.
             expectBuildRefusedBySafe damlc parallel dir "--jobs 4"
 
       , testCase "verify keeps the work directory it is given" $ withTempDir $ \dir -> do
@@ -532,7 +531,7 @@ tests damlc =
             assertInfixOf "verified" out
             assertFileExists (work </> "rebuilt.dar")
 
-      , testCase "a work directory verify did not write is not emptied" $
+      , testCase "a work directory with another file in it is refused" $
           withTempDir $ \dir -> do
             dar <- buildPlainDar damlc dir "plain"
             let work = dir </> "work"
@@ -551,7 +550,7 @@ tests damlc =
             assertFileExists (dir </> "work" </> "unpacked" </> "daml.yaml")
             assertFileExists (dir </> "work" </> "rebuilt.dar")
 
-      , testCase "a file that is not an archive is an error, not a mismatch" $
+      , testCase "a file that is not an archive exits 4" $
           withTempDir $ \dir -> do
             let notADar = dir </> "not-an-archive.dar"
             writeFileUTF8 notADar "this is not a zip archive"
@@ -594,7 +593,7 @@ unpackDarOrFailWith damlc extraArgs dar outputDir = do
         assertFailure $ "damlc unpack-dar failed:\n" <> out <> err
     pure (out <> err)
 
--- | Run @damlc verify@, claim its exit code, and hand back what it said.
+-- | Run @damlc verify@, assert its exit code, and return its output.
 expectVerify :: FilePath -> FilePath -> ExitCode -> IO String
 expectVerify damlc = expectVerifyWith damlc []
 
@@ -611,7 +610,7 @@ damlcComponentEntry = "- damlc:" <> componentVersionString
 -- | The daml.yaml damlc writes into the DAR of 'buildPlainDar', with the
 -- components list and the trailing fields a case needs. damlc derives
 -- components and data-dependencies from the archive rather than copying them
--- from the package, so a case that claims something about either field writes
+-- from the package, so a case that asserts anything about either field writes
 -- the whole file.
 embeddedDamlYamlFor :: String -> [String] -> [String] -> [String]
 embeddedDamlYamlFor name components trailingFields =
@@ -631,9 +630,9 @@ withEmbeddedDamlYaml dar copy damlYamlLines = do
     replaceDarEntry dar copy (packageDir </> "daml.yaml")
         (BSL.Char8.pack (unlines damlYamlLines))
 
--- | The claim every case makes whose DAR is refused while it is read: verify
--- reports it rather than building, unpack-dar writes no tree, and both give
--- the same reason.
+-- | Asserts that a DAR refused while it is read gives the same reason from
+-- verify and from unpack-dar, that verify does not build, and that unpack-dar
+-- writes no tree.
 expectRefusedBeforeUnpacking :: FilePath -> FilePath -> FilePath -> String -> IO ()
 expectRefusedBeforeUnpacking damlc dar dir reason = do
     let work = dir </> "work"
@@ -652,12 +651,9 @@ expectRefusedBeforeUnpacking damlc dar dir reason = do
     written <- doesDirectoryExist unpacked
     assertBool "unpack-dar wrote a tree for the DAR it refused" (not written)
 
--- | The claim every case makes whose DAR a rebuild does not reproduce while
--- the tree is still worth writing: verify reports the reason without
--- building, and unpack-dar reports it and writes the tree all the same.
--- | The claim every case makes whose DAR a rebuild does not reproduce while
--- the tree is still worth writing: the unpack reports the finding and writes
--- the tree, and the rebuild that follows decides the verdict.
+-- | Asserts that a DAR which unpacks but does not rebuild to the same id
+-- gives the reason from verify, and that unpack-dar reports it and writes the
+-- tree all the same.
 expectReportedByUnpack :: FilePath -> FilePath -> FilePath -> ExitCode -> String -> IO ()
 expectReportedByUnpack damlc dar dir expected reason = do
     let work = dir </> "work"
@@ -670,10 +666,9 @@ expectReportedByUnpack damlc dar dir expected reason = do
     assertFileExists (unpacked </> "daml.yaml")
     assertFileExists (unpacked </> "daml" </> "Main.daml")
 
--- | The claim every case makes whose DAR carries a build option that @--safe@
--- refuses: unpack-dar writes the tree, and the rebuild of verify stops in the
--- check of @--safe@ before it compiles, which verify reports as a build that
--- failed.
+-- | Asserts that for a DAR carrying a build option @--safe@ refuses,
+-- unpack-dar writes the tree and the rebuild stops in the @--safe@ check
+-- before it compiles, which verify reports as a build that failed.
 expectBuildRefusedBySafe :: FilePath -> FilePath -> FilePath -> String -> IO ()
 expectBuildRefusedBySafe damlc dar dir option = do
     let work = dir </> "work"

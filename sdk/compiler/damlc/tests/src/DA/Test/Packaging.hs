@@ -1603,7 +1603,7 @@ tests Tools{damlc} = testGroup "Packaging" $
             , "value = 1"
             ]
 
-      -- The stderr of a `damlc build --safe` that --safe refuses.
+      -- The stderr of a `damlc build --safe` that is expected to fail.
       buildSafeError :: FilePath -> IO String
       buildSafeError dir = withCurrentDirectory dir $ do
           (exitCode, _, err) <- readProcessWithExitCode damlc ["build", "--safe"] ""
