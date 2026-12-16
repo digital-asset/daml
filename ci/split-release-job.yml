@@ -78,7 +78,13 @@ jobs:
         artifactName: macos-release
         targetPath: $(Build.StagingDirectory)/release-artifacts
       condition: and(succeeded(), not(eq(variables['skip-github'], 'TRUE')))
-      displayName: "Download macOS Release Artifacts"
+      displayName: "Download macOS Intel Release Artifacts"
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        artifactName: m1-release
+        targetPath: $(Build.StagingDirectory)/release-artifacts
+      condition: and(succeeded(), not(eq(variables['skip-github'], 'TRUE')), startsWith(variables['release_tag'], '3.9.'))
+      displayName: "Download macOS ARM Release Artifacts"
     - task: DownloadPipelineArtifact@2
       inputs:
         artifactName: windows-release
