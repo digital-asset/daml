@@ -157,10 +157,10 @@ trait PostgresAround {
     // We set unix_socket_directories to /tmp rather than tempDir
     // since the latter will refer to a temporary directory set by
     // Bazel which is too long (there is a limit on the length of unix domain
-    // sockets). On Windows, unix domain sockets do not exist and
-    // this option is ignored.
+    // sockets).
+    val unixSocketDirectories = if (isWindows) "" else "/tmp"
     val configText =
-      s"""|unix_socket_directories = '/tmp'
+      s"""|unix_socket_directories = '$unixSocketDirectories'
         |shared_buffers = 12MB
         |fsync = off
         |synchronous_commit = off

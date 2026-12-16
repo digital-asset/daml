@@ -48,6 +48,7 @@ NEWCERTS_DIR=$$ABSOLUTE_OUT/newcerts
 cat $(location openssl-template.cnf) | sed -e "s;<ROOTDIR>;$$ABSOLUTE_OUT;g" > $(location openssl.cnf)
 
 # Setup directories
+rm -rf -- $$NEWCERTS_DIR
 mkdir -- $$NEWCERTS_DIR
 touch -- $(location index.txt)
 echo 1000 > $(location serial)
