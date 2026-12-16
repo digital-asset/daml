@@ -391,6 +391,7 @@ da_scala_dar_resources_library(
         ("FailsWhenAnEnumDropsAConstructor", {}, {}),
         ("SucceedsWhenATopLevelVariantAddsAConstructor", {}, {}),
         ("WarnsWhenTemplateChangesEnsure", {}, {}),
+        ("WarnsWhenTemplateChangesEnsureConstraintTupleDictionary", {}, {}),
         (
             "WarnsWhenExpressionChangesPackageId",
             {"data_dependencies": ["//test-common:upgrades-WarnsWhenExpressionChangesPackageId-dep-name1.dar"]},

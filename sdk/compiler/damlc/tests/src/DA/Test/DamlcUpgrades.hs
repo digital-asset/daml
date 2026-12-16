@@ -151,6 +151,9 @@ tests damlc =
                   "WarnsWhenTemplateChangesEnsure"
                   (SucceedWithWarning "warning while type checking template Main.A precondition:\n  The upgraded template A has changed the definition of its precondition..*Expression is structurally different.*upgraded-template-expression-changed")
             , testUpgradeCheck
+                  "WarnsWhenTemplateChangesEnsureConstraintTupleDictionary"
+                  (SucceedWithWarning "warning while type checking template Main.A precondition:\n  The upgraded template A has changed the definition of its precondition..*Expression is structurally different.*upgraded-template-expression-changed")
+            , testUpgradeCheck
                   "WarnsWhenTemplateChangesKeyExpression"
                   (SucceedWithWarning "warning while type checking template Main.A key:\n  The upgraded template A has changed the expression for computing its key..*Expression is structurally different.*upgraded-template-expression-changed")
             , testUpgradeCheck

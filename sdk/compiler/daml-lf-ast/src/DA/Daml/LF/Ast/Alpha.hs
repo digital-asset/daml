@@ -130,7 +130,8 @@ onList f xs ys = alphaEq StructuralMismatch (length xs) (length ys)
     && allMismatches (zipWith f xs ys)
 
 onFieldList :: (IsSomeName a) => (b -> b -> Mismatches reason) -> [(a,b)] -> [(a,b)] -> Mismatches reason
-onFieldList f xs ys = allMismatches (zipWith alphaEq' (map fst xs) (map fst ys))
+onFieldList f xs ys = alphaEq StructuralMismatch (length xs) (length ys)
+    && allMismatches (zipWith alphaEq' (map fst xs) (map fst ys))
     && allMismatches (zipWith f (map snd xs) (map snd ys))
 
 bindTypeVar :: TypeVarName -> TypeVarName -> AlphaEnv reason -> AlphaEnv reason

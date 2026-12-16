@@ -595,6 +595,8 @@ da_haskell_test(
         "//test-common:upgrades-WarnsWhenObserversOfTemplateChoiceAreChanged-v2.dar",
         "//test-common:upgrades-WarnsWhenTemplateChangesEnsure-v1.dar",
         "//test-common:upgrades-WarnsWhenTemplateChangesEnsure-v2.dar",
+        "//test-common:upgrades-WarnsWhenTemplateChangesEnsureConstraintTupleDictionary-v1.dar",
+        "//test-common:upgrades-WarnsWhenTemplateChangesEnsureConstraintTupleDictionary-v2.dar",
         "//test-common:upgrades-WarnsWhenTemplateChangesKeyExpression-v1.dar",
         "//test-common:upgrades-WarnsWhenTemplateChangesKeyExpression-v2.dar",
         "//test-common:upgrades-WarnsWhenTemplateChangesKeyMaintainers-v1.dar",

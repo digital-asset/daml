@@ -1,0 +1,20 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+{-# LANGUAGE ConstraintKinds #-}
+module Main where
+
+-- A constraint synonym for a tuple of constraints emits an LF struct.  The
+-- upgrade checker must report that these constraints changed if we add an
+-- additional one.
+type ConSyn a = (Show a, Eq a)
+
+runConSyn : ConSyn a => a -> Bool
+runConSyn x = show x == show x && x == x
+
+template A with
+    p : Party
+    n : Int
+  where
+    signatory p
+    ensure runConSyn n
