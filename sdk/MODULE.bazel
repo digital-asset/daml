@@ -775,14 +775,13 @@ SCALAFMT_VERSION = "3.5.1"
 canton_ext = use_extension("//bazel/canton:canton_extension.bzl", "canton_extension")
 canton_ext.maven(
     artifacts = [
-        "com.daml:base-errors_2.13",
         "com.daml:bindings-java",
         "com.daml:community-admin-api_2.13",
         "com.daml:community-base_2.13",
-        "com.daml:contextualized-logging_2.13",
-        "com.daml:crypto_2.13",
-        "com.daml:daml-grpc-utils_2.13",
-        "com.daml:daml-jwt_2.13",
+        "com.daml:base-util_2.13",
+        "com.daml:base-observability_2.13",
+        "com.daml:base-runtime_2.13",
+        "com.daml:base-security_2.13",
         "com.daml:daml-lf-api-type-signature_2.13",
         "com.daml:daml-lf-archive_2.13",
         "com.daml:daml-lf-archive-encoder_2.13",
@@ -797,23 +796,12 @@ canton_ext.maven(
         "com.daml:daml-lf-transaction_2.13",
         "com.daml:daml-lf-upgrade-check_2.13",
         "com.daml:daml-lf-validation_2.13",
-        "com.daml:daml-resources_2.13",
-        "com.daml:daml-tls_2.13",
         "com.daml:ledger-api-core_2.13",
         "com.daml:ledger-api-proto",
         "com.daml:ledger-api-scala_2.13",
         "com.daml:ledger-api-value_2.13",
-        "com.daml:ledger-resources_2.13",
-        "com.daml:logging-entries_2.13",
         "com.daml:magnolify-addon_2.13",
-        "com.daml:nonempty_2.13",
-        "com.daml:observability-metrics_2.13",
-        "com.daml:ports_2.13",
-        "com.daml:rs-grpc-bridge_2.13",
-        "com.daml:rs-grpc-pekko_2.13",
-        "com.daml:scala-utils_2.13",
         "com.daml:testing-utils_2.13",
-        "com.daml:util-observability_2.13",
     ],
 )
 use_repo(canton_ext, "canton_maven")
@@ -957,6 +945,7 @@ maven_ext.install(
     ],
     lock_file = "//:maven_install_2.13.json",
     repositories = [
+        "m2local",
         "https://repo1.maven.org/maven2",
         "https://europe-maven.pkg.dev/da-images/public-maven-unstable",
         # searching this one last to minimize misses: snapshots are hosted by
