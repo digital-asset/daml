@@ -36,7 +36,9 @@ jobs:
     - check_for_release
   condition: and(succeeded(),
                  eq(dependencies.check_for_release.outputs['out.is_release'], 'true'),
-                 ne('${{parameters.test_mode}}', 'pr'))
+                 ne('${{parameters.test_mode}}', 'pr'),
+                 or(ne(variables.name, 'linux-arm'),
+                    not(startsWith(variables['release_tag'], '2.10.'))))
   variables:
     - name: release_sha
       value: $[ dependencies.check_for_release.outputs['out.release_sha'] ]
