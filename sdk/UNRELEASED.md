@@ -30,6 +30,9 @@ Wednesday after your change.
   elements.
 - Daml Stdlib: `minstd_uniform_rand` in `DA.Random` implements uniform random sampling
   using a rejection sampling algorithm.
+- Daml Stdlib: `DA.Action.foldr1A` and `DA.NonEmpty.foldr1A` now correctly use
+  the last value of the sequence as the starting accumulator, rather than the
+  head.
 
 ## Until 2026-12-08 (Exclusive)
 - Build: migrated the Bazel build from `WORKSPACE` to Bzlmod (`MODULE.bazel`), and from Bazel 7 to Bazel 8.
