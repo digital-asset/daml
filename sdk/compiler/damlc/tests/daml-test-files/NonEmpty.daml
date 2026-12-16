@@ -59,3 +59,8 @@ testDeleteBy = script do
 testShow = script do
   show (NonEmpty 1 []) === "1 :| []"
   show (NonEmpty "a" ["b", "c"]) === "\"a\" :| [\"b\",\"c\"]"
+
+testFoldr1A = script do
+  let f l r = Some $ "(" <> l <> r <> ")"
+  foldr1A f (NonEmpty "a" []) === Some "a"
+  foldr1A f (NonEmpty "a" ["b", "c", "d"]) === Some "(a(b(cd)))"
