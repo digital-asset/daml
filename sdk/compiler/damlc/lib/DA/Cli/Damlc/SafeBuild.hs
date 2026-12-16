@@ -39,7 +39,7 @@ newtype SafeBuild = SafeBuild { getSafeBuild :: Bool }
 safeBuildOpt :: Parser SafeBuild
 safeBuildOpt = SafeBuild <$> switch
     (  long "safe"
-    <> help "Reject the build-options of the daml.yaml that a DAR verification does not permit, and build nothing"
+    <> help "Fail before building when the daml.yaml has build-options that a DAR verification does not permit"
     )
 
 -- | Whether a build reports the build-options of its daml.yaml that a DAR
@@ -49,8 +49,7 @@ newtype VerificationWarning = VerificationWarning { getVerificationWarning :: Bo
 verificationWarningOpt :: Parser VerificationWarning
 verificationWarningOpt = VerificationWarning . not <$> switch
     (  long "no-verification-warning"
-    <> help ("Do not report the build-options of the daml.yaml that a DAR"
-               <> " verification does not permit. A build that reports them still runs")
+    <> help "Do not warn about build-options that a DAR verification does not permit"
     )
 
 -- | A build option of the @daml.yaml@ that @--safe@ refuses.

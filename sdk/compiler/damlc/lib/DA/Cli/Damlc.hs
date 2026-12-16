@@ -117,8 +117,6 @@ import DA.Daml.Compiler.UnpackDar
     )
 import DA.Daml.Compiler.VerifyDar
     ( errorExitCode
-    , rebuiltDarName
-    , unpackedSubdirectory
     , verifyDar
     , verifyDetail
     , verifyExitCode
@@ -637,13 +635,13 @@ cmdUnpackDar :: Mod CommandFields Command
 cmdUnpackDar =
     command "unpack-dar" $
     info (helper <*> cmd) $
-       progDesc "Unpack a DAR into a directory that damlc build rebuilds it from"
+       progDesc "Unpack a DAR into a directory that damlc build can rebuild"
     <> fullDesc
   where
     cmd = execUnpackDar <$> inputDarOpt <*> outputDirArgument <*> allowSnapshotDamlcOpt
     outputDirArgument = strArgument $
            metavar "OUTPUT-DIR"
-        <> help "Directory to unpack into. It must be empty or not exist"
+        <> help "Directory to unpack into: it must be empty or not exist"
 
 cmdVerify :: ComponentVersion.Class.ComponentVersioned => Mod CommandFields Command
 cmdVerify =
@@ -668,16 +666,11 @@ cmdVerify =
         fmap InstallRecordedDamlc $
         switch $
            long "install-recorded-damlc"
-        <> help ("Install the damlc the DAR records, with dpm, when the operator does not"
-                   <> " have it. Without this the rebuild runs in the damlc that is already"
-                   <> " installed, and fails when that is not the one the DAR records")
+        <> help "Install the damlc the DAR records, with dpm, when this machine does not have it"
     workDirectoryOpt = optional $ strOptionOnce $
            long "work-directory"
         <> metavar "DIR"
-        <> help ("Directory to unpack and rebuild in, which is kept, with the unpacked tree in "
-                   <> unpackedSubdirectory <> " and the rebuilt DAR at " <> rebuiltDarName
-                   <> ", both of which a run replaces."
-                   <> " Without it a temporary directory is used and removed")
+        <> help "Directory to unpack and rebuild in. Without it a temporary directory is used"
 
 -- | The flag of @unpack-dar@ and @verify@ that accepts a DAR whose recorded
 -- damlc version is not a release version. A DAR that a snapshot of damlc
@@ -689,8 +682,7 @@ allowSnapshotDamlcOpt =
     switch $
        long allowSnapshotDamlcFlag
     <> help ("Accept a DAR whose components: record a damlc version that is not a"
-               <> " release version, such as a snapshot. Without this such a DAR is"
-               <> " refused, because the version does not name a released damlc")
+               <> " release version, such as a snapshot")
 
 cmdDocTest :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CliOptions -> Mod CommandFields Command
 cmdDocTest numProcessors cliOptions =
