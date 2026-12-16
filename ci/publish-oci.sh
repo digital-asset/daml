@@ -75,7 +75,7 @@ function first_existing_platform_dir {
 function publish_artifact {
   local artifact_name="${1}"
   # TODO: drop the old platform names (linux-intel, linux-arm, macos) once release-trigger passes the new ones
-  declare -a artifact_platforms=( "linux-x86_64 linux-intel,linux/amd64" "linux-aarch64 linux-arm,linux/arm64" "macos-aarch64 macos,darwin/arm64" "macos-x86_64 macos,darwin/amd64" "windows-x86_64,windows/amd64" )
+  declare -a artifact_platforms=( "linux-x86_64 linux-intel,linux/amd64" "linux-aarch64 linux-arm,linux/arm64" "macos-aarch64 m1 macos,darwin/arm64" "macos-x86_64 macos,darwin/amd64" "windows-x86_64,windows/amd64" )
   declare -a platform_args
   declare -a extra_tags_args
   declare -a platform_dirs
