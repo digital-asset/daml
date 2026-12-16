@@ -370,7 +370,7 @@ instance Exception DpmInstallError where
 -- Currently does not log or report status, as DPM cannot report this information.
 installSdkDpm :: PackageHome -> MVar T.Text -> (Int -> IO ()) -> IO ()
 installSdkDpm packageHome _outputLogVar _report =
-  installPackage (unPackageHome packageHome)
+  installPackage [] (unPackageHome packageHome)
     >>= either (throwIO . DpmInstallError) pure
 
 sendSdkInstallProgress :: MultiIdeState -> SdkVersionData -> DamlSdkInstallProgressNotificationKind -> Int -> IO ()

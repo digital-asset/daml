@@ -68,7 +68,7 @@ import DA.Cli.Options (CliOptions(..),
                        telemetryOpt)
 import DA.Cli.Damlc.BuildInfo (buildInfo)
 import DA.Cli.Damlc.Command.MultiIde (runMultiIde)
-import DA.Cli.Damlc.Dpm (installPackage, projectEnvironmentVariables, runDpm)
+import DA.Cli.Damlc.Dpm (installPackage, packageEnvironmentVariables, projectEnvironmentVariables, runDpm)
 import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
@@ -1230,7 +1230,7 @@ multiPackageBuildEffect relativize pkgPath mPkgConfig multiPackageConfig opts mb
           error "Couldn't find DPM. Please run damlc via DPM."
 
   -- Must drop DAML_PACKAGE + DAML_PROJECT from env var so it can be repopulated based on `cwd`
-  damlcEnv <- filter (flip notElem projectEnvironmentVariables . fst) <$> getEnvironment
+  damlcEnv <- filter (flip notElem packageEnvironmentVariables . fst) <$> getEnvironment
 
   let damlcRunner = DamlcRunner $ \location args -> do
         (damlcPath, mAssemblyVersion) <- getDamlcPathAndVer location
@@ -1654,7 +1654,7 @@ unpackThroughDpm
 installRecordedDamlc :: Bool -> FilePath -> IO ()
 installRecordedDamlc install compilerDir =
   when install $
-    installPackage compilerDir >>= \case
+    installPackage projectEnvironmentVariables compilerDir >>= \case
       Left err ->
         throwIO (userError ("dpm could not install the damlc the DAR records: " <> err))
       Right () -> pure ()
