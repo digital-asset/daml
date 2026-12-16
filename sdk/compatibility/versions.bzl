@@ -9,16 +9,16 @@ dpm_versions = [
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.6",
-    "3.8.0",
+    "3.7.7",
+    "3.8.1",
 ]
 sdk_versions = [
     "3.3.0-snapshot.20250930.0",
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.6",
-    "3.8.0",
+    "3.7.7",
+    "3.8.1",
     "0.0.0",
 ]
 platform_versions = [
@@ -26,19 +26,19 @@ platform_versions = [
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.6",
-    "3.8.0",
+    "3.7.7",
+    "3.8.1",
     "0.0.0",
 ]
 stable_versions = [
     "3.4.11",
     "3.5.12",
     "3.6.4",
-    "3.7.6",
-    "3.8.0",
+    "3.7.7",
+    "3.8.1",
     "0.0.0",
 ]
-latest_stable_version = "3.8.0"
+latest_stable_version = "3.8.1"
 version_sha256s = {
     "3.3.0-snapshot.20250930.0": {
         "linux": "aac8d2cf931af2122287e0a1a79488fcc2daa2181e5d562cab72d72350a5834e",
@@ -64,16 +64,16 @@ version_sha256s = {
         "windows": "9310a02c5d646786484cee94a67bd7fa73890aab46ec396b2af9fc7ce0c45580",
         "daml_types": "333e01001c438c03c5864490dab4e9026505d4ea25db611c29fd008dbad7af4c",
     },
-    "3.7.6": {
-        "linux": "dab89a466401cdff5586856a008e594097f59e29139a0a4527023a59fceb5ac8",
-        "macos": "b2a9185eedda9dd5d554917708ee9ed3d0eef2c99ebb5d4ad9fca505d4c4338e",
-        "windows": "aa68b6a10de7a8b143be187d0f97be611fecde677b6c07759fe3a7f8b20647e8",
+    "3.7.7": {
+        "linux": "a9a1f549b50cc28799dfc17b8604b8f8603732696e2f268f4c702ea6c959673b",
+        "macos": "744bea9b72fb6530aa0f8421eefdd6ab1b45bde42a21b5bdc58d2ed38e342829",
+        "windows": "221d31f3d43e844134f95bc77d5f95c9d9d18f901a9032f552ced4c346f9a368",
         "daml_types": "a32727cd3ed4d6b6f9883a57d0f33b734676aab3728c584ecb2d7dd3c0070cf2",
     },
-    "3.8.0": {
-        "linux": "9732d1fb66360530cefbf972fe5e7c3d5357250ca5117d556221980bcfba9b33",
-        "macos": "6f6b1b0ef73f9b255da9e068bd7d3663e2a73ac93f121ec775fe4f2c13207e82",
-        "windows": "925332d6c516c1562c856141d91b03daadb955555d05f27d2d2ab444f078030c",
+    "3.8.1": {
+        "linux": "91eea3ebb435b31a528ad423c0f00c600fbf6d3a0473ac38bfdde1479ab4b125",
+        "macos": "723f6f8de15578d8fcb6219426e93ac0f220e78c1fc0240d3b3267e1c4385b5e",
+        "windows": "b60f94a6e981b459694b507fcada03c79dcf8c5fc8a33595bbab5315b914229f",
         "daml_types": "b21ea4cae1cea6cb799bbaaf5290164e0dce95ca4fe603baac3ed363406b54df",
     },
 }
@@ -82,6 +82,6 @@ internal_sdk_versions = {
     "3.4.11": "3.4.11",
     "3.5.12": "3.5.3",
     "3.6.4": "3.6.2",
-    "3.7.6": "3.7.4",
-    "3.8.0": "3.8.1",
+    "3.7.7": "3.7.4",
+    "3.8.1": "3.8.1",
 }
