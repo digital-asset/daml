@@ -57,8 +57,8 @@ jobs:
                   setvar split_release_process false
                 fi
 
-                CMP="$(semver compare "$RELEASE_TAG" '3.9.0')"
-                if [[ $CMP != '-1' ]]; then
+                CMP="$(semver compare "$RELEASE_TAG" '3.8.99')"
+                if [[ $CMP == '1' ]]; then
                   setvar release_m1 true
                 else
                   setvar release_m1 false
