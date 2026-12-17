@@ -813,6 +813,11 @@ maven_ext.install(
         # auth
         "com.auth0:java-jwt:" + AUTH0_JWT_VERSION,
 
+        # Temporary Jackson compatibility pins until Canton supplies these versions.
+        "com.fasterxml.jackson.core:jackson-annotations:2.23",
+        "com.fasterxml.jackson.core:jackson-core:2.23.1",
+        "com.fasterxml.jackson.core:jackson-databind:2.23.1",
+
         # Scala extras
         "com.chuusai:shapeless_2.13:" + SHAPELESS_VERSION,
         "com.github.scopt:scopt_2.13:" + SCOPT_VERSION,
