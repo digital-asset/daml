@@ -274,11 +274,11 @@ generateRawDalfRule opts =
                             pkgs <- getExternalPackages file
                             let world = LF.initWorldSelf pkgs pkg
                                 simplified = LF.simplifyModule world lfVersion v
-                                serializabilityOptions = Serializability.SerializabilityOptions
-                                  { soForceUtilityPackage = getForceUtilityPackage $ optForceUtilityPackage opts
-                                  , soExplicitSerializable = getExplicitSerializable $ optExplicitSerializable opts
-                                  }
-                            pure $! case Serializability.inferModule world serializabilityOptions simplified of
+                                serializableInference = case optSerializableInference opts of
+                                    InferSerializable    -> Serializability.InferSerializable
+                                    ExplicitSerializable -> Serializability.ExplicitSerializable
+                                    ForceUtilityPackage  -> Serializability.ForceUtilityPackage
+                            pure $! case Serializability.inferModule world serializableInference simplified of
                               Left err -> ([ideErrorPretty file err], Nothing)
                               Right dalf -> (conversionWarnings, Just dalf)
 

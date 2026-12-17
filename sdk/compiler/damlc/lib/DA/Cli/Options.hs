@@ -445,8 +445,8 @@ data CliOptions = CliOptions
   , cliOptLfConversionWarningFlags :: WarningFlags LFConversion.ErrorOrWarning
   , cliOptInlineDamlCustomWarningFlags :: WarningFlags InlineDamlCustomWarnings
   , cliOptIgnoreDataDepVisibility :: OverwritableFlagResult IgnoreDataDepVisibility
-  , cliOptForceUtilityPackage :: OverwritableFlagResult ForceUtilityPackage
-  , cliOptExplicitSerializable :: OverwritableFlagResult ExplicitSerializable
+  , cliOptForceUtilityPackage :: OverwritableFlagResult Bool
+  , cliOptExplicitSerializable :: OverwritableFlagResult Bool
   , cliOptInitPkgDb :: OverwritableFlagResult InitPkgDb
   }
 
@@ -686,8 +686,8 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
         <> long "shake-profiling"
         <> value Nothing
 
-    forceUtilityPackageOpt :: Parser (OverwritableFlagResult ForceUtilityPackage)
-    forceUtilityPackageOpt = fmap ForceUtilityPackage <$>
+    forceUtilityPackageOpt :: Parser (OverwritableFlagResult Bool)
+    forceUtilityPackageOpt =
         flagYesNoAutoFlagResult "force-utility-package" False desc internal
         where
             desc =
@@ -697,8 +697,8 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
     initPkgDbOpt :: Parser (OverwritableFlagResult InitPkgDb)
     initPkgDbOpt = fmap InitPkgDb <$> flagYesNoAutoFlagResult "init-package-db" True "Initialize package database" idm
 
-explicitSerializableOpt :: Parser (OverwritableFlagResult ExplicitSerializable)
-explicitSerializableOpt = fmap ExplicitSerializable <$>
+explicitSerializableOpt :: Parser (OverwritableFlagResult Bool)
+explicitSerializableOpt =
     flagYesNoAutoFlagResult "explicit-serializable" False desc idm
     where
         desc =
@@ -709,12 +709,13 @@ explicitSerializableOpt = fmap ExplicitSerializable <$>
 
 -- Explicitly matching on the constructor to avoid accidentally forgetting a field
 cliOptionsToOptions :: EnableScriptService -> CliOptions -> OrParserFailure Options
-cliOptionsToOptions enableScriptService CliOptions {..}
-  | getExplicitSerializable (getFlagResult cliOptExplicitSerializable)
-  , getForceUtilityPackage (getFlagResult cliOptForceUtilityPackage)
-  = Left $ parserFailureFromString
-    "--explicit-serializable=yes cannot be combined with --force-utility-package=yes"
-  | otherwise = Right Options
+cliOptionsToOptions enableScriptService CliOptions {..} = do
+  serializableInference <- case (getFlagResult cliOptExplicitSerializable, getFlagResult cliOptForceUtilityPackage) of
+    (True,  False) -> pure ExplicitSerializable
+    (False, True)  -> pure ForceUtilityPackage
+    (False, False) -> pure InferSerializable
+    (True,  True)  -> Left $ parserFailureFromString "--explicit-serializable=yes cannot be combined with --force-utility-package=yes"
+  pure Options
     { optMbPackageName = getFlagResult cliOptMbPackageName
     , optMbPackageVersion = getFlagResult cliOptMbPackageVersion
     , optPackageDbs = cliOptPackageDbs
@@ -741,8 +742,7 @@ cliOptionsToOptions enableScriptService CliOptions {..}
     , optLfConversionWarningFlags = cliOptLfConversionWarningFlags
     , optInlineDamlCustomWarningFlags = cliOptInlineDamlCustomWarningFlags
     , optIgnoreDataDepVisibility = getFlagResult cliOptIgnoreDataDepVisibility
-    , optForceUtilityPackage = getFlagResult cliOptForceUtilityPackage
-    , optExplicitSerializable = getFlagResult cliOptExplicitSerializable
+    , optSerializableInference = serializableInference
     , optInitPkgDb = getFlagResult cliOptInitPkgDb
     , -- Non cli option defaults:
       optCoreLinting = False

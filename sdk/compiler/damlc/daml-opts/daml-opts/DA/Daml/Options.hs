@@ -450,10 +450,10 @@ adjustDynFlags options@Options{..} (GhcVersionHeader versionHeader) tmpDir defau
             }
         }
 
-    addExplicitSerializable opts
-        | getExplicitSerializable optExplicitSerializable =
-            xopt_set opts DamlExplicitSerializable
-        | otherwise = opts
+    addExplicitSerializable opts = case optSerializableInference of
+        ExplicitSerializable -> xopt_set opts DamlExplicitSerializable
+        ForceUtilityPackage  -> opts
+        InferSerializable    -> opts
 
 setThisInstalledUnitId :: UnitId -> DynFlags -> DynFlags
 setThisInstalledUnitId unitId dflags =
