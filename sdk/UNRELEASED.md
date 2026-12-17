@@ -6,6 +6,14 @@ schedule, i.e. if you add an entry effective at or after the first
 header, prepend the new date header that corresponds to the
 Wednesday after your change.
 
+## Until 2026-12-22 (Exclusive)
+- Added the `damlc unpack-dar` command, which writes a DAR's source and
+  dependencies into a directory that `damlc build` can rebuild.
+- Added the `damlc verify` command for checking that a DAR was built from the
+  source it carries.
+- Added the `--safe` flag to `damlc build`, which refuses build options that a
+  DAR verification does not permit.
+
 ## Until 2026-12-15 (Exclusive)
 - Drop incremental builds - the flag is now disabled, and all code relating to
   handling on-disk incremental builds has been moved.
