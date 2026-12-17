@@ -15,7 +15,7 @@ load("//bazel_tools/packaging:packaging.bzl", "package_oci_component")
 scala_binary(
     name = "upgrade-check-dpm-main",
     main_class = "com.digitalasset.daml.lf.validation.UpgradeCheckDpmMain",
-    deps = ["@maven//:com_daml_daml_lf_integration_tests_2_13"],
+    deps = ["@maven//:com_daml_daml_lf_upgrade_check_2_13"],
 )
 
 package_oci_component(
