@@ -945,7 +945,6 @@ maven_ext.install(
     ],
     lock_file = "//:maven_install_2.13.json",
     repositories = [
-        "m2local",
         "https://repo1.maven.org/maven2",
         "https://europe-maven.pkg.dev/da-images/public-maven-unstable",
         # searching this one last to minimize misses: snapshots are hosted by
