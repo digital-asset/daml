@@ -6,7 +6,8 @@ jobs:
   displayName: "Split Release Artifacts"
   # The default of 60 minutes is too short: publishing to Maven Central can
   # take a long time, and the release tool polls its status for up to 2 hours.
-  timeoutInMinutes: 180
+  # Waiting for the npm-publish GitHub Actions workflow adds up to 35 minutes.
+  timeoutInMinutes: 240
   dependsOn: [ "check_for_release", "Linux", "macOS", "Windows" ]
   condition: and(succeeded(),
                  eq(dependencies.check_for_release.outputs['out.is_release'], 'true'),
@@ -23,6 +24,9 @@ jobs:
     - checkout: self
       clean: true
       persistCredentials: true
+    # Copied before checking out the release commit, which may not have it.
+    - bash: cp ci/npm-release.sh "$(Agent.TempDirectory)/npm-release.sh"
+      displayName: "Copy npm-release.sh"
     - bash: |
         set -euo pipefail
         git checkout $(release_sha)
@@ -59,6 +63,30 @@ jobs:
       env:
         IS_FORK: $(System.PullRequest.IsFork)
         GOOGLE_APPLICATION_CREDENTIALS_CONTENT: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
+    # Packs and uploads the npm packages before anything irreversible happens,
+    # so that a failure here only requires retrying the release. They are
+    # published at the end, by publish_npm.
+    - bash: |
+        set -euo pipefail
+        cd sdk
+        # Note: this gets dev-env from the release commit, not the trigger commit
+        eval "$(./dev-env/bin/dade-assist)"
+        source $(bash-lib)
+        out="$(Build.StagingDirectory)/npm"
+        npm_release="$(Agent.TempDirectory)/npm-release.sh"
+        BAZEL=bazel bash "$npm_release" pack $(release_tag) "$out"
+        for f in "$out"/*.tgz; do
+          gcs "$GCRED" -h "Cache-Control:no-store" cp "$f" "gs://daml-binaries/npm/$(release_tag)/"
+        done
+        bash "$npm_release" verify-upload $(release_tag) "$out"
+        bash "$npm_release" payload $(release_tag) $(release_sha) $(Build.BuildId) "$out" > "$(Agent.TempDirectory)/npm-payload.json"
+        # Logged so that a human can recover via workflow_dispatch if needed.
+        cat "$(Agent.TempDirectory)/npm-payload.json"
+      name: pack_npm
+      displayName: "Pack npm packages"
+      env:
+        DAML_SDK_RELEASE_VERSION: $(release_tag)
+        GCRED: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
     - task: DownloadPipelineArtifact@2
       inputs:
         artifactName: linux-intel-release
@@ -165,7 +193,7 @@ jobs:
         else
           EXTRA_RELEASE_FLAGS=""
         fi
-        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload $EXTRA_RELEASE_FLAGS
+        ./bazel-bin/release/release --release-dir "$(mktemp -d)" --upload --no-ts $EXTRA_RELEASE_FLAGS
       env:
         DAML_SDK_RELEASE_VERSION: $(release_tag)
         GPG_KEY: $(gpg-code-signing)
@@ -173,9 +201,15 @@ jobs:
         MAVEN_PASSWORD: $(MAVEN_PASSWORD)
         MAVEN_URL: "https://central.sonatype.com"
         GOOGLE_APPLICATION_CREDENTIALS_CONTENT: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
-        NPM_TOKEN: $(NPM_TOKEN)
-      name: publish_npm_mvn
-      displayName: 'Publish NPM and Maven artifacts'
+      name: publish_mvn
+      displayName: 'Publish Maven artifacts'
+    - bash: |
+        set -euo pipefail
+        source $(bash-lib)
+        GH_AUTH_HEADER="$(get_gh_auth_header)" \
+          bash "$(Agent.TempDirectory)/npm-release.sh" dispatch-and-wait "$(Agent.TempDirectory)/npm-payload.json"
+      name: publish_npm
+      displayName: 'Publish npm packages (via GitHub Actions)'
     - bash: |
         set -euo pipefail
         # Note: this gets dev-env from the release commit, not the trigger commit
