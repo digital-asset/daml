@@ -35,3 +35,8 @@ testFilterA = script do
   largeIouIds <- filterA (fmap (checkSome $ \iou -> iou.amount > (2.0 : Decimal)) . queryContractId bank) iouIds
   largeIous <- fmap catOptionals $ forA largeIouIds $ queryContractId bank
   [bobIou, charlieIou] === largeIous
+
+testFoldr1A = script do
+  let f l r = Some $ "(" <> l <> r <> ")"
+  foldr1A f ["a"] === Some "a"
+  foldr1A f ["a", "b", "c", "d"] === Some "(a(b(cd)))"

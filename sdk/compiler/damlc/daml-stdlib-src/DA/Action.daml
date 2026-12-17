@@ -44,8 +44,11 @@ foldrA f x xs = foldr (\ y acc -> do v <- acc; f y v) (pure x) xs
 -- | `foldr1A` is like `foldrA` but raises an error when presented
 -- with an empty list argument.
 foldr1A : Action m => (a -> a -> m a) -> [a] -> m a
-foldr1A f (x :: xs) = foldrA f x xs
 foldr1A _ [] = error "foldr1A: empty list"
+foldr1A _ [x] = pure x
+foldr1A f (x :: xs) = do
+  r <- foldr1A f xs
+  f x r
 
 -- | `foldlA` is analogous to `foldl`, except that its result is
 -- encapsulated in an action. Note that `foldlA` works from
