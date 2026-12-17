@@ -124,6 +124,10 @@ alphaTests = testGroup "alpha equivalence"
             (ECase (ENil TInt64) [CaseAlternative (CPCons (ExprVarName "x") (ExprVarName "y")) (EVar (ExprVarName "y"))])
         -- Don't need tests for CPCons pattern variable names being
         -- the same because that is not allowed, caught by typechecker.
+
+        assertNotAlpha
+            (EStructCon [(FieldName "a", EUnit)])
+            (EStructCon [(FieldName "a", EUnit), (FieldName "b", EUnit)])
     ]
 
 substitutionTests :: TestTree
