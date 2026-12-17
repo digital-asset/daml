@@ -29,8 +29,7 @@ da_scala_library(
     deps = [
         "//ledger-service/lf-value-json",
         "@maven//:com_daml_bindings_java",
-        "@maven//:com_daml_daml_lf_data_2_13",
-        "@maven//:com_daml_daml_lf_transaction_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
     ],
 )
 
@@ -56,7 +55,7 @@ da_scala_test(
         ":json",
         "//value-test-lib",
         "@maven//:com_daml_bindings_java",
-        "@maven//:com_daml_daml_lf_transaction_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
         "@maven//:org_scalatest_scalatest_compatible",
     ],
 )
