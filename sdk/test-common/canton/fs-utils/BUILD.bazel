@@ -11,6 +11,6 @@ da_scala_library(
     srcs = glob(["src/main/scala/**/*.scala"]),
     tags = ["maven_coordinates=com.daml:fs-utils:__VERSION__"],
     deps = [
-        "@maven//:com_daml_daml_resources_2_13",
+        "@maven//:com_daml_base_runtime_2_13",
     ],
 )

@@ -47,9 +47,9 @@ object ScriptTimeMode {
 object RunnerMain {
   def main(action: RunnerAction): Unit = {
     implicit val system: ActorSystem = ActorSystem("RunnerMain")
-    implicit val sequencer: ExecutionSequencerFactory =
-      new PekkoExecutionSequencerPool("ScriptCliRunnerPool")(system)
     implicit val ec: ExecutionContext = system.dispatcher
+    implicit val sequencer: ExecutionSequencerFactory =
+      new PekkoExecutionSequencerPool("ScriptCliRunnerPool", ec)(system)
     implicit val materializer: Materializer = Materializer(system)
     implicit val traceContext: TraceContext = TraceContext.empty
 

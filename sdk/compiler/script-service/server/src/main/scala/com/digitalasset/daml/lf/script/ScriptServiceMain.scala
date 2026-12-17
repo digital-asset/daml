@@ -81,10 +81,10 @@ object ScriptServiceMain extends App {
 
       // Needed for the pekko Ledger bindings used by Daml Script.
       val system = ActorSystem("ScriptService")
-      implicit val sequencer: ExecutionSequencerFactory =
-        new PekkoExecutionSequencerPool("ScriptServicePool")(system)
       implicit val materializer: Materializer = Materializer(system)
       implicit val ec: ExecutionContext = system.dispatcher
+      implicit val sequencer: ExecutionSequencerFactory =
+        new PekkoExecutionSequencerPool("ScriptServicePool", ec)(system)
       val server =
         NettyServerBuilder
           .forAddress(new InetSocketAddress(InetAddress.getLoopbackAddress, 0)) // any free port
