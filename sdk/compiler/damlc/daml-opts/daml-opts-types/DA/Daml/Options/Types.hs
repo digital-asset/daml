@@ -21,8 +21,7 @@ module DA.Daml.Options.Types
     , ModRenaming(..)
     , PackageArg(..)
     , IgnoreDataDepVisibility(..)
-    , ForceUtilityPackage(..)
-    , ExplicitSerializable(..)
+    , SerializableInference(..)
     , InitPkgDb(..)
     , defaultTestOptions
     , damlArtifactDir
@@ -153,13 +152,10 @@ data Options = Options
   , optIgnoreDataDepVisibility :: IgnoreDataDepVisibility
   -- ^ Ignores export visibility data encoded into data-deps when reconstructing source code, defaults to
   -- previous behaviour of assuming all definitions are exported
-  , optForceUtilityPackage :: ForceUtilityPackage
-  -- ^ Forces a package to be a utility package by disallowing exceptions/templates, and marking all data-types
-  -- as unserializable. Used by daml-script to avoid accidental Smart Contract Upgrades relationships
+  , optSerializableInference :: SerializableInference
+  -- ^ Whether serilizability of data-types is inferred, must be explicitly stated, or is disallowed entirely.
   , optResolutionData :: Maybe ResolutionData
   -- ^ DPM provided resolution data about active components, provided dars, multi-package structure, etc.
-  , optExplicitSerializable :: ExplicitSerializable
-  -- ^ Whether serilizability of data-types must be explicitly stated, and not assumed. Currently disabled by default
   , optInitPkgDb :: InitPkgDb
   -- ^ Whether to initialize the package database
   }
@@ -263,11 +259,14 @@ newtype StudioAutorunAllScripts = StudioAutorunAllScripts { getStudioAutorunAllS
 newtype EnableInterfaces = EnableInterfaces { getEnableInterfaces :: Bool }
     deriving Show
 
-newtype ForceUtilityPackage = ForceUtilityPackage { getForceUtilityPackage :: Bool }
-    deriving Show
-
-newtype ExplicitSerializable = ExplicitSerializable { getExplicitSerializable :: Bool }
-    deriving Show
+data SerializableInference
+  = InferSerializable
+  | ExplicitSerializable
+  -- ^ Serilizability of data-types must be explicitly stated, and is not assumed.
+  | ForceUtilityPackage
+  -- ^ Forces a package to be a utility package by disallowing exceptions/templates, and marking all data-types
+  -- as unserializable. Used by daml-script to avoid accidental Smart Contract Upgrades relationships
+  deriving (Eq, Show)
 
 damlArtifactDir :: FilePath
 damlArtifactDir = ".daml"
@@ -347,9 +346,8 @@ defaultTestOptions mbVersion =
         , optLfConversionWarningFlags = WarningFlags.mkWarningFlags LFConversion.warningFlagParser []
         , optInlineDamlCustomWarningFlags = WarningFlags.mkWarningFlags warningFlagParserInlineDamlCustom []
         , optIgnoreDataDepVisibility = IgnoreDataDepVisibility False
-        , optForceUtilityPackage = ForceUtilityPackage False
+        , optSerializableInference = InferSerializable
         , optResolutionData = Nothing
-        , optExplicitSerializable = ExplicitSerializable False
         , optInitPkgDb = InitPkgDb True
         }
 

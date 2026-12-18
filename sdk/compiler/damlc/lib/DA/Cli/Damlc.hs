@@ -875,9 +875,10 @@ execBuild parsedBuildOptions buildArgs =
   Command Build (Just packageOpts) $ do
     buildOptions <- handleBuildOptionsParserFailure parsedBuildOptions
     let CmdBuildArguments {..} = buildOptions <> buildArgs
+    opts <- handleBuildOptionsParserFailure $ cliOptionsToOptions (EnableScriptService False) cbCliOptions
     execBuildIO
       packageOpts
-      (cliOptionsToOptions (EnableScriptService False) cbCliOptions)
+      opts
       (getFlagResult cbOutput)
       (getFlagResult cbEnableMultiPackage)
       (getFlagResult cbMultiPackageBuildAll)

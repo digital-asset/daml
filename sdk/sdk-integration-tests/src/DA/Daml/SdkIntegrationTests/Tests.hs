@@ -393,6 +393,21 @@ packagingTests tmpDir =
                         "data MyFunc = MyFunc with f : Int -> Int"
                       ]
               callCommandSilentIn (tmpDir </> "allowed-util-defs") $ unwords ["dpm", "build"]
+        , testCase "explicit-serializable and force-utility-package cannot be combined" $ do
+              createDirectoryIfMissing True (tmpDir </> "explicit-serializable-and-force-util")
+              writeFileUTF8 (tmpDir </> "explicit-serializable-and-force-util" </> "daml.yaml") $
+                  unlines
+                      [ "sdk-version: " <> componentVersionString
+                      , "name: explicit-serializable-and-force-util"
+                      , "version: 0.0.1"
+                      , "source: ."
+                      , "build-options: [--explicit-serializable=yes, --force-utility-package=yes]"
+                      , "dependencies: [daml-prim, daml-stdlib]"
+                      ]
+              writeFileUTF8 (tmpDir </> "explicit-serializable-and-force-util" </> "A.daml") "module A where\n"
+              (_out, err) <- callCommandFailingIn (tmpDir </> "explicit-serializable-and-force-util") "dpm build"
+              assertBool ("Error not found in\n" <> err) $
+                  "--explicit-serializable=yes cannot be combined with --force-utility-package=yes" `isInfixOf` err
         , testCase "Allows object style dependencies when resolved by DPM" $ do
               let projDir = tmpDir </> "object-style-deps"
               callCommandSilent $ unwords ["dpm", "new", projDir, "--template=multi-package-example"]

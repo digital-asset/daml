@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: Apache-2.0
 
 module DA.Daml.LF.InferSerializability
-  ( SerializabilityOptions (..)
+  ( SerializableInference (..)
   , inferModule
   ) where
 
@@ -17,20 +17,20 @@ import qualified Data.Text as T
 import DA.Daml.LF.Ast
 import DA.Daml.LF.TypeChecker.Serializability (CurrentModule(..), serializabilityConditionsDataType)
 
-data SerializabilityOptions = SerializabilityOptions
-  { soForceUtilityPackage  :: Bool
-  , soExplicitSerializable :: Bool
-  } deriving (Show)
+data SerializableInference
+  = InferSerializable
+  | ExplicitSerializable
+  | ForceUtilityPackage
+  deriving (Eq, Show)
 
-inferModule :: World -> SerializabilityOptions -> Module -> Either String Module
-inferModule world0 SerializabilityOptions {..} mod0 =
-  case moduleName mod0 of
+inferModule :: World -> SerializableInference -> Module -> Either String Module
+inferModule world0 serializableInference mod0 =
+  case serializableInference of
     -- If ExplicitSerializable is on, we want to do nothing at all.
     -- LFConversion will have already added the IsSerializable annotation where
     -- an instance exists.  Then TypeChecker/Serializability will check
     -- consistency of these instances later.
-    _ | soExplicitSerializable -> do
-      pure mod0
+    ExplicitSerializable -> pure mod0
     -- Unstable parts of stdlib mustn't contain serializable types, because if they are 
     -- serializable, then the upgrading checks run on the datatypes and this causes problems. 
     -- Therefore, we mark the datatypes as not-serializable, so that upgrades checks don't trigger.
@@ -38,9 +38,8 @@ inferModule world0 SerializabilityOptions {..} mod0 =
     -- https://github.com/digital-asset/daml/issues/19338
     --
     -- Note that we will no longer need this hack when ExplicitSerializable is on.
-    ModuleName ["GHC", "Stack", "Types"] -> pure mod0
-    ModuleName ["DA", "Numeric"] -> pure mod0
-    _ | soForceUtilityPackage -> do
+    _ | moduleName mod0 `elem` unstableStdlib -> pure mod0
+    ForceUtilityPackage -> do
       let mkErr name =
             throwError $ T.unpack $ "No " <> name <> " definitions permitted in forced utility packages (Module " <> moduleNameString (moduleName mod0) <> ")"
       when (not $ NM.null $ moduleTemplates mod0) $ mkErr "template"
@@ -53,7 +52,7 @@ inferModule world0 SerializabilityOptions {..} mod0 =
     -- This happens by analysing each type individually (while keeping a list
     -- of its dependencies), and then propagating this dependency information
     -- using leastFixedPointBy.
-    _ -> do
+    InferSerializable -> do
       let modName = moduleName mod0
       let dataTypes = moduleDataTypes mod0
       let interfaces = NM.namesSet (moduleInterfaces mod0)
@@ -71,3 +70,9 @@ inferModule world0 SerializabilityOptions {..} mod0 =
           let updateDataType dataType =
                 dataType{dataSerializable = IsSerializable (HMS.lookupDefault False (dataTypeCon dataType) serializabilities)}
           pure mod0{moduleDataTypes = NM.map updateDataType dataTypes}
+
+unstableStdlib :: [ModuleName]
+unstableStdlib =
+    [ ModuleName ["GHC", "Stack", "Types"]
+    , ModuleName ["DA", "Numeric"]
+    ]

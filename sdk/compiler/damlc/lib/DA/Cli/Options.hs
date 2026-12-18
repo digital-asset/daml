@@ -12,6 +12,7 @@ import Data.List.Extra     (lower, splitOn, trim)
 import Options.Applicative hiding (option, strOption)
 import qualified Options.Applicative (option, strOption)
 import Options.Applicative.Extended
+import Options.Applicative.Help.Chunk (stringChunk)
 import Data.List
 import Data.Maybe
 import qualified DA.Pretty           as Pretty
@@ -26,7 +27,6 @@ import qualified DA.Service.Logger as Logger
 import qualified Module as GHC
 import qualified Text.ParserCombinators.ReadP as R
 import qualified Data.Text as T
-import Data.Traversable (for)
 import DA.Daml.LF.TypeChecker.Error.WarningFlags
 import Data.HList
 import qualified DA.Daml.LF.TypeChecker.Error as TypeCheckerError
@@ -445,8 +445,8 @@ data CliOptions = CliOptions
   , cliOptLfConversionWarningFlags :: WarningFlags LFConversion.ErrorOrWarning
   , cliOptInlineDamlCustomWarningFlags :: WarningFlags InlineDamlCustomWarnings
   , cliOptIgnoreDataDepVisibility :: OverwritableFlagResult IgnoreDataDepVisibility
-  , cliOptForceUtilityPackage :: OverwritableFlagResult ForceUtilityPackage
-  , cliOptExplicitSerializable :: OverwritableFlagResult ExplicitSerializable
+  , cliOptForceUtilityPackage :: OverwritableFlagResult Bool
+  , cliOptExplicitSerializable :: OverwritableFlagResult Bool
   , cliOptInitPkgDb :: OverwritableFlagResult InitPkgDb
   }
 
@@ -686,8 +686,8 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
         <> long "shake-profiling"
         <> value Nothing
 
-    forceUtilityPackageOpt :: Parser (OverwritableFlagResult ForceUtilityPackage)
-    forceUtilityPackageOpt = fmap ForceUtilityPackage <$>
+    forceUtilityPackageOpt :: Parser (OverwritableFlagResult Bool)
+    forceUtilityPackageOpt =
         flagYesNoAutoFlagResult "force-utility-package" False desc internal
         where
             desc =
@@ -697,8 +697,8 @@ cliOptionsParser numProcessors parseUnitId parseDlintUsage = do
     initPkgDbOpt :: Parser (OverwritableFlagResult InitPkgDb)
     initPkgDbOpt = fmap InitPkgDb <$> flagYesNoAutoFlagResult "init-package-db" True "Initialize package database" idm
 
-explicitSerializableOpt :: Parser (OverwritableFlagResult ExplicitSerializable)
-explicitSerializableOpt = fmap ExplicitSerializable <$>
+explicitSerializableOpt :: Parser (OverwritableFlagResult Bool)
+explicitSerializableOpt =
     flagYesNoAutoFlagResult "explicit-serializable" False desc idm
     where
         desc =
@@ -708,9 +708,14 @@ explicitSerializableOpt = fmap ExplicitSerializable <$>
             \Currently opt-in, but this will become the default in a future release."
 
 -- Explicitly matching on the constructor to avoid accidentally forgetting a field
-cliOptionsToOptions :: EnableScriptService -> CliOptions -> Options
-cliOptionsToOptions enableScriptService CliOptions {..} =
-  Options
+cliOptionsToOptions :: EnableScriptService -> CliOptions -> OrParserFailure Options
+cliOptionsToOptions enableScriptService CliOptions {..} = do
+  serializableInference <- case (getFlagResult cliOptExplicitSerializable, getFlagResult cliOptForceUtilityPackage) of
+    (True,  False) -> pure ExplicitSerializable
+    (False, True)  -> pure ForceUtilityPackage
+    (False, False) -> pure InferSerializable
+    (True,  True)  -> Left $ parserFailureFromString "--explicit-serializable=yes cannot be combined with --force-utility-package=yes"
+  pure Options
     { optMbPackageName = getFlagResult cliOptMbPackageName
     , optMbPackageVersion = getFlagResult cliOptMbPackageVersion
     , optPackageDbs = cliOptPackageDbs
@@ -737,8 +742,7 @@ cliOptionsToOptions enableScriptService CliOptions {..} =
     , optLfConversionWarningFlags = cliOptLfConversionWarningFlags
     , optInlineDamlCustomWarningFlags = cliOptInlineDamlCustomWarningFlags
     , optIgnoreDataDepVisibility = getFlagResult cliOptIgnoreDataDepVisibility
-    , optForceUtilityPackage = getFlagResult cliOptForceUtilityPackage
-    , optExplicitSerializable = getFlagResult cliOptExplicitSerializable
+    , optSerializableInference = serializableInference
     , optInitPkgDb = getFlagResult cliOptInitPkgDb
     , -- Non cli option defaults:
       optCoreLinting = False
@@ -757,8 +761,9 @@ cliOptionsToOptions enableScriptService CliOptions {..} =
 type OrParserFailure a = Either (ParserFailure ParserHelp) a
 
 optionsParser :: Either (ParserFailure ParserHelp) CliOptions -> Int -> EnableScriptService -> Parser (Maybe GHC.UnitId) -> Parser (OverwritableFlagResult DlintUsage) -> Parser (Either (ParserFailure ParserHelp) Options)
-optionsParser eCliOptions numProcessors enableScriptService parseUnitId parseDlintUsage =
-  for eCliOptions $ \cliOptions -> cliOptionsToOptions enableScriptService . (cliOptions <> ) <$> cliOptionsParser numProcessors parseUnitId parseDlintUsage
+optionsParser (Left err) _ _ _ _ = pure (Left err)
+optionsParser (Right cliOptions) numProcessors enableScriptService parseUnitId parseDlintUsage =
+  cliOptionsToOptions enableScriptService . (cliOptions <> ) <$> cliOptionsParser numProcessors parseUnitId parseDlintUsage
 
 -- Provides a useful build-options error message around the parse error
 handleBuildOptionsParserFailure :: OrParserFailure a -> IO a
@@ -788,3 +793,14 @@ studioReplaceOpt =
         "always" -> Just ReplaceExtAlways
         "published" -> Just ReplaceExtPublished
         _ -> Nothing
+
+-- Helper to construct a parser failure from a plain string.  This can be used
+-- to still get a "ParserFailure" after we're done parsing all individual
+-- options, from different sources.  We use this to reject certain option
+-- combinations.
+parserFailureFromString :: String -> ParserFailure ParserHelp
+parserFailureFromString msg = ParserFailure . const $
+    ( mempty { helpError = stringChunk msg }
+    , ExitFailure 1
+    , prefColumns defaultPrefs
+    )
