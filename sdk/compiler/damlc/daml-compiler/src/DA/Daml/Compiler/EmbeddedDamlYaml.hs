@@ -28,7 +28,9 @@ import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Yaml.Pretty as Yaml
 import qualified Module as Ghc
-import System.FilePath (isAbsolute, makeRelative, normalise, splitDirectories)
+import Data.List (intercalate, stripPrefix)
+import qualified System.FilePath.Posix as Posix
+import qualified System.FilePath.Windows as Windows
 
 embeddedDamlYamlEntryPath :: FilePath
 embeddedDamlYamlEntryPath = "daml.yaml"
@@ -105,12 +107,28 @@ renderEmbeddedDamlYaml dalfPaths =
 -- return Nothing if it resolves outside that root.
 relativeSource :: FilePath -> FilePath -> Maybe FilePath
 relativeSource packageRoot source
-    | escapes relative = Nothing
-    | null relative = Just "."
-    | otherwise = Just relative
+    | rooted source = render <$> stripPrefix (segments packageRoot) (segments source)
+    | ".." `elem` segments source = Nothing
+    | otherwise = Just (render (segments source))
   where
-    relative = normalise (makeRelative (normalise packageRoot) (normalise source))
-    escapes path = isAbsolute path || ".." `elem` splitDirectories path
+    rooted path =
+        Posix.isAbsolute path
+            || Windows.isAbsolute path
+            || Windows.hasDrive path
+            || any separator (take 1 path)
+    segments = filter (`notElem` ["", "."]) . splitOnSeparators
+    render [] = "."
+    render parts = intercalate "/" parts
+
+separator :: Char -> Bool
+separator character = character == '/' || character == '\\'
+
+-- | Splits on either separator, because a DAR written on one operating system
+-- is read on another.
+splitOnSeparators :: FilePath -> [String]
+splitOnSeparators path = case break separator path of
+    (segment, []) -> [segment]
+    (segment, _ : rest) -> segment : splitOnSeparators rest
 
 -- | The DALFs a build from this file points at: everything this DAR
 -- carries, bar the base packages damlc ships.

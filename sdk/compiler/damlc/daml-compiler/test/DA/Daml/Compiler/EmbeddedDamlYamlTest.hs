@@ -36,6 +36,18 @@ relativeSourceTests = testGroup "relativeSource"
         relativeSource "/pkg" "../shared" @?= Nothing
     , testCase "an absolute source outside the package root is refused" $
         relativeSource "/pkg" "/elsewhere/daml" @?= Nothing
+    , testCase "a source under a drive-qualified package root is made relative" $
+        relativeSource "C:\\pkg" "C:\\pkg\\daml" @?= Just "daml"
+    , testCase "backslashes of the source are written as forward slashes" $
+        relativeSource "C:\\pkg" "C:\\pkg\\daml\\Main.daml" @?= Just "daml/Main.daml"
+    , testCase "a relative source with backslashes is written the same way" $
+        relativeSource "C:\\pkg" "daml\\Main.daml" @?= Just "daml/Main.daml"
+    , testCase "a source on another drive is refused" $
+        relativeSource "C:\\pkg" "D:\\elsewhere\\daml" @?= Nothing
+    , testCase "a source that starts at the root of the drive is refused" $
+        relativeSource "C:\\pkg" "\\elsewhere\\daml" @?= Nothing
+    , testCase "a source above a drive-qualified package root is refused" $
+        relativeSource "C:\\pkg" "..\\shared" @?= Nothing
     ]
 
 renderTests :: TestTree
