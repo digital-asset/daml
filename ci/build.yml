@@ -53,10 +53,9 @@ jobs:
       intel:
         assignment: default
         name: linux-intel
-      ${{ if not(startsWith(variables['release_tag'], '2.10.')) }}:
-        arm:
-          assignment: arm
-          name: linux-arm
+      arm:
+        assignment: arm
+        name: linux-arm
   pool:
     name: 'ubuntu_20_04'
     demands: assignment -equals $(assignment)
