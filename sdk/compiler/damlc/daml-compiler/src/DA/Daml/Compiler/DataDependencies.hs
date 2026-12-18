@@ -91,8 +91,10 @@ data Config = Config
         -- ^ prefix to use for current SDK in data-dependencies
     , configIgnoreExplicitExports :: Bool
         -- ^ Should explicit export information be disregarded, and all definitions in this module be exported
-    , configExplicitSerializable :: ExplicitSerializable
-        -- ^ If Serializable instances are derived for types tagged as serializable in the LF.
+    , configSerializableInference :: SerializableInference
+        -- ^ Config for serializable inference.  If set to ExplicitSerializable,
+        -- we need to generate Serializable instances for types tagged as
+        -- serializable in the LF.
     }
 
 data Env = Env
@@ -1061,8 +1063,8 @@ mkConRdr env thisModule
 mkDataDecl :: Env -> Module -> LHsContext GhcPs -> NewOrData -> OccName -> LF.IsSerializable -> [(LF.TypeVarName, LF.Kind)] -> [LConDecl GhcPs] -> Gen (LHsDecl GhcPs)
 mkDataDecl env thisModule ctxt newOrData occName isSerializable tyVars cons = do
     tyVars' <- mapM (convTyVarBinder env) tyVars
-    derivs <- case configExplicitSerializable (envConfig env) of
-        ExplicitSerializable True | LF.getIsSerializable isSerializable -> do
+    derivs <- case configSerializableInference (envConfig env) of
+        ExplicitSerializable | LF.getIsSerializable isSerializable -> do
             serializeClass <- mkDesugarType env "Serializable"
             pure
                 [ noLoc $ HsDerivingClause
