@@ -20,6 +20,7 @@ jobs:
     release_sha: $[ dependencies.check_for_release.outputs['out.release_sha'] ]
     release_tag: $[ dependencies.check_for_release.outputs['out.release_tag'] ]
     trigger_sha: $[ dependencies.check_for_release.outputs['out.trigger_sha'] ]
+    release_m1: $[ dependencies.check_for_release.outputs['out.release_m1'] ]
   steps:
     - checkout: self
       clean: true
@@ -106,7 +107,13 @@ jobs:
         artifactName: macos-release
         targetPath: $(Build.StagingDirectory)/release-artifacts
       condition: and(succeeded(), not(eq(variables['skip-github'], 'TRUE')))
-      displayName: "Download macOS Release Artifacts"
+      displayName: "Download macOS Intel Release Artifacts"
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        artifactName: m1-release
+        targetPath: $(Build.StagingDirectory)/release-artifacts
+      condition: and(succeeded(), not(eq(variables['skip-github'], 'TRUE')), eq(variables['release_m1'], 'true'))
+      displayName: "Download macOS ARM Release Artifacts"
     - task: DownloadPipelineArtifact@2
       inputs:
         artifactName: windows-release
