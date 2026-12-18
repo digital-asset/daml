@@ -36,9 +36,7 @@ jobs:
     - check_for_release
   condition: and(succeeded(),
                  eq(dependencies.check_for_release.outputs['out.is_release'], 'true'),
-                 ne('${{parameters.test_mode}}', 'pr'),
-                 or(ne(variables.name, 'linux-arm'),
-                    not(startsWith(variables['release_tag'], '2.10.'))))
+                 ne('${{parameters.test_mode}}', 'pr'))
   variables:
     - name: release_sha
       value: $[ dependencies.check_for_release.outputs['out.release_sha'] ]
@@ -55,9 +53,10 @@ jobs:
       intel:
         assignment: default
         name: linux-intel
-      arm:
-        assignment: arm
-        name: linux-arm
+      ${{ if not(startsWith(variables['release_tag'], '2.10.')) }}:
+        arm:
+          assignment: arm
+          name: linux-arm
   pool:
     name: 'ubuntu_20_04'
     demands: assignment -equals $(assignment)
