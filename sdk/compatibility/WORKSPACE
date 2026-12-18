@@ -243,16 +243,16 @@ dev_env_tool(
         "postgres",
     ],
     win_include = [
-        "mingw64/bin",
-        "mingw64/include",
-        "mingw64/lib",
-        "mingw64/share",
+        "ucrt64/bin",
+        "ucrt64/include",
+        "ucrt64/lib",
+        "ucrt64/share",
     ],
     win_include_as = {
-        "mingw64/bin": "bin",
-        "mingw64/include": "include",
-        "mingw64/lib": "lib",
-        "mingw64/share": "share",
+        "ucrt64/bin": "bin",
+        "ucrt64/include": "include",
+        "ucrt64/lib": "lib",
+        "ucrt64/share": "share",
     },
     win_paths = [
         "bin/createdb.exe",
@@ -280,10 +280,7 @@ dev_env_tool(
     nix_label = "@openssl_nix",
     nix_paths = ["bin/openssl"],
     tools = ["openssl"],
-    win_include = [
-        "usr/bin",
-        "usr/ssl",
-    ],
+    win_include = ["usr/bin/openssl.exe"],
     win_paths = ["usr/bin/openssl.exe"],
     win_tool = "msys2",
 )
