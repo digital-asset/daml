@@ -1,0 +1,25 @@
+name = "daml-lean"
+license = "Apache-2.0"
+defaultTargets = ["LedgerModel", "DamlLean", "DamlLeanTests", "daml-lean-tests"]
+
+# No dependencies; in particular no Mathlib unless a proof needs it and the
+# maintainer agrees.
+
+# The declarative ledger model of the Canton documentation (LedgerModel/README.md).
+[[lean_lib]]
+name = "LedgerModel"
+
+# The property models, and from phase 1 the Lean side of the embedding.
+[[lean_lib]]
+name = "DamlLean"
+
+# The tests of the Lean ledger model; `check.sh` runs the executable.
+[[lean_lib]]
+name = "DamlLeanTests"
+globs = ["DamlLeanTests.+"]
+srcDir = "tests"
+
+[[lean_exe]]
+name = "daml-lean-tests"
+root = "DamlLeanTests.Main"
+srcDir = "tests"

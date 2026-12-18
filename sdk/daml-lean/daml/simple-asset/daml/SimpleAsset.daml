@@ -1,0 +1,37 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+module SimpleAsset where
+
+template SimpleAsset with
+    issuer : Party
+    owner : Party
+    asset : Text
+  where
+    signatory issuer
+    observer owner
+
+    choice Transfer : ContractId SimpleAsset
+      with
+        newOwner : Party
+      controller owner
+      do
+        create this with owner = newOwner
+
+    nonconsuming choice Present : SimpleAsset
+      with
+        actor : Party
+        viewer : Party
+      observer viewer
+      controller actor
+      do
+        assert $ actor == issuer || actor == owner
+        pure this
+
+    choice Give : ContractId SimpleAsset
+      with
+        recipient : Party
+      observer recipient
+      controller owner
+      do
+        create this with owner = recipient

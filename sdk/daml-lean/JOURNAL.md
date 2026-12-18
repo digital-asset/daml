@@ -1,0 +1,560 @@
+# Journal
+
+The log of the work, written by the agents doing it, step by step (AGENTS.md). Entries about
+installing tools and network access describe the environment in which the work was done; how to
+set up your own is in [README.md](README.md). `doris/lf-embedding` is the name of the working
+branch in that environment; it is published as `meiersi/daml-lean-verification-poc`.
+
+Newest entry last. Per step: what was asked, what was done, what was learned, what was decided and
+by whom, what awaits review (AGENTS.md).
+
+## 2026-12-13 — 0.1 Branch, 0.2 Contents and rules
+
+- Branch `doris/lf-embedding` of `daml`, from upstream `main` at `ca7cdc0cc3` (2026-12-11).
+  Directory `sdk/daml-lean/`.
+- Copied the brief, the models, `Prelude.lean` and the ledger model (`Basis/`, `Validation/`);
+  `SOURCES.md` lists origin, commit and changes per file. Installed `AGENTS.md` from the template.
+  `ASSUMPTIONS.md` and `PROOF_DEBT.md` start empty.
+- One Lake package `daml-lean` with libraries `LedgerModel`, `DamlLean` (the models) and
+  `VcgenPoc` (the toy of `docs/lf-embedding/poc/`). `lake build`: 23 jobs, no warnings.
+- Learned:
+  - **The ledger model builds on Lean 4.35.0** without change or warning, although its own
+    toolchain says 4.36.0 and the plan says it needs 4.36. So the package is pinned to 4.35.0,
+    which is installed; no toolchain download is needed for phase 0. Proposal: drop "4.36 or
+    later (the ledger model needs it)" from step 0.3, and move to a newer Lean only when a proof
+    needs it (the `vcgen` churn argues for few, deliberate bumps).
+  - The Canton pin moved: it is `sdk/bazel/versions/canton.version.bzl`, no longer
+    `sdk/canton/canton_version.bzl`. On this branch it is `3.9.0-snapshot.20261211…vfcef04fb`,
+    i.e. `canton-private` commit `fcef04fb`, which the workspace clone has. Fixed in the copied
+    plan and `AGENTS.md`.
+- Awaits review (not blocking): the layout (`DamlLean/` for the Lean side of the embedding,
+  `LedgerModel/` as copied, the brief under `docs/lf-embedding/`).
+
+## 2026-12-13 — 0.4 The proof of concept, on the new Lean
+
+- The chosen Lean is 4.35.0, the version the PoC was written for, so nothing had to change. The
+  PoC is now a library of the Lake package, so the gate builds it.
+- Learned: no measure yet of how fast `vcgen` moves; that comes with the first toolchain bump.
+
+## 2026-12-13 — 0.3 Tools (partly), 0.7 Gate (partly)
+
+- `dpm` is now on the path (`/etc/sandbox-persistent.sh`: `export PATH="$HOME/.dpm/bin:$PATH"`).
+  It has SDK 3.5.8 cached (damlc and daml-script 3.5.2, canton-open-source 3.5.15); no download.
+- `daml/smoke/`: an empty Daml package with one no-op script. `dpm build` passes; `dpm test`
+  stops with `Failed to run java`. **No JDK is installed; installing one needs permission**
+  (proposed: `sudo apt-get install -y default-jdk-headless`, OpenJDK 21 from Debian trixie).
+- `check.sh`: the Lean build without warnings other than "declaration uses `sorry`"; the `sorry`
+  check; `dpm build` and `dpm test` for each package under `daml/`. The `sorry` check is
+  `gate/Sorries.lean`, a Lean program that lists every declaration of the package whose type or
+  value uses `sorryAx` (auxiliary declarations under their owner's name); the gate fails on any
+  definition in the list, on a theorem not in `PROOF_DEBT.md`, and on an entry of
+  `PROOF_DEBT.md` that no longer uses `sorry`. Tried all three by hand; each fails as intended.
+  Note: imported theorem bodies are only visible with `value? (allowOpaque := true)`.
+- Gate status: passes with `--no-daml`; fails without it, saying `java not found`. Step 0.3's and
+  0.7's "done when" wait on the JDK.
+- Setup, to repeat it: elan with Lean 4.35.0 (preinstalled); `dpm` as above; `lake build` in this
+  directory; `./check.sh`.
+
+## 2026-12-13 — Waiting
+
+- Asked the maintainer for permission to install a JDK (unblocks 0.3, 0.6, 0.7), and separately
+  for the downloads of `daml`'s Nix dev-env (0.5, spike; possibly tens of GB, 35 GB free).
+- Found for 0.6, not yet tried: `dpm test --transactions-output FILE` (and `--table-output`)
+  writes the transactions of a script run. It runs the Daml Script service of damlc 3.5.2, so its
+  engine is that of SDK 3.5.x, not the Canton commit that the branch pins (`fcef04fb`); to be
+  confirmed once Java runs.
+- Next: with the JDK, finish 0.3 and 0.7, then 0.6 on `SimpleAsset`'s scripts; 0.5 when
+  permitted. Then the end-of-phase review.
+
+## 2026-12-13 — 0.3 Tools, 0.7 Gate: done
+
+- The maintainer permitted both downloads. JDK: `sudo apt-get install -y default-jdk-headless`
+  (OpenJDK 21.0.13). Its trust store `/etc/ssl/certs/java/cacerts` was not created by the install
+  (dpkg stopped on an unrelated, pre-existing failure of the `fish` package); `sudo
+  update-ca-certificates -f` created it, including the sandbox proxy's CA.
+- `daml/smoke` builds and its test passes; `./check.sh` passes in full. Steps 0.3 and 0.7 are done.
+
+## 2026-12-13 — 0.6 An engine oracle: works, with limits
+
+- `dpm test --transactions-output DIR` writes the transaction trees of each script as HTML;
+  `spikes/engine-oracle/extract.py` turns them into text. The six scripts of `SimpleAsset.daml`
+  are in `spikes/engine-oracle/transactions/`. The README there has the command and the limits.
+- It first failed with `commitAndReleaseBuffer: invalid argument (invalid character)`: damlc ships
+  its own glibc, which reads locales only from `/usr/lib/locale/locale-archive`; there was none.
+  Fixed with `sudo apt-get install locales; sudo localedef -i en_US -f UTF-8 en_US.UTF-8` and
+  `LANG=en_US.UTF-8` (in `/etc/sandbox-persistent.sh` and `check.sh`).
+- Limits, for step 1.4: failed submissions are not in the output (only committed transactions);
+  root nodes show the actor, not the requesters; party ids get a random suffix per run;
+  values are pretty-printed Daml. Comparing needs a small parser and a normalisation of party ids.
+- The engine is that of damlc 3.5.2 (SDK 3.5.8), **not** the pinned Canton `fcef04fb`. Running the
+  pinned engine needs the damlc of this branch (0.5).
+
+## 2026-12-13 — 0.5 Build damlc: blocked on network approvals
+
+- The plan's premise is out of date: `daml` no longer builds with Nix. `dev-env/bin/dade-assist`
+  and `ci/dev-env-install.sh` are placeholders; the build is Bazel 8.9.0 through `bazelisk` with
+  bzlmod, plus a read-only remote cache (`sdk/.bazelrc`). The README still describes Nix.
+- Installed `bazelisk` 1.29.0 (linux-arm64: the sandbox is aarch64), sha256 checked as in
+  `ci/dev-env-install.sh`, to `~/.local/bin`. Bazel itself is fetched from GitHub
+  (`BAZELISK_BASE_URL`), since `releases.bazel.build` is not allowed. `~/.bazelrc` points
+  Bazel's JVM at the system trust store, for the proxy's CA.
+- `bazel build //compiler/damlc:damlc` stops at module resolution: `bcr.bazel.build` needs a
+  network approval. Probing the hosts named in `sdk/MODULE.bazel` and `sdk/bazel*/`: pending
+  approvals for `bcr.bazel.build`, `bazel-cache.da-ext.net`, `mirror.bazel.build`,
+  `downloads.haskell.org`, `api.haskell.build`, `ftp.gnu.org`, `gmplib.org`, and others;
+  default-denied: `www.haskell.org`, `zlib.net`, `sourceware.org`, `mirrors.kernel.org`.
+  More hosts may show up once module resolution passes.
+- Next: with the approvals, rerun the build (log in the job's tmp; command above), then
+  record where it stops or that the built damlc compiles `daml/smoke`.
+
+## 2026-12-13 — 0.5 Build damlc: second attempt
+
+- The maintainer allowed the hosts listed above. `bazel build //compiler/damlc:damlc --keep_going`
+  now resolves modules and loads 1,037 packages (5.5 min), then fails in the loading phase on
+  three fetches: `lsp-types` and `zip` from `http://hackage.haskell.org` (plain HTTP, port 80:
+  needs approval; HTTPS to the same host is allowed), and GHC's LLVM backend from
+  `conda.anaconda.org`. Also refused, not yet fatal: `cdn.azul.com` (Bazel's remote JDKs),
+  `go.dev`, `golang.google.cn`.
+- Next: with these approved, rerun. Asked the maintainer.
+
+## 2026-12-13 — 0.5 Build damlc: running
+
+- With the five hosts approved, the build passes loading and analysis and runs (14,484 actions).
+  The GHC bindist and many outputs come from the remote cache; the Haskell libraries of the
+  Stackage snapshot are compiled locally (`HaskellCabalLibrary … linux-sandbox`), one to two
+  minutes each, presumably because the cache has few aarch64 results. Hours rather than minutes.
+  Disk: 34 GB free before, 22 GB at about 92%. No errors so far. Left running on the side.
+
+## 2026-12-13 — End of phase 0: for review (blocking)
+
+The branch as set up: `sdk/daml-lean/` on `doris/lf-embedding`, from upstream `main` at
+`ca7cdc0cc3`. `./check.sh` passes: Lean build without warnings, the `sorry` check, `daml/smoke`
+built and tested.
+
+Outcome of the spikes:
+- **0.6 engine oracle: yes, with limits.** `dpm test --transactions-output` gives the transaction
+  trees of every script (`spikes/engine-oracle/`). Missing: failed submissions, requesters, stable
+  party ids, machine-readable values. It runs SDK 3.5.x's engine, not the pinned Canton.
+- **0.5 damlc from source: possible, slow.** No Nix any more: Bazel through `bazelisk`. It needs
+  about 25 network approvals (now granted) and, on this aarch64 sandbox, compiles most Haskell
+  dependencies locally. Outcome of the build pending.
+
+Proposed changes to the documents:
+1. Step 0.3: drop "Lean 4.36 or later (the ledger model needs it)"; the ledger model builds on
+   4.35.0. Bump Lean only when a proof needs it.
+2. Step 0.5 and the open risk "Building in the sandbox": `daml` builds with Bazel and bzlmod,
+   not Nix; list the hosts to approve, and expect hours on aarch64. Upstream's `sdk/README.md`
+   still describes Nix and `dade assist`.
+3. Plan table "Where the work lives": the Canton pin is in `sdk/bazel/versions/canton.version.bzl`
+   (done on the branch's copy).
+4. Step 1.4: plan for the oracle's limits. Failures are compared as "the script's `tryCommands`
+   fails", not node by node; requesters come from the script, not the output; a small parser
+   with party-id normalisation is part of the step. To compare against the pinned engine, run the
+   scripts with this branch's damlc once it builds.
+5. Not blocking: the layout (`DamlLean/`, `LedgerModel/`, `docs/lf-embedding/`, `spikes/`, `gate/`).
+
+Next: step 1.1, look at the LF of `SimpleAsset` (needs only the damlc that `dpm` installs).
+
+## 2026-12-13 — Review of phase 0: Lean bumped to 4.36.0
+
+- Maintainer: use the most recent Lean release, since `vcgen` is under active development; the
+  layout is to be reviewed later. Proposal 1 of the phase-0 review is thereby rejected.
+- Newest stable release: v4.36.0 (2026-11-16); v4.37.0-rc2 exists as a release candidate. Took
+  the stable one. `releases.lean-lang.org` is not allowed, so elan cannot download it; installed
+  from the GitHub release instead, which serves the same archive:
+  `lean-4.36.0-linux_aarch64.zip` (sha256 `3f738f79…9118bab6`, from the release's asset digest),
+  unpacked into `~/.elan/toolchains/leanprover--lean4---v4.36.0`. elan then lists it.
+- `lean-toolchain` of the package and of `docs/lf-embedding/poc/` set to v4.36.0. Everything
+  builds unchanged and without warnings, `VcgenPoc` included: the 4.35 → 4.36 step cost nothing.
+  `./check.sh` passes.
+
+## 2026-12-13 — Phase 0 reviewed; 1.1 Look at the LF
+
+- The maintainer approved starting phase 1 (2026-12-13). Layout review later.
+- Vendored `SimpleAsset` as `daml/simple-asset` (template) and `daml/simple-asset-test`
+  (scripts, with the template's DAR as a data dependency); replaced `daml/smoke`.
+  `daml/SOURCE.md` lists the changes. **Finding:** upstream's `SimpleAsset.daml` has grown
+  since the plan was written: #23679 added a `Lock` choice and a second template `LockedAsset`
+  with ledger time. Removed for phase 1, which is about `SimpleAsset` with `Transfer` and
+  `Present`; proposed as material for phase 2. The four remaining scripts pass.
+- Read the LF (`notes/simple-asset-lf.md`, the dump in `notes/simple-asset.lf.txt`): Daml-LF 2.2,
+  114 items for 29 lines of Daml. About 15 carry the code's meaning, all reachable from the
+  template's clauses; the rest is class machinery (to/from `Any`, `Has*` instances,
+  `GetField`/`SetField`), derived `Show` and `Eq`, and export metadata.
+- Learned, for step 1.2 and the generator:
+  - Translate from the template and follow references; that skips about 85% of the module.
+  - The `ensure` failure message calls `show this` and so reaches derived `Show`, though the
+    branch is dead here. Proposal: treat the message as opaque `Text` or translate `Show`;
+    decide in 1.2.
+  - A type-class dictionary appears already in phase 1: `assert` is called with
+    `$fCanAssertUpdate`. It is a constant and can be inlined for now.
+  - Choices carry explicit `observer Just […]` and `authority Nothing`; the compiler adds an
+    `Archive` choice to every template.
+- Next: step 1.2, the target by hand.
+
+## 2026-12-13 — 1.2 The target, by hand
+
+- `DamlLean/LF/Monad.lean`: `Err` (Daml exceptions, the `PreconditionFailed` of `ensure`,
+  interpreter errors) and `LF := ExceptT Err Option`. `DamlLean/LF/Builtins.lean`: `EQUAL @Party`.
+  `DamlLean/LF/Update.lean`: `Update := ReaderT Ctx (StateT St LF)`, templates and choices as
+  data (`Template`, `Choice`), and `create` and `exercise` following the engine at `fcef04fb`,
+  file and line cited: evaluation order, authorization (signatories ⊆ authorizers and non-empty
+  for create; controllers non-empty and ⊆ authorizers for exercise), consumption, the body's
+  authorizers (controllers and signatories), errors (`ContractNotActive` vs `ContractNotFound`).
+  `create` and `exercise` build `LedgerModel.Action`s directly; `St` holds the active contracts as
+  untyped `Value`s.
+- `DamlLean/Stdlib/Phase1.lean`: `$ctoParties`, `Archive`, and `assert` at `Update`, by hand in the
+  shape the generator should give the standard library.
+- `DamlLean/Target/SimpleAsset.lean`: the Lean the generator should produce. The 15 reachable LF
+  definitions, one Lean definition each, LF names kept in `«…»`, `lf:<line>` cited; records with
+  `encode`/`decode`; the template as a `Template` value and the three choices (with the
+  compiler's `Archive`) as `Choice` values.
+- Tried by hand (scratch, not checked in; step 1.3 adds the tests): create and transfer succeed
+  and give the expected actions; Alice cannot create the bank's asset; `Present` by a third
+  party fails the `assert`; a double spend fails with `ContractNotActive`. `vcgen` infers
+  `WPMonad Update` and proves "`Present` leaves the active contracts unchanged" with `vcgen` and
+  `simp_all` alone.
+- Decided (simplest option, per AGENTS.md):
+  - The `ensure` failure message is not computed (`ASSUMPTIONS.md`, A1): `show` would pull in
+    ~20 definitions for a message, on a branch that is dead here.
+  - `assert` is written at `Update` with its dictionary inlined; translating dictionaries is
+    phase 2's question.
+  - Template ids carry the package name, not the id (A3).
+  - Choice values live in `<Template>.Choices.<name>`: as `SimpleAsset.Transfer` they clashed
+    with the choice-argument type of the same name.
+- Learned: the monad and the stack are pleasant so far; the generated code reads close to the
+  LF. Pure code in `LF` costs a `do` per definition and nothing else here.
+- Next: step 1.3, the ledger model: commits with requesters, `Reachable`, the `DEVIATIONS.md`
+  checklist, a Lean test.
+
+## 2026-12-13 — 1.3 The ledger model
+
+- Asked: "continue with step 1.3".
+- Done:
+  - `DamlLean/LF/Ledger.lean`: the vetted code as a `Package` (templates by id; commands typed
+    against it as the engine's `CommandPreprocessor` does, so a bad argument or unknown choice is
+    a preprocessing error); `Command` (create, exercise; arguments as `Value`s, as the Ledger
+    API has them); `CommitReq` with several requesters and several root commands, run in
+    sequence in one transaction with all requesters as authorizers; `LedgerState` (active
+    contracts untyped with stored metadata, consumed ids, the counter, and the ledger so far as a
+    `LedgerModel.Ledger`, oldest first, as `LedgerOk` reads it); `LedgerState.commit`, atomic;
+    `Reachable pkg`.
+  - Choices got `decodeArg`; `Template.impl` turns a typed template and its choices into the
+    untyped entry; `SimpleAsset.package` is the generated package table.
+  - `DamlLean/LF/Pretty.lean` prints transactions. `tests/`: library `DamlLeanTests` and
+    executable `daml-lean-tests` (8 scenarios: transfer, two commands in a commit, double spend,
+    steal, `Present` by a third party, double spend inside a commit, bad argument, unknown
+    choice), and a `Reachable` example closed by `rfl`. The gate builds and runs them.
+  - `ASSUMPTIONS.md`: A4-A10 and a position on each of D1-D11. Lifted: D4 (results), D9
+    (several requesters), D10 (several commands). D8 became a parameter.
+- Learned:
+  - The untyped state is workable from the start: the typed code meets it only at
+    `exercise`'s `decode` and at command preprocessing, and the transfer's transaction has the
+    engine oracle's shape (create; exercise with a child create; archive).
+  - `Reachable` over concrete commits closes by `rfl`, given the requests explicitly.
+- For step 1.6, not decided yet: `Reachable pkg` takes any `Package`, and a `TemplateImpl` is
+  arbitrary Lean in `Update`, which could `set` the state directly. "Every reachable ledger is
+  valid, for any contract code" is false for such code. 1.6 needs a restriction: code that
+  touches the state only through `create` and `exercise` (an invariant each primitive
+  preserves, or a predicate on the code). I will propose the form when 1.6 starts.
+- Next: step 1.4, comparing with the engine oracle.
+
+## 2026-12-13 — 1.4 Compare with the engine
+
+- Asked: go ahead up to and including step 1.7.
+- Done:
+  - `daml/simple-asset-test/daml/LeanScenarios.daml`: 9 Daml Scripts, one per Lean test that has
+    an engine counterpart (transfer, create-and-exercise, double spend across and inside a
+    commit, steal by create and by transfer, `Present` by a third party and on an archived
+    asset, `Present` that succeeds). Failures use `trySubmit` and `debug` the error.
+  - `tests/oracle/compare.py` normalises the engine's output (party suffixes, contract ids in
+    creation order, positional records, failure reasons). `daml-lean-tests --oracle DIR` prints
+    the Lean runs in the same form. `check.sh` runs both and fails on a difference.
+  - Result: all 9 scenarios give the same transactions, node by node, and the same failures.
+- Learned:
+  - The oracle's limits from phase 0 mostly go away with `trySubmit`. Failed submissions are
+    listed with their `actAs`, and the error can be traced. What remains: the engine is SDK
+    3.5.x's, not the pinned Canton's; values are pretty-printed (enough for records of
+    primitives; nested values will need more parsing); exercise results, choice observers and
+    the consuming flag are not shown, so they are not compared.
+  - Across commits, the engine reports a consumed contract as "contract not found (NotActive)".
+    The model's `contractNotActive` is compared as the same reason.
+  - Privacy (A5) shows up: a non-stakeholder's exercise fails with `NotVisible` in the engine.
+    The scripts add `readAs` a stakeholder; noted in `ASSUMPTIONS.md`, A5.
+- Next: step 1.5.
+
+## 2026-12-13 — 1.5 First proofs
+
+- Asked: go ahead up to and including 1.7. The plan makes the abstraction functions and the two
+  refinement statements a blocking review. The maintainer's instruction to go on through 1.7
+  is not that review, so the statements are marked "PROPOSAL, awaiting review", and the proofs
+  were done against them. If the review changes them, the proofs are redone.
+- Done:
+  - `DamlLean/LF/Run.lean`: from a `vcgen` triple and a successful `Update.run` to the
+    postcondition (`Update.run_ok_of_triple`); runs of binds, maps, `runCommands` and commits
+    decomposed. Registers Lean's `Spec.withReader_ReaderT` as a spec, which `vcgen` needs for
+    `exercise` and Lean does not register.
+  - `DamlLean/Proofs/SimpleAsset/Effects.lean`: effect summaries of `create`, `Transfer`,
+    `Present` and `Archive`, as triples on the active contracts and the counter, with the
+    authority each needs. Each is `simp only [definitions]; vcgen; simp_all`, through the real
+    `exercise` and `create`; `Present` adds one case split for its `assert`'s `||`.
+  - `DamlLean/Proofs/SimpleAsset/Commands.lean`: a successful command of the package is one of
+    the four effects (`command_eff`).
+  - `DamlLean/LF/System.lean` (for review): the ledger as a `Refinement.System`; a step is a
+    successful commit by its requesters.
+  - `DamlLean/Proofs/SimpleAsset/Refinement.lean`, for review: an instrument is an issuer (the
+    admin) and an asset name. `supplyAbs` is the number of active assets of the instrument;
+    `ownershipAbs` is, per party, the number it owns; `mintable` and `delegated` are 0. The
+    statements `SupplyRefinement` and `OwnershipRefinement` are `Refines` for every instrument,
+    on a ledger with only `SimpleAsset` vetted. Both are proved (`supplyRefinement`,
+    `ownershipRefinement`), axioms `propext`, `Classical.choice`, `Quot.sound`.
+- Mapping found: create of a counted asset = supply `mint` by the issuer, ownership `credit`;
+  `Transfer` = nothing for supply, `debit` by the owner then `credit` for ownership; `Archive` =
+  supply `burn`, ownership `seize` by the admin (the issuer is the only signatory, so it can
+  archive); `Present` = nothing. No mismatch with a model or with `Refinement.lean`.
+- Learned:
+  - Effect summaries with `vcgen` work as recommended: no hand-written proof steps for the
+    choices, and the generic `exercise`/`create` primitives go through `vcgen` unchanged.
+  - The rest is ordinary list and arithmetic reasoning (permutations of the active list, `Rat`
+    by `grind`). It needs one invariant: contract ids are distinct and below the counter.
+  - Std.WP has no rule of consequence for this stack, so composition of commands happens on
+    runs, after the adequacy lemma, not in triples. That was easy, and keeps triples for code.
+- Awaiting review: the abstraction functions, `ledgerSystem`, and the two statements.
+- Next: step 1.6.
+
+## 2026-12-13 — 1.6 Valid ledgers
+
+- Done, in the first of the three sessions allowed:
+  - `DamlLean/LF/Effects.lean`: effect summaries of `create` and `exercise` for any template and
+    choice, by `vcgen`. The template's and choice's code stay arbitrary programs, through two run
+    specs (`LF.spec_run`, `Update.spec_run`: "whatever the code returns").
+  - `DamlLean/LF/Validity.lean`, for review:
+    - `codeModel pkg`, the contract model the code induces: a create conforms if a vetted
+      template computes its signatories and observers and passes `ensure`; an exercise
+      conforms if a vetted choice computes its actors and observers and a run of its body
+      produces its consequences and result.
+    - `Inv` and `Preserves`: the run invariant (the current context's actions are a valid
+      `TxOk` transaction from where the context started) and the code that keeps it.
+    - `Disciplined pkg`: templates filed under their ids; every choice body keeps `Inv`.
+    - `reachable_valid`: for disciplined code, every reachable ledger is `Ledger.Valid` for
+      `codeModel pkg`. The proof goes through `LedgerOk` and `Ledger.validInd_iff`.
+  - `DamlLean/Proofs/SimpleAsset/Valid.lean`: `SimpleAsset` is disciplined, so its reachable
+    ledgers are valid.
+  - The package table became typed (`PkgTemplate`: a template and its choices) instead of
+    closures: the contract model needs the template's functions. `resolve` types commands
+    against it. 1.5's proofs needed only small adjustments.
+  - All main theorems use the axioms `propext`, `Classical.choice`, `Quot.sound` only.
+- No mismatch between the Lean ledger model and `LedgerModel`. Two small points:
+  - The model's authorization context of consequences is `signatories ++ actors`, the
+    engine's (and ours) `actors ++ signatories`. A context is read as a set; the proof uses
+    `TxOk.mono`.
+  - The Lean model produces no fetch nodes yet.
+- Found: `vcgen` on `exercise` generates auxiliary declarations
+  (`exercise.match_1.congr_eq_1._sparseCasesOn_2`). Two modules that generate them
+  independently cannot be imported together. Worked around by importing one into the other.
+  Worth reporting upstream if it recurs.
+- `ASSUMPTIONS.md`: A11 (discipline).
+- Awaiting review: `codeModel`, `Disciplined`.
+- Next: step 1.7.
+
+## 2026-12-13 — 1.7 Generator, first version
+
+- Done. `compiler/daml-lf-lean` (Haskell library, `DA.Daml.LF.Lean`) translates the main
+  package of a DAR. `damlc lean DAR -o FILE` is its hook into damlc (one command, about 15
+  lines in `DA.Cli.Damlc`). `daml-lf-lean-bin` is a standalone binary of the same function.
+  It builds in a few minutes, against ~an hour for damlc, so the scripts use it.
+- `DamlLean/Target/SimpleAsset.lean` is now generated. The proofs of 1.5 and 1.6 pass on it
+  unchanged: no proof file changed in this step. The hand-written file and the generated one
+  differ only in layout, doc comments, the order of the structures (LF order) and one fresh
+  name (`x1` for the eta-expanded argument of `$$sc_SimpleAsset_8`, which was `b`).
+- `generate.sh` writes the generated files. `generate.sh --check` regenerates into a
+  temporary directory and diffs against the checked-in files: the generator's first test.
+  It fails on a hand edit of the generated file (checked by mutating it). Adding it to the
+  gate is step 1.8.
+- The full `//compiler/damlc:damlc` build now passes with the hook (step 0.5's build,
+  finished). `damlc lean` gives the same file byte for byte.
+- How LF is read: `readDalfs`, then `decodeArchive DecodeAsMain`, then the AST of
+  `daml-lf-ast`, with locations removed. What the templates reach is found by a depth-first
+  walk from each template's clauses and then from its choices. That walk also gives the
+  definition order Lean needs: a definition comes after what it calls, and `create @T` needs
+  `T.template`.
+- What had to be recovered:
+  - **Arity.** A definition's parameters come from its type, not its lambdas. damlc puts
+    `let`s between lambdas (`\this. let ds1 = … in \arg. …`), and sometimes has fewer
+    lambdas than arrows (`$$sc_SimpleAsset_8 = assert @Update $fCanAssertUpdate`). The
+    generator floats the `let`s into the body and eta-expands.
+  - **Pure versus monadic.** A subexpression with no call, update or throw stays a Lean
+    term. Calls are bound with `←`, or `(← …)` as arguments.
+  - **Classes.** Type arguments are appended to the name and dictionaries (`$f…`) are
+    dropped: `assert @Update $fCanAssertUpdate` becomes `DA.Internal.Assert.assert_Update`
+    and `EQUAL @Party` becomes `EQUAL_Party`. This only names the instance. The Lean of
+    those names is the hand-written `DamlLean.Stdlib`, and the generator does not check that
+    it exists; Lean does.
+  - **`ensure`.** damlc's `PreconditionFailed` throw is recognised and translated without its
+    message (A1). The message's definitions (`$$sc_SimpleAsset_1`, `_2`, `Show`) are then
+    not reached.
+  - **Names.** They are kept verbatim, in `«…»` when Lean needs it, prefixed `_` when unused
+    (the gate fails on Lean's unused-variable warning). Choice and template values get the
+    names the hand-written target chose.
+  - **Locations.** damlc gives line 0 to the definitions it derives, so only templates
+    carry a Daml line.
+- Everything else fails with "not supported yet (plan.md, phase 1 covers SimpleAsset
+  only)", for example:
+  - more than one module, variants, nested records, other builtins;
+  - keys, interfaces, authorizers;
+  - choice clauses that are not a definition applied to `this` and the argument.
+- `docs/lf-embedding/` is unchanged.
+- Next: step 1.8.
+- After 1.7, at the maintainer's suggestion: `damlc test --transactions-json DIR` dumps the
+  script service's response per script as JSON, failures included
+  (`spikes/engine-oracle/README.md`, "JSON output"). No Canton change was needed.
+  `spikes/engine-oracle/json-run.sh` runs it with this checkout's damlc, daml-script and script
+  service, because the released ones do not fit. The gate still compares against the HTML.
+  Proposal: switch to the JSON once a damlc built from this branch is cheap to get.
+
+## 2026-12-13 — 1.8 The loop
+
+Part 1, the gate:
+
+- Step 1 of `check.sh` is now `generate.sh --check`: the generated Lean, and the new
+  `dars.lock`, must be what the generator gives for the Daml under `daml/`.
+  - `dars.lock` records, for each generated file, the DAR it was made from (name, version,
+    package id).
+  - The generated Lean does not depend on the package id; the lock does. So a Daml change that
+    leaves the Lean unchanged still shows up in the diff.
+  - The package id of a `dpm build` is reproducible, so the check does not flicker.
+- Step 4 is the axioms of the theorems in `gate/theorems.txt` (`gate/Axioms.lean`): only
+  `propext`, `Classical.choice` and `Quot.sound` are allowed. It lists the main theorems of 1.5
+  and 1.6; the 1.5 statements are still awaiting review.
+- The engine comparison reads the JSON of `damlc test --transactions-json`, as the maintainer
+  asked, and is stricter than before:
+  - creates also show their observers;
+  - exercises also show consuming or nonconsuming, and the result.
+
+  All 9 scenarios are still the same. `dpm test` with the released SDK still runs on every
+  package.
+
+
+Part 2, a change to the Daml:
+
+- Added the choice `Give` to `SimpleAsset` (`daml/SOURCE.md`). It is `Transfer` with the
+  recipient as a choice observer, so both properties of 1.5 still hold.
+- The gate on the changed Daml:
+  1. Before regenerating, step 1 fails. The diff of the generated Lean is the change: the
+     `Give` record and its codec, three new definitions, the new `Choice`, the entry, and a new
+     package id in `dars.lock`.
+  2. After `./generate.sh`, the Lean build fails and names the proofs to repair:
+     `Proofs/SimpleAsset/Effects.lean:88` (`archive_eff`) and
+     `Proofs/SimpleAsset/Valid.lean:29` (`disciplined`). The engine comparison, with two new
+     scenarios `leanGive` and `leanStealGive`, already passes: 11 the same. That is the test
+     before the proof.
+  3. Repair: `give_eff` (the same proof as `transfer_eff`), a `Give` case in `command_eff`
+     mapped to the existing `Eff.transfer`, a `Give` case in `disciplined`, and the new names in
+     `archive_eff`. About 40 lines in three proof files, no change to a statement, to `Eff`, or
+     to the refinement proofs. The gate passes.
+- What a change costs:
+  - **The generated Lean is stable where the source is**: `Transfer`, `Present` and the
+    template are untouched in the diff.
+  - **One instability:** damlc numbers the definitions it lifts out of a template
+    (`$$sc_SimpleAsset_N`) in source order. A new choice shifts the numbers of everything after
+    it: `Archive`'s pieces went from `_10`/`_11` to `_13`/`_14`. `archive_eff` broke only
+    because it names them.
+  - Two remedies for phase 2:
+    - the generator could also emit stable aliases (`SimpleAsset.Choices.Archive.controller`,
+      `….body`) for proofs to use;
+    - proofs could unfold through the `Choice` fields instead of the lifted names.
+
+## 2026-12-13 — End of phase 1 (blocking review)
+
+What phase 1 taught:
+
+- **The embedding works for SimpleAsset end to end.**
+  - The generator in damlc produces the Lean from the DAR.
+  - The engine and the Lean model agree on 11 scenarios, node by node and failure by failure.
+    The comparison is now made on damlc's JSON and is stricter than at 1.4: it also checks
+    observers, the consuming flag and exercise results.
+  - The supply and ownership refinements are proved, and every reachable ledger is valid for
+    `LedgerModel`. No `sorry`, standard axioms only.
+- **The models:**
+  - No mismatch with the supply or ownership model, or with `Refinement.lean`.
+  - The mapping of 1.5 (create = mint/credit, `Transfer` = debit/credit, `Archive` = burn/seize
+    by the issuer) is natural.
+  - The abstraction functions and the two statements still await review.
+- **`LedgerModel`:**
+  - No mismatch between the operational Lean model and the declarative ledger model.
+  - Authorization contexts are compared as sets: the model uses `signatories ++ actors`, the
+    engine uses `actors ++ signatories`.
+  - The Lean model has no fetch nodes yet.
+- **`vcgen`** (Lean 4.36):
+  - Effect summaries are one `simp only [definitions]; vcgen; simp_all` each, through the
+    generic `create` and `exercise`.
+  - Three frictions:
+    - structure projections must be unfolded before `vcgen`;
+    - `Spec.withReader_ReaderT` must be registered by hand;
+    - auxiliary declarations that `vcgen` generates clash across modules (worked around).
+  - The last two are worth reporting upstream.
+- **The generator:**
+  - Reading LF needs: arity from types, `let`s floated out from between lambdas,
+    eta-expansion, a split between pure terms and monadic calls, recognition of damlc's
+    `PreconditionFailed` pattern, and class dictionaries dropped in favour of names per
+    instance.
+  - The one stability problem is damlc's numbering of lifted definitions (step 1.8, "What a
+    change costs").
+- **Engine oracle:**
+  - The JSON route needs the damlc of this branch, and with it a daml-script and script service
+    built from the same checkout, because the released 3.5.x ones do not fit. A cold build is
+    about an hour.
+  - The reason for a failed `trySubmit` is still only in `debug` output. Making it a proto field
+    needs a small change in canton-private and in daml.
+- **Proposals for the maintainer**, for `docs/lf-embedding/`:
+  - background, section 3: add the lifted-definition renumbering to the table of what a change
+    breaks;
+  - plan: phase 2's generator should give proofs stable names for a choice's pieces.
+
+Awaiting review (blocking): this end-of-phase report, and the statements of 1.5 (abstraction
+functions, `ledgerSystem`, `SupplyRefinement`, `OwnershipRefinement`). Not blocking: `codeModel`
+and `Disciplined` (1.6), the layout, and the gate's new parts (`dars.lock`, `gate/theorems.txt`).
+
+## 2026-12-14 — Review of the shared snapshot (PR #23740, maintainer's draft review)
+
+Asked: address the maintainer's review of the branch as shared for collaborators.
+
+Decided by the maintainer:
+
+- `ledgerSystem` (`DamlLean/LF/System.lean`) is reviewed.
+- Pull requests are not accepted; others are welcome to continue along the plan, or to change
+  it, in their own forks.
+- Removed as no longer needed: the `vcgen` toy (`poc/`), the engine-oracle spike (its
+  `json-run.sh` moves to `tests/oracle/`), the `damlc inspect` dump, `SOURCES.md`.
+- `docs/lf-embedding/` becomes `docs/`; the recommendation becomes `docs/design.md`, framed as
+  the design decisions and their status.
+- Renamed: `Inv` → `RunValid`, `Preserves` → `PreservesRunValid`, `Disciplined` → `WellBehaved`.
+- Postponed work is tracked by `TODO(<topic>)` and `TECH_DEBT.md` (AGENTS.md, "Postponed work").
+- Projections are added to `LedgerModel` as another validation lens on it
+  (`Basis/ConsistencyProjection.lean`); a theorem applying them to reachable ledgers was dropped
+  as adding nothing.
+
+Done:
+
+- `LedgerModel/` is updated to the original at `f8614a5`: informees and projection, consistency
+  under projection (preservation for stakeholders, reflection for signatories), and authenticated
+  contract IDs as a contract binding. Exercise and Fetch nodes record the contract's observers;
+  the Lean model's exercise nodes now do too.
+- **Statement change:** `LedgerModel`'s validity is now relative to a contract binding (the data
+  a contract id stands for). `reachable_valid` concludes `s.ledger.Valid s.ledger.createBinding
+  (codeModel pkg)`: the binding is the data each contract's Create records, as the maintainer
+  decided over the weaker `∃ bind`. `wellFormed_createBinding` shows that consistent nodes that
+  agree on their contracts' data record what their Creates bind.
+- Asked: does `codeModel` need to be closed under projection, and where? Projections consist
+  of subactions, so the property that matters is closure under subactions
+  (`LedgerModel.Model.SubactionClosed`, LMD:635). It is not needed yet because `LedgerModel`'s
+  conformance checks every subaction, not only the root actions (LMD:620): a projection of a
+  conformant ledger conforms with no assumption on the model. It holds anyway for well-behaved
+  code (`codeModel_subactionClosed`: a body's run keeps `RunValid`, so its consequences conform).
+  It becomes necessary where conformance is checked on roots only, or on a projection alone:
+  when each party validates its own projection against the code it vetted (step 3.3).
+- Plan: step 2.0 (proof infrastructure, with measures of automation and build time, and a check
+  at the end of each phase) and step 2.5 (stable names for damlc's lifted definitions, by a
+  renaming pass, with proof-repair instructions; generated round-trip lemmas).
+
+Awaiting review: the changed statement of `reachable_valid`.

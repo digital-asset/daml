@@ -1,0 +1,94 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+-- The scenarios of the Lean tests (tests/DamlLeanTests/Main.lean), for the comparison with the
+-- engine (plan step 1.4). Each failing submission prints its error with `debug`; the comparison
+-- (tests/oracle/compare.py) reads it from the trace. The Lean model has no privacy
+-- (ASSUMPTIONS.md, A5): where a submitter is not a stakeholder, `readAs` a stakeholder gives it
+-- the visibility the Lean model assumes, so that the engine reaches the same check.
+module LeanScenarios where
+
+import Daml.Script
+import SimpleAsset
+
+expectFailure : Text -> Either SubmitError a -> Script ()
+expectFailure name r = case r of
+  Left e -> debug ("FAILURE " <> name <> ": " <> show e)
+  Right _ -> abort ("expected a failure: " <> name)
+
+leanTransfer = script do
+  [alice, bob, bank] <- mapA allocateParty ["Alice", "Bob", "Bank"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  newCash <- submit alice do exerciseCmd cash Transfer with newOwner = bob
+  submit bank do exerciseCmd newCash Archive
+
+leanTwoCommands = script do
+  [alice, bob, bank] <- mapA allocateParty ["Alice", "Bob", "Bank"]
+  -- The Lean model has no CreateAndExercise; there it is a create and an exercise of the new
+  -- contract, as two root commands (ASSUMPTIONS.md, A9).
+  _ <- submit (actAs [bank, alice]) do
+    createAndExerciseCmd (SimpleAsset with issuer = bank; owner = alice; asset = "Cash")
+      (Transfer with newOwner = bob)
+  pure ()
+
+leanDoubleSpend = script do
+  [alice, bob, carol, bank] <- mapA allocateParty ["Alice", "Bob", "Carol", "Bank"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  _ <- submit alice do exerciseCmd cash Transfer with newOwner = bob
+  r <- trySubmit alice do exerciseCmd cash Transfer with newOwner = carol
+  expectFailure "double spend" r
+
+leanSteal = script do
+  [alice, bank] <- mapA allocateParty ["Alice", "Bank"]
+  r <- trySubmit alice do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  expectFailure "steal" r
+
+leanPresentThirdParty = script do
+  [alice, carol, dave, bank] <- mapA allocateParty ["Alice", "Carol", "Dave", "Bank"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  r <- trySubmit (actAs carol <> readAs alice) do
+    exerciseCmd cash Present with actor = carol; viewer = dave
+  expectFailure "present by a third party" r
+
+leanDoubleSpendInCommit = script do
+  [alice, bob, carol, bank] <- mapA allocateParty ["Alice", "Bob", "Carol", "Bank"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  r <- trySubmit alice do
+    exerciseCmd cash (Transfer with newOwner = bob) *> exerciseCmd cash (Transfer with newOwner = carol)
+  expectFailure "double spend inside a commit" r
+
+-- `stealAsset` of SimpleAssetTest, with the failure's reason.
+leanStealTransfer = script do
+  [alice, bob, bank] <- mapA allocateParty ["Alice", "Bob", "Bank"]
+  usd <- submit bank do createCmd SimpleAsset with issuer = bank; owner = bob; asset = "1 USD"
+  r <- trySubmit (actAs alice <> readAs bob) do exerciseCmd usd Transfer with newOwner = alice
+  expectFailure "steal by transfer" r
+
+-- `projectionReflect` of SimpleAssetTest, with the failure's reason.
+leanProjectionReflect = script do
+  [alice, bob, bank, vivian] <- mapA allocateParty ["Alice", "Bob", "Bank", "Vivian"]
+  eur <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "1 EUR"
+  _ <- submit alice do exerciseCmd eur Transfer with newOwner = bob
+  r <- trySubmit bank do exerciseCmd eur Present with actor = bank; viewer = vivian
+  expectFailure "present an archived asset" r
+
+-- A non-consuming choice that succeeds, with a choice observer.
+leanPresent = script do
+  [alice, bank, vivian] <- mapA allocateParty ["Alice", "Bank", "Vivian"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  _ <- submit alice do exerciseCmd cash Present with actor = alice; viewer = vivian
+  pure ()
+
+-- `Give` (added in plan step 1.8): a transfer with the recipient as choice observer.
+leanGive = script do
+  [alice, bob, carol, bank] <- mapA allocateParty ["Alice", "Bob", "Carol", "Bank"]
+  cash <- submit bank do createCmd SimpleAsset with issuer = bank; owner = alice; asset = "Cash"
+  cash2 <- submit alice do exerciseCmd cash Give with recipient = bob
+  _ <- submit bob do exerciseCmd cash2 Give with recipient = carol
+  pure ()
+
+leanStealGive = script do
+  [alice, bob, bank] <- mapA allocateParty ["Alice", "Bob", "Bank"]
+  usd <- submit bank do createCmd SimpleAsset with issuer = bank; owner = bob; asset = "1 USD"
+  r <- trySubmit (actAs alice <> readAs bob) do exerciseCmd usd Give with recipient = alice
+  expectFailure "steal by give" r

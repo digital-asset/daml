@@ -69,6 +69,7 @@ import DA.Cli.Damlc.BuildInfo (buildInfo)
 import DA.Cli.Damlc.Command.MultiIde (runMultiIde)
 import DA.Cli.Damlc.Command.UpgradeCheck (runUpgradeCheck)
 import qualified DA.Daml.Dar.Reader as InspectDar
+import qualified DA.Daml.LF.Lean as Lean
 import qualified DA.Cli.Damlc.Command.Damldoc as Damldoc
 import DA.Cli.Damlc.Packaging (setupPackageDb, setupPackageDbFromPackageConfig, mbErr)
 import DA.Cli.Damlc.Test (CoveragePaths(..),
@@ -303,6 +304,7 @@ data CommandName =
   | Init
   | Inspect
   | InspectDar
+  | Lean
   | ValidateDar
   | License
   | Lint
@@ -459,7 +461,7 @@ cmdTest numProcessors cliOptions =
             packageNameOpt
             disabledDlintUsageParser
       <*> fmap TableOutputPath tableOutputPathOpt
-      <*> fmap TransactionsOutputPath transactionsOutputPathOpt
+      <*> (TransactionsOutputPath <$> transactionsOutputPathOpt <*> transactionsJsonOutputPathOpt)
       <*> coveragePathsOpt
       <*> many coverageFilterSkipOpt
     filesOpt = optional (flag' () (long "files" <> help filesDoc) *> many inputFileOpt)
@@ -470,6 +472,7 @@ cmdTest numProcessors cliOptions =
     runAllOption = switch $ long "all" <> help "Run tests in current package as well as dependencies"
     tableOutputPathOpt = optional $ strOptionOnce $ long "table-output" <> help "Filename to which table should be output"
     transactionsOutputPathOpt = optional $ strOptionOnce $ long "transactions-output" <> help "Filename to which the transaction list should be output"
+    transactionsJsonOutputPathOpt = optional $ strOptionOnce $ long "transactions-json" <> metavar "DIR" <> help "Directory to which each script's transactions, or its error, should be output as JSON"
     coveragePathsOpt =
       let loadCoveragePaths = many $ Options.Applicative.strOption $ long "load-coverage" <> help "File to read prior coverage results from. Can be specified more than once."
           saveCoveragePath = optional $ strOptionOnce $ long "save-coverage" <> help "File to write final aggregated coverage results to."
@@ -548,6 +551,18 @@ cmdInspect =
       <*> outputFileOpt
       <*> jsonOpt
       <*> (getFlagResult <$> detailLevelOpt)
+
+cmdLean :: Mod CommandFields Command
+cmdLean =
+    command "lean" $ info (helper <*> cmd)
+      $ progDesc "Translate the main package of a DAR to Lean, for sdk/daml-lean (experimental)"
+    <> fullDesc
+  where
+    cmd = execLean <$> inputFileOptWithExt ".dar" <*> outputFileOpt
+
+execLean :: FilePath -> FilePath -> Command
+execLean inFile outFile = Command Lean Nothing $
+    Lean.generateFromDar inFile >>= either (ioError . userError) (Lean.writeUtf8 outFile)
 
 cmdBuild :: ComponentVersion.Class.ComponentVersioned => Int -> OrParserFailure CmdBuildArguments -> Mod CommandFields Command
 cmdBuild numProcessors buildOptions =
@@ -1613,6 +1628,7 @@ options numProcessors buildOptions =
     <|> subparser
       (internal -- internal commands
         <> cmdInspect
+        <> cmdLean
         <> cmdInit numProcessors cliOptions
         <> cmdCompile numProcessors cliOptions
         <> cmdDesugar numProcessors cliOptions

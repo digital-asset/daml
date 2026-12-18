@@ -1,0 +1,4 @@
+# Generated or recorded files: collapsed in GitHub diffs.
+DamlLean/Target/*.lean linguist-generated
+dars.lock linguist-generated
+lake-manifest.json linguist-generated
