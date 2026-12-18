@@ -46,6 +46,8 @@ jobs:
       value: $[ dependencies.check_for_release.outputs['out.trigger_sha'] ]
     - name: is_release
       value: $[ dependencies.check_for_release.outputs['out.is_release'] ]
+    - name: release_m1
+      value: $[ dependencies.check_for_release.outputs['out.release_m1'] ]
     - template: job-variables.yml
   timeoutInMinutes: 240
   strategy:
@@ -84,6 +86,7 @@ jobs:
         name_str: $(name)
         name_exp: variables.name
         is_release: variables.is_release
+        release_m1: variables.release_m1
         test_mode: ${{parameters.test_mode}}
     - template: upload-bazel-metrics.yml
     - template: report-flakes.yml

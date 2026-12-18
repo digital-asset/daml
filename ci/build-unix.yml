@@ -3,6 +3,7 @@
 
 parameters:
   is_release: ''
+  release_m1: ''
   name_str: ''
   name_exp: ''
   release_tag: ''
@@ -29,7 +30,7 @@ steps:
     displayName: 'Build/Install the Developer Environment'
     condition: and(succeeded(),
                    eq(variables.skip, 'false'),
-                   or(eq(${{parameters.is_release}}, 'false'),
+                   or(eq(${{parameters.release_m1}}, 'true'),
                       ne(${{parameters.name_exp}}, 'm1')))
 
   - bash: |
@@ -40,7 +41,7 @@ steps:
     condition: and(succeeded(),
                    eq(variables.skip, 'false'),
                    eq(variables['System.PullRequest.IsFork'], 'False'),
-                   or(eq(${{parameters.is_release}}, 'false'),
+                   or(eq(${{parameters.release_m1}}, 'true'),
                       ne(${{parameters.name_exp}}, 'm1')))
     env:
       # to upload to the Nix cache
@@ -56,7 +57,7 @@ steps:
       GOOGLE_APPLICATION_CREDENTIALS_CONTENT: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
     condition: and(succeeded(),
                    eq(variables.skip, 'false'),
-                   or(eq(${{parameters.is_release}}, 'false'),
+                   or(eq(${{parameters.release_m1}}, 'true'),
                       ne(${{parameters.name_exp}}, 'm1')))
 
   - bash: |
@@ -130,7 +131,7 @@ steps:
   - task: PublishBuildArtifacts@1
     condition: and(succeededOrFailed(),
                    eq(variables.skip, 'false'),
-                   or(eq(${{parameters.is_release}}, 'false'),
+                   or(eq(${{parameters.release_m1}}, 'true'),
                       ne(${{parameters.name_exp}}, 'm1')))
     continueOnError: true
     inputs:
@@ -141,7 +142,7 @@ steps:
   - task: PublishBuildArtifacts@1
     condition: and(failed(),
                    eq(variables.skip, 'false'),
-                   or(eq(${{parameters.is_release}}, 'false'),
+                   or(eq(${{parameters.release_m1}}, 'true'),
                       ne(${{parameters.name_exp}}, 'm1')))
     displayName: 'Publish the bazel test logs'
     inputs:
@@ -153,7 +154,7 @@ steps:
       var_name: bash-lib
       condition: and(succeeded(),
                      eq(variables.skip, 'false'),
-                     or(eq(${{parameters.is_release}}, 'false'),
+                     or(eq(${{parameters.release_m1}}, 'true'),
                         ne(${{parameters.name_exp}}, 'm1')))
   - bash: |
       set -euo pipefail
@@ -166,7 +167,7 @@ steps:
     displayName: 'Copy Unix Release Artifacts'
     condition: and(succeeded(),
                    eq(variables.skip, 'false'),
-                   ne(${{parameters.name_exp}}, 'm1'),
+                   or(eq(${{parameters.release_m1}}, 'true'), ne(${{parameters.name_exp}}, 'm1')),
                    eq(${{parameters.is_release}}, 'true'),
                    in(variables['Build.SourceBranchName'], 'main', 'main-2.x', 'release-trigger'))
   - task: PublishPipelineArtifact@0
@@ -176,6 +177,6 @@ steps:
       artifactName: ${{parameters.name_str}}-release
     condition: and(succeeded(),
                    eq(variables.skip, 'false'),
-                   ne(${{parameters.name_exp}}, 'm1'),
+                   or(eq(${{parameters.release_m1}}, 'true'), ne(${{parameters.name_exp}}, 'm1')),
                    eq(${{parameters.is_release}}, 'true'),
                    in(variables['Build.SourceBranchName'], 'main', 'main-2.x', 'release-trigger'))

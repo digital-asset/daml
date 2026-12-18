@@ -29,6 +29,8 @@ jobs:
       value: $[ dependencies.check_for_release.outputs['out.trigger_sha'] ]
     - name: is_release
       value: $[ dependencies.check_for_release.outputs['out.is_release'] ]
+    - name: release_m1
+      value: $[ dependencies.check_for_release.outputs['out.release_m1'] ]
     - template: job-variables.yml
   steps:
     # Do not record start/end times for m1
@@ -50,6 +52,7 @@ jobs:
         # Yes, these quotes are needed. Yes, I know.
         name_exp: "'${{parameters.name}}'"
         is_release: variables.is_release
+        release_m1: variables.release_m1
         test_mode: ${{parameters.test_mode}}
     # Do not upload metrics for m1
     - ${{ if eq(parameters.name, 'macos') }}:
