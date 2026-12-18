@@ -198,7 +198,7 @@ class GrpcLedgerClient(
       filtersByParty = parties.toSortedSet.toList.map(p => (p, filters)).toMap,
       filtersForAnyParty = None,
       verbose = verbose,
-      filtersByContractId = Seq.empty,
+      filtersByContractId = None,
     )
   }
 
@@ -221,7 +221,7 @@ class GrpcLedgerClient(
       filtersByParty = parties.toSortedSet.toList.map(p => (p, filters)).toMap,
       filtersForAnyParty = None,
       verbose = verbose,
-      filtersByContractId = Seq.empty,
+      filtersByContractId = None,
     )
   }
 
