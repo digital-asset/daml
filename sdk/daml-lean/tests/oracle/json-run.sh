@@ -18,10 +18,16 @@ pkg=$(cd "$1" && pwd); out=$2; shift 2
 export PATH="$HOME/.dpm/bin:$PATH" LANG=en_US.UTF-8
 
 "$sdk/daml-lean/share-bazel-cache.sh"
-(cd "$sdk" && bazel build //compiler/damlc:damlc //daml-script/daml:daml-script \
-  //compiler/script-service/server:script_service_jar >/dev/null 2>&1) ||
-  { echo "json-run.sh: bazel build failed" >&2; exit 1; }
 bb=$(cd "$sdk" && bazel info bazel-bin 2>/dev/null)
+# With JSON_RUN_REUSE_BUILD set (check.sh, except --full), reuse the components already built:
+# the engine's side does not depend on the generator, which damlc links, so a generator change
+# need not relink damlc here; CI builds damlc.
+if [ -z "${JSON_RUN_REUSE_BUILD:-}" ] || [ ! -x "$bb/compiler/damlc/damlc" ] ||
+   [ ! -f "$bb/daml-script/daml/daml-script.dar" ] || [ ! -f "$bb/compiler/script-service/server/script-service.jar" ]; then
+  (cd "$sdk" && bazel build //compiler/damlc:damlc //daml-script/daml:daml-script \
+    //compiler/script-service/server:script_service_jar >/dev/null 2>&1) ||
+    { echo "json-run.sh: bazel build failed" >&2; exit 1; }
+fi
 dpmscript=$(ls -d "$HOME"/.dpm/cache/components/daml-script/* | tail -1)
 
 tmp=$(mktemp -d); trap 'rm -rf "${tmp:?}"' EXIT

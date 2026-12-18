@@ -55,7 +55,9 @@ The properties to prove are refinements of two abstract models (`SupplyModel.lea
    - *Choices* get one effect summary each: which contracts the transaction creates and consumes,
      stated over the templates of the package version that defines the choice. Interface views
      are too coarse for this: they hide the internal state the proofs need. Properties follow
-     from the summaries without re-reading the code.
+     from the summaries without re-reading the code. A summary is stated with the standard
+     assertion `At` and is a `vcgen` spec; the summary of a choice that exercises others is
+     proved from theirs.
    - *Functions* get exact-value specs where they are recursive, shared or in the standard
      library, and are unfolded otherwise.
 
@@ -97,9 +99,10 @@ The properties to prove are refinements of two abstract models (`SupplyModel.lea
   code changes, and how large they get for Amulet's choices, is not known.
 - **The upgrade model.** The untyped-state design is worked out on paper only; choice arguments,
   variants and the choice of version at interface exercises are not yet examined.
-- **Other code.** A registry's refinement is proved for the registry alone. The idea for other
-  code is agreed (parties can delegate their own authority, so a step's parties are those who
-  authorize the registry's actions), but it is neither stated in Lean nor proved.
+- **Other code.** An app (a set of packages) has its refinement proved for the app alone. The
+  idea for other code is agreed (parties can delegate their own authority, so a step's parties
+  are those who authorize the app's outermost actions); it is stated in Lean for review
+  (`LF/Actions.lean`, `RefinesByActions`) and checked on one run, but not proved.
 - **Cost of change.** How much proof repair an ordinary PR, an upgrade and an SDK bump cause.
 - **Tooling churn.** `vcgen` replaced `mvcgen` in Lean 4.35 and is still being renamed.
 - **Building damlc.** Whether damlc can be built from source where the agent works, and

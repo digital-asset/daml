@@ -1,2 +1,3 @@
 .lake/
 __pycache__/
+.gate-cache/

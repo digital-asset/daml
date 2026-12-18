@@ -27,6 +27,10 @@ directory.
   refinement, and every invariant, abstraction function and refinement statement. Propose them with
   all the definitions they depend on, then wait. Never edit an agreed statement to make a proof go
   through.
+- **Mark what awaits the maintainer with `REVIEW(maintainer)`**, next to the statement or plan text: every
+  proposed property statement, and every proposed change to `docs/`. `git grep -n "REVIEW(maintainer)"`
+  lists them all, and `check.sh` prints how many are open. Only the maintainer removes a marker,
+  by accepting the item (or asking an agent to remove it after accepting).
 - **A statement that turns out false is a result.** Show the counterexample and stop. The same
   holds when a model cannot express what the code does, or permits what it should not.
 - **Generated files are never edited by hand.** Change the generator, or report the problem.
@@ -84,6 +88,14 @@ the Daml build and Daml Script tests. Added when they exist: the Lean tests; reg
 generated files with no difference; the axioms of the agreed theorems. If a tool is missing, say
 so in the report; do not skip the step silently.
 
+To keep the gate fast (seconds, not minutes), the steps that depend only on the Daml under
+`daml/` (the DAR builds, the Daml Script tests, the engine's side of the comparison) run when
+that Daml changed since their last pass, and are otherwise reused from `.gate-cache/`; the
+engine runs reuse the damlc already built. The Lean side of the comparison always runs. Run
+`./check.sh --full` after changing damlc outside the generator, the engine, the SDK version, or
+`tests/oracle/`, and before every review point. No CI runs `check.sh`: the cached steps are seen
+again only with `--full` (the repository's CI builds damlc, not this gate).
+
 ## Tools and downloads
 
 Agents: ask the person you work for, and wait for permission, before downloading a release: of
@@ -96,6 +108,13 @@ new git worktree builds damlc cold, which takes about an hour. `generate.sh` and
 in a linked worktree without caches of its own, links them to the main worktree's. Work in the
 main worktree when you can; in a linked one, expect a first build of some minutes, as Bazel's
 output base is per checkout. (Added after a review session lost an hour to a cold build.)
+
+An output base takes about 17 GB once damlc and the script service are built, so a new worktree
+can fill the disk. Do not let a new worktree start its own: point it at an existing one whose
+checkout is not building, by linking its entry in `~/.cache/bazel/_bazel_agent/` (named by the
+hash of the workspace path; `bazel info output_base` prints it) to that output base, after
+`bazel shutdown` in the other checkout. Two checkouts must not build in one output base at once.
+(Added after a second worktree filled the sandbox's root disk.)
 
 ## Speed
 

@@ -32,6 +32,7 @@ da_haskell_binary(
     srcs = ["exe/Main.hs"],
     hackage_deps = [
         "base",
+        "text",
     ],
     visibility = ["//visibility:public"],
     deps = [":daml-lf-lean"],

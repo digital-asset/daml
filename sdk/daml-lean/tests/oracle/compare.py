@@ -17,6 +17,7 @@ Normalised form, one line per committed transaction, node or failed submission:
       create <Module:Entity> sig <parties> obs <parties> arg <value> -> #<n>
       exercise <consuming|nonconsuming> <Choice> on #<n> (<Module:Entity>) by <parties> arg <value> -> <value>
         ...children, indented by two more
+      fetch #<n> (<Module:Entity>) by <parties>
     failed by <parties>: <reason>
 Party ids lose their random suffix, parties are sorted, contract ids are numbered in the order
 the contracts were created, records are positional, the package is dropped from template ids.
@@ -89,6 +90,10 @@ class Run:
             # The result can name contracts the children create.
             result = self.value(e["exercise_result"]) if e.get("exercise_result") else "?"
             return [f"{head} -> {result}"] + children
+        if "fetch" in n:
+            f = n["fetch"]
+            return [f"{ind}fetch {self.cid(f['contract_id'])} ({f['template_id']['name']}) "
+                    f"by {parties(f.get('acting_parties', []))}"]
         return [f"{ind}unknown node: {list(n)}"]
 
 

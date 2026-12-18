@@ -1,0 +1,161 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+
+module SimpleDvPTest where
+
+import Daml.Script
+import Daml.Script.Internal
+import DA.Either
+import DA.Optional
+import SimpleAsset
+import SimpleDvP
+
+setup alice bob bank1 bank2 = script do
+    -- SNIPPET-SCRIPT-BEGIN
+  let eurAsset = SimpleAsset with
+        issuer = bank1
+        owner = alice
+        asset = "1 EUR"
+  eur <- submit bank1 do createCmd eurAsset
+    
+  let usdAsset = SimpleAsset with
+        issuer = bank2
+        owner = bob
+        asset = "1 USD"
+  usd <- submit bank2 do createCmd usdAsset
+    
+  proposeDvP <- submit alice $ do
+    createCmd ProposeSimpleDvP with
+        proposer = alice
+        counterparty = bob
+        allocated = eur
+        expected = usdAsset
+  disclosedEur <- fromSome <$> queryDisclosure alice eur
+  -- SNIPPET-SCRIPT-END
+
+  pure (eurAsset, eur, usd, proposeDvP, disclosedEur)
+
+simpleDvp = script do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  bank1 <- allocateParty "Bank1"
+  bank2 <- allocateParty "Bank2"
+
+  (_, eur, usd, proposeDvP, disclosedEur) <- setup alice bob bank1 bank2
+
+  -- SNIPPET-ACCEPT_AND_SETTLE-BEGIN
+  (newUsd, newEur) <- submit (actAs bob <> disclose disclosedEur) $ do
+      exerciseCmd proposeDvP $ AcceptAndSettle with toBeAllocated = usd
+  -- SNIPPET-ACCEPT_AND_SETTLE-END
+    
+  submit bank2 do exerciseCmd newEur Archive
+  submit bank1 do exerciseCmd newUsd Archive
+
+  (eurAsset, eur, usd, proposeDvp, disclosedEur) <- setup alice bob bank1 bank2
+
+  -- SNIPPET-ACCEPT_THEN_SETTLE-BEGIN
+  dvp <- submit bob $
+    do exerciseCmd proposeDvp $ Accept with toBeAllocated = usd
+
+  (newUsd, newEur) <- submit (actAs bob <> disclose disclosedEur) $ do
+      exerciseCmd dvp $ Settle with actor = bob
+  -- SNIPPET-ACCEPT_THEN_SETTLE-END
+
+  -- SNIPPET-REVERT-PROPOSAL-BEGIN
+  proposeDvP2 <- submit alice $ do
+    createCmd ProposeSimpleDvP with
+        proposer = alice
+        counterparty = bob
+        allocated = newUsd
+        expected = eurAsset
+  -- SNIPPET-REVERT-PROPOSAL-END
+
+  submit bank2 do exerciseCmd newEur Archive
+  submit bank1 do exerciseCmd newUsd Archive
+
+simpleDvpHelperContract = script do
+  alice <- allocateParty "Alice"
+  bob <- allocateParty "Bob"
+  bank1 <- allocateParty "Bank1"
+  bank2 <- allocateParty "Bank2"
+
+  (_, eur, usd, proposeDvP, disclosedEur) <- setup alice bob bank1 bank2
+
+  -- SNIPPET-ACCEPT_AND_SETTLE_DVP-BEGIN
+  (newUsd, newEur) <- submit (actAs bob <> disclose disclosedEur) $ do
+      createAndExerciseCmd (AcceptAndSettleDvP with counterparty = bob) $
+        Execute with
+          proposal = proposeDvP
+          toBeAllocated = usd
+  -- SNIPPET-ACCEPT_AND_SETTLE_DVP-END
+  submit bank2 do exerciseCmd newEur Archive
+  submit bank1 do exerciseCmd newUsd Archive
+
+
+createAuthError = script do
+    alice <- allocateParty "Alice"
+    bob <- allocateParty "Bob"
+    bank1 <- allocateParty "Bank1"
+    bank2 <- allocateParty "Bank2"
+
+    result <- tryCommands do
+-- SNIPPET-create-auth-error-START
+      let eurAsset = SimpleAsset with
+            issuer = bank1
+            owner = alice
+            asset = "1 EUR"
+      eur <- submit bank1 do createCmd eurAsset
+    
+      let usdAsset = SimpleAsset with
+            issuer = bank2
+            owner = bob
+            asset = "1 USD"
+      usd <- submit bank2 do createCmd usdAsset
+
+      let dvp = SimpleDvP with
+            party1 = alice
+            party2 = bob
+            asset1 = eur
+            asset2 = usd
+      (newUsd, newEur) <- submit bob $ do
+         createAndExerciseCmd dvp $ Settle with actor = bob
+-- SNIPPET-create-auth-error-END
+      pure ()
+    assert $ isLeft result
+
+
+nestedAuthError = script do
+    alice <- allocateParty "Alice"
+    bob <- allocateParty "Bob"
+    carol <- allocateParty "Carol"
+    bank1 <- allocateParty "Bank1"
+    bank2 <- allocateParty "Bank2"
+
+    result <- tryCommands do
+-- SNIPPET-nested-auth-error-START
+      let chfAsset = SimpleAsset with
+            issuer = bank1
+            owner = carol
+            asset = "1 CHF"
+      chf <- submit bank1 do createCmd chfAsset
+      disclosedChf <- fromSome <$> queryDisclosure carol chf
+    
+      let usdAsset = SimpleAsset with
+            issuer = bank2
+            owner = bob
+            asset = "1 USD"
+      usd <- submit bank2 do createCmd usdAsset
+
+      proposeDvP <- submit alice $ do
+        createCmd ProposeSimpleDvP with
+           proposer = alice
+           counterparty = bob
+           allocated = chf
+           expected = usdAsset
+           
+      (newUsd, newEur) <- submit (actAs bob <> disclose disclosedChf) $ do
+          exerciseCmd proposeDvP $ AcceptAndSettle with toBeAllocated = usd
+-- SNIPPET-nested-auth-error-END
+      pure ()
+    assert $ isLeft result

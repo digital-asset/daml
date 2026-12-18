@@ -4,7 +4,8 @@
 
 # Regenerate the Lean of the Daml packages under daml/ with the generator in damlc
 # (`compiler/daml-lf-lean`, also `damlc lean`), built here as its own small binary, and record
-# the DAR each file was made from in dars.lock.
+# the DAR each file was made from in dars.lock. The packages are translated together, in one run:
+# a definition is translated if the templates of any of them reach it.
 #   ./generate.sh          write the generated files and dars.lock
 #   ./generate.sh --check  regenerate into a temporary directory and compare with the
 #                          checked-in files and dars.lock (the gate's step 1)
@@ -13,9 +14,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export PATH="$HOME/.dpm/bin:$PATH"
 
-# Package directory under daml/, and the generated file it gives.
+# Package directory under daml/, and the generated file it gives; a package after those it
+# depends on.
 TARGETS=(
   "simple-asset DamlLean/Target/SimpleAsset.lean"
+  "simple-dvp DamlLean/Target/SimpleDvP.lean"
 )
 
 ./share-bazel-cache.sh
@@ -41,14 +44,22 @@ lock="$out/dars.lock.new"
   echo "# <package dir> <name> <version> <package id> <generated file>"
 } > "$lock"
 status=0
+args=()
 for t in "${TARGETS[@]}"; do
   read -r pkg file <<<"$t"
-  (cd "daml/$pkg" && dpm build >/dev/null 2>&1) || { echo "generate.sh: dpm build failed in daml/$pkg" >&2; exit 1; }
+  if [ -z "${DAML_LEAN_SKIP_DPM_BUILD:-}" ]; then  # set by check.sh, which builds the DARs itself
+    (cd "daml/$pkg" && dpm build >/dev/null 2>&1) || { echo "generate.sh: dpm build failed in daml/$pkg" >&2; exit 1; }
+  fi
   dar=$(ls "daml/$pkg"/.daml/dist/*.dar)
   name=$(sed -n 's/^name: *//p' "daml/$pkg/daml.yaml"); version=$(sed -n 's/^version: *//p' "daml/$pkg/daml.yaml")
   echo "$pkg $name $version $(package_id "$dar") $file" >> "$lock"
   mkdir -p "$out/$(dirname "$file")"
-  "$gen" "$dar" "$out/$file"
+  module=$(sed -e 's/\.lean$//' -e 's|/|.|g' <<<"$file")
+  args+=("$dar" "$module" "$out/$file")
+done
+"$gen" "${args[@]}"
+for t in "${TARGETS[@]}"; do
+  read -r pkg file <<<"$t"
   if $check; then
     if diff -u "$file" "$out/$file"; then echo "generate.sh: $file is up to date"
     else echo "generate.sh: FAIL: $file differs from a fresh run of the generator; run ./generate.sh" >&2; status=1

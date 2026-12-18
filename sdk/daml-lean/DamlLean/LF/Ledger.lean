@@ -1,4 +1,4 @@
-import DamlLean.LF.Update
+import DamlLean.LF.Contracts
 
 /-!
 # The ledger model: commands, commits, reachable ledgers
@@ -38,6 +38,12 @@ structure PkgTemplate where
 
 /-- The vetted code: the templates by id. -/
 abbrev Package := TemplateId → Option PkgTemplate
+
+/-- Two packages vetted together: a template id resolves in the first, else in the second. -/
+def Package.union (p q : Package) : Package := fun tid =>
+  match p tid with
+  | some e => some e
+  | none => q tid
 
 /-- Errors of command preprocessing: the command does not fit the vetted code.
 Engine: `refinement/CommandPreprocessor.scala:175-230` (`Error.Preprocessing`) -/
@@ -98,7 +104,7 @@ def Command.resolve (pkg : Package) : Command → Except PreprocessErr (Update U
 Model: the active contract set of the participant, plus the ledger of `LedgerModel` -/
 structure LedgerState where
   /-- The active contracts: template id, argument and the metadata stored at creation. -/
-  active : List (ContractId × Contract)
+  active : Active
   /-- The contracts consumed so far. -/
   consumed : List ContractId
   /-- The next fresh contract id (`ASSUMPTIONS.md`, A4). -/

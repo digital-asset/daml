@@ -1,0 +1,75 @@
+-- Copyright (c) 2026 Digital Asset (Switzerland) GmbH and/or its affiliates. All rights reserved.
+-- SPDX-License-Identifier: Apache-2.0
+
+module SimpleDvP where
+
+import SimpleAsset
+
+-- SNIPPET-DVP-BEGIN
+template SimpleDvP with
+    party1 : Party
+    party2 : Party
+    asset1 : ContractId SimpleAsset
+    asset2 : ContractId SimpleAsset
+  where
+    signatory party1
+    signatory party2
+
+    choice Settle : (ContractId SimpleAsset, ContractId SimpleAsset)
+      with
+        actor : Party
+      controller actor
+      do
+        assert $ actor == party1 || actor == party2
+        new1 <- exercise asset1 Transfer with newOwner = party2
+        new2 <- exercise asset2 Transfer with newOwner = party1
+        pure (new1, new2)
+-- SNIPPET-DVP-END
+
+-- SNIPPET-PROPOSAL-BEGIN
+template ProposeSimpleDvP with
+    proposer : Party
+    counterparty : Party
+    allocated : ContractId SimpleAsset
+    expected : SimpleAsset
+  where
+    signatory proposer
+    observer counterparty
+
+    choice Accept : ContractId SimpleDvP
+      with
+        toBeAllocated : ContractId SimpleAsset
+      controller counterparty
+      do
+        fetchedAsset <- fetch toBeAllocated
+        assert $ fetchedAsset == expected
+        create $ SimpleDvP with
+          party1 = proposer
+          party2 = counterparty
+          asset1 = allocated
+          asset2 = toBeAllocated
+
+    nonconsuming choice AcceptAndSettle : (ContractId SimpleAsset, ContractId SimpleAsset)
+      with
+        toBeAllocated: ContractId SimpleAsset
+      controller counterparty
+      do
+        dvp <- exercise self $ Accept with ..
+        exercise dvp $ Settle with actor = counterparty
+-- SNIPPET-PROPOSAL-END
+
+-- SNIPPET-ACCEPTANDSETTLEDVP-BEGIN
+template AcceptAndSettleDvP with
+    counterparty : Party
+  where
+    signatory counterparty
+
+    choice Execute : (ContractId SimpleAsset, ContractId SimpleAsset)
+      with
+        proposal : ContractId ProposeSimpleDvP
+        toBeAllocated: ContractId SimpleAsset
+      controller counterparty
+      do
+        dvp <- exercise proposal $ Accept with ..
+        exercise dvp $ Settle with actor = counterparty
+-- SNIPPET-ACCEPTANDSETTLEDVP-END

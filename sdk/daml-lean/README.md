@@ -29,13 +29,16 @@ the ledger-model documentation:
   from the DAR; the gate regenerates it and fails on a difference.
 - The Lean ledger model and the engine agree on 11 Daml Script scenarios, transaction by
   transaction and failure by failure.
+- Phase 2 is under way, on `SimpleDvP`, three templates that settle a swap of two
+  `SimpleAsset`s: it is translated ([`DamlLean/Target/SimpleDvP.lean`](DamlLean/Target/SimpleDvP.lean))
+  and agrees with the engine on 9 more scenarios. Progress is in [JOURNAL.md](JOURNAL.md).
 - The supply and ownership refinements are proved for `SimpleAsset`, and so is the validity of
   every reachable ledger, for any code that keeps the ledger model's run invariant (which code
   built from the primitives does; [ASSUMPTIONS.md](ASSUMPTIONS.md), A11). No `sorry`; only
   Lean's standard axioms.
 - Of the property statements, the ownership model is agreed. The supply model, the definition of
   refinement and the statements for `SimpleAsset` are proposals awaiting the maintainer's
-  review, marked `PROPOSAL` in the source.
+  review, marked `REVIEW(maintainer)` in the source (`git grep -n "REVIEW(maintainer)"` lists every open item).
 
 What phase 1 taught, and what is open, is at the end of [JOURNAL.md](JOURNAL.md) ("End of
 phase 1"). The code, the proofs and the documents were written by AI coding agents (Claude Fable 5.2
@@ -66,10 +69,9 @@ Safe to skip: the files marked as generated in [.gitattributes](.gitattributes).
 | Path | What |
 |---|---|
 | `DamlLean/LF/` | The Lean side of the embedding: failure monad, `Update`, builtins, the executable ledger model, effect summaries, validity. |
-| `DamlLean/Stdlib/` | The few standard-library definitions phase 1 needs, by hand. |
-| `DamlLean/Target/` | Generated Lean. Never edited by hand. |
+| `DamlLean/Target/` | Generated Lean, with the standard-library definitions the examples use. Never edited by hand. |
 | `DamlLean/Models/` | The abstract models: the property statements. |
-| `DamlLean/Proofs/` | The proofs about the examples. |
+| `DamlLean/Proofs/` | The proofs about the examples, and the lemmas linking the standard library to Lean's functions (`Stdlib.lean`). |
 | `LedgerModel/` | The declarative ledger model of the Canton documentation, copied ([its README](LedgerModel/README.md)). |
 | `daml/` | The vendored Daml examples and their tests ([daml/SOURCE.md](daml/SOURCE.md)). |
 | `tests/` | Lean tests of the ledger model, and the comparison with the engine ([tests/oracle](tests/oracle/README.md)). |
@@ -97,13 +99,16 @@ Commands, from this directory:
 lake build                    # the Lean libraries and proofs
 lake exe daml-lean-tests      # the Lean tests of the ledger model
 ./generate.sh                 # regenerate DamlLean/Target/ and dars.lock from the Daml
-./check.sh                    # the full gate: what every commit must pass
+./check.sh                    # the gate: what every commit must pass (seconds when daml/ is unchanged)
+./check.sh --full             # also redo the Daml builds, tests and engine runs it caches
 ./check.sh --no-daml          # the Lean steps only, for iterating
 ```
 
 `check.sh` lists its steps at the top. The engine comparison builds damlc, daml-script and the
 script service from this checkout ([`tests/oracle/json-run.sh`](tests/oracle/README.md)), because the released
-ones do not fit this branch's damlc.
+ones do not fit this branch's damlc. The Daml steps depend only on `daml/`, so `check.sh` runs
+them when that changed and otherwise reuses their last result from `.gate-cache/`; the engine
+runs reuse the damlc already built, unless `--full`.
 
 ## Related repositories
 

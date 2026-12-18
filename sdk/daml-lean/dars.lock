@@ -2,3 +2,4 @@
 # The generated Lean does not depend on the package id (background.md, section 3); this does.
 # <package dir> <name> <version> <package id> <generated file>
 simple-asset simple-asset 0.0.1 2e4621afe8b74588aca739f43bcd32ed1887e2357d7daf643697782b08c8661a DamlLean/Target/SimpleAsset.lean
+simple-dvp simple-dvp 0.0.1 546c892dfeafb76c3253f5220e34ab4f255823f735aedb42fc92f80be4a009b2 DamlLean/Target/SimpleDvP.lean

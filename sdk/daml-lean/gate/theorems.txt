@@ -1,7 +1,19 @@
 # The proved statements whose axioms the gate checks (gate/Axioms.lean): one per line.
-# Step 1.5 (statements awaiting review)
+# Step 1.5 (REVIEW(maintainer): statements awaiting review)
 DamlLean.Proofs.SimpleAsset.supplyRefinement
 DamlLean.Proofs.SimpleAsset.ownershipRefinement
 # Step 1.6
 DamlLean.LF.reachable_valid
 DamlLean.Proofs.SimpleAsset.reachable_valid
+# Phase 2: effect summaries and direct specs (not property statements; their axioms checked all the same)
+DamlLean.Proofs.SimpleDvP.settle_eff
+DamlLean.Proofs.SimpleDvP.accept_eff
+DamlLean.Proofs.SimpleDvP.acceptAndSettle_eff
+DamlLean.Proofs.SimpleDvP.execute_eff
+DamlLean.Proofs.SimpleDvP.settle_supply
+DamlLean.Proofs.SimpleDvP.acceptAndSettle_supply
+DamlLean.Stdlib.concat_Party_eq
+DamlLean.Stdlib.assert_Update_eq
+# Phase F (proposed): validity for several packages, the link between the abstractions
+DamlLean.Proofs.SimpleDvP.reachable_valid
+DamlLean.Proofs.SimpleAsset.supply_eq_sum_balances
