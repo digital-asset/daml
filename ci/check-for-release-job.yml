@@ -56,15 +56,24 @@ jobs:
                 else
                   setvar split_release_process false
                 fi
+
+                CMP="$(semver compare "$RELEASE_TAG" '3.8.99')"
+                if [[ $CMP == '1' ]]; then
+                  setvar release_m1 true
+                else
+                  setvar release_m1 false
+                fi
             else
                 echo "Not a release commit despite changes to LATEST."
                 setvar split_release_process false
                 setvar is_release false
+                setvar release_m1 false
                 RELEASE_TAG="0.0.0"
             fi
         else
             RELEASE_TAG="0.0.0"
             setvar is_release false
+            setvar release_m1 false
         fi
         setvar release_tag "$RELEASE_TAG"
 
