@@ -725,8 +725,11 @@ parseBuildOptions args = case result of
       -- tests. We should not let this list become too big, as we currently
       -- create a new IDE instance for each unique combination of options in
       -- the tests.
-      [ (\seri opts -> opts {optExplicitSerializable = getFlagResult seri}) <$>
-              explicitSerializableOpt
+      [ (\explicitSerializable opts ->
+            if getFlagResult explicitSerializable
+                then opts { optSerializableInference = ExplicitSerializable }
+                else opts) <$>
+            explicitSerializableOpt
       , (\wf opts -> opts
               { optInlineDamlCustomWarningFlags = WarningFlags.addWarningFlags
                   (WarningFlags.wfFlags wf)
