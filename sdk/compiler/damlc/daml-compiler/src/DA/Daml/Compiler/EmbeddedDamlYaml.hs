@@ -19,7 +19,7 @@ import DA.Daml.Package.Config ()
 import DA.Daml.Resolution.Config (basePackages)
 import qualified Data.Aeson as A
 import qualified Data.ByteString.Lazy as BSL
-import Data.List (elemIndex)
+import Data.List (elemIndex, intercalate, stripPrefix)
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as Map
 import Data.Maybe (fromMaybe, isJust, mapMaybe)
@@ -28,7 +28,6 @@ import qualified Data.Set as Set
 import qualified Data.Text as T
 import qualified Data.Yaml.Pretty as Yaml
 import qualified Module as Ghc
-import Data.List (intercalate, stripPrefix)
 import qualified System.FilePath.Posix as Posix
 import qualified System.FilePath.Windows as Windows
 
