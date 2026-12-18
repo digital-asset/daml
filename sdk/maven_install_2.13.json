@@ -13,15 +13,12 @@
     "com.daml:community-admin-api_2.13": -1784079112,
     "com.daml:community-base_2.13": -2012595157,
     "com.daml:daml-lf-api-type-signature_2.13": -1442067024,
-    "com.daml:daml-lf-archive-encoder_2.13": 1431548879,
     "com.daml:daml-lf-archive_2.13": 747929280,
     "com.daml:daml-lf-data_2.13": 957541026,
-    "com.daml:daml-lf-encoder_2.13": 1890430362,
     "com.daml:daml-lf-engine_2.13": -340622342,
     "com.daml:daml-lf-ide-ledger_2.13": 289208228,
     "com.daml:daml-lf-interpreter_2.13": -396623624,
     "com.daml:daml-lf-language_2.13": -210282672,
-    "com.daml:daml-lf-parser_2.13": -666675433,
     "com.daml:daml-lf-stable-packages_2.13": 997962621,
     "com.daml:daml-lf-transaction_2.13": 159645276,
     "com.daml:daml-lf-upgrade-check_2.13": 1491388693,
@@ -149,14 +146,10 @@
     "com.daml:community-common_2.13:jar:sources": -1490551904,
     "com.daml:daml-lf-api-type-signature_2.13": -1322950721,
     "com.daml:daml-lf-api-type-signature_2.13:jar:sources": 10916926,
-    "com.daml:daml-lf-archive-encoder_2.13": 1921387255,
-    "com.daml:daml-lf-archive-encoder_2.13:jar:sources": 1888252117,
     "com.daml:daml-lf-archive_2.13": 1009005573,
     "com.daml:daml-lf-archive_2.13:jar:sources": -324614502,
     "com.daml:daml-lf-data_2.13": -768159543,
     "com.daml:daml-lf-data_2.13:jar:sources": -1741163675,
-    "com.daml:daml-lf-encoder_2.13": 1803563665,
-    "com.daml:daml-lf-encoder_2.13:jar:sources": 1200109409,
     "com.daml:daml-lf-engine_2.13": -969545998,
     "com.daml:daml-lf-engine_2.13:jar:sources": 1822379859,
     "com.daml:daml-lf-ide-ledger_2.13": 253509369,
@@ -967,13 +960,6 @@
       },
       "version": "3.9.0-snapshot.20261217.21950.0.v64f2bd3d"
     },
-    "com.daml:daml-lf-archive-encoder_2.13": {
-      "shasums": {
-        "jar": "d95fcc178c73bb0948cfbb7bf15447499f995df4cd32c7ad038b835cf7afb128",
-        "sources": "77d5dc51e2d0f7d05e12f263c4cf544eb992cb755f472db993b80738d57466a9"
-      },
-      "version": "3.9.0-snapshot.20261217.21950.0.v64f2bd3d"
-    },
     "com.daml:daml-lf-archive_2.13": {
       "shasums": {
         "jar": "1d1b3a0588c4104ed07c3546c16bd50f5584135668731aede925c5dbdc3e9ff7",
@@ -985,13 +971,6 @@
       "shasums": {
         "jar": "afa808c09ae6296730f1ee27fba7e28a0aab34348ba71f32c781e96cb1e5d836",
         "sources": "1830ca6352fd0b84a208b98257f9ba9f2bcc678c67c4f98232d5a2c9d3e45075"
-      },
-      "version": "3.9.0-snapshot.20261217.21950.0.v64f2bd3d"
-    },
-    "com.daml:daml-lf-encoder_2.13": {
-      "shasums": {
-        "jar": "b11a1b2d26225af5ef1a711f3fb025bdccaff9b5a4b074a981ff34868f4cabb0",
-        "sources": "33693fdf0f41f0c6271d2b0f73e678e39ab875a23a1881340cdb8959ed52da2e"
       },
       "version": "3.9.0-snapshot.20261217.21950.0.v64f2bd3d"
     },
@@ -3458,11 +3437,6 @@
       "org.scala-lang:scala-library",
       "org.scalaz:scalaz-core_2.13"
     ],
-    "com.daml:daml-lf-archive-encoder_2.13": [
-      "com.daml:daml-lf-archive_2.13",
-      "com.daml:daml-lf-data_2.13",
-      "org.scala-lang:scala-library"
-    ],
     "com.daml:daml-lf-archive_2.13": [
       "com.daml:base-util_2.13",
       "com.daml:daml-lf-data_2.13",
@@ -3478,17 +3452,6 @@
       "org.bouncycastle:bcprov-jdk18on",
       "org.scala-lang:scala-library",
       "org.typelevel:cats-core_2.13"
-    ],
-    "com.daml:daml-lf-encoder_2.13": [
-      "ch.qos.logback:logback-classic",
-      "com.daml:base-util_2.13",
-      "com.daml:daml-lf-archive-encoder_2.13",
-      "com.daml:daml-lf-archive_2.13",
-      "com.daml:daml-lf-data_2.13",
-      "com.daml:daml-lf-language_2.13",
-      "com.daml:daml-lf-parser_2.13",
-      "com.daml:daml-lf-validation_2.13",
-      "org.scala-lang:scala-library"
     ],
     "com.daml:daml-lf-engine_2.13": [
       "com.daml:base-observability_2.13",
@@ -5297,9 +5260,6 @@
       "com.digitalasset.daml.lf.typesig",
       "com.digitalasset.daml.lf.typesig.reader"
     ],
-    "com.daml:daml-lf-archive-encoder_2.13": [
-      "com.digitalasset.daml.lf.archive"
-    ],
     "com.daml:daml-lf-archive_2.13": [
       "com.digitalasset.daml.lf",
       "com.digitalasset.daml.lf.archive"
@@ -5310,9 +5270,6 @@
       "com.digitalasset.daml.lf.data",
       "com.digitalasset.daml.lf.data.logging",
       "com.digitalasset.daml.lf.data.support.crypto"
-    ],
-    "com.daml:daml-lf-encoder_2.13": [
-      "com.digitalasset.daml.lf.archive.testing"
     ],
     "com.daml:daml-lf-engine_2.13": [
       "com.digitalasset.daml.lf.engine",
@@ -8975,14 +8932,10 @@
       "com.daml:community-common_2.13:jar:sources",
       "com.daml:daml-lf-api-type-signature_2.13",
       "com.daml:daml-lf-api-type-signature_2.13:jar:sources",
-      "com.daml:daml-lf-archive-encoder_2.13",
-      "com.daml:daml-lf-archive-encoder_2.13:jar:sources",
       "com.daml:daml-lf-archive_2.13",
       "com.daml:daml-lf-archive_2.13:jar:sources",
       "com.daml:daml-lf-data_2.13",
       "com.daml:daml-lf-data_2.13:jar:sources",
-      "com.daml:daml-lf-encoder_2.13",
-      "com.daml:daml-lf-encoder_2.13:jar:sources",
       "com.daml:daml-lf-engine_2.13",
       "com.daml:daml-lf-engine_2.13:jar:sources",
       "com.daml:daml-lf-ide-ledger_2.13",
@@ -9674,14 +9627,10 @@
       "com.daml:community-common_2.13:jar:sources",
       "com.daml:daml-lf-api-type-signature_2.13",
       "com.daml:daml-lf-api-type-signature_2.13:jar:sources",
-      "com.daml:daml-lf-archive-encoder_2.13",
-      "com.daml:daml-lf-archive-encoder_2.13:jar:sources",
       "com.daml:daml-lf-archive_2.13",
       "com.daml:daml-lf-archive_2.13:jar:sources",
       "com.daml:daml-lf-data_2.13",
       "com.daml:daml-lf-data_2.13:jar:sources",
-      "com.daml:daml-lf-encoder_2.13",
-      "com.daml:daml-lf-encoder_2.13:jar:sources",
       "com.daml:daml-lf-engine_2.13",
       "com.daml:daml-lf-engine_2.13:jar:sources",
       "com.daml:daml-lf-ide-ledger_2.13",
@@ -10373,14 +10322,10 @@
       "com.daml:community-common_2.13:jar:sources",
       "com.daml:daml-lf-api-type-signature_2.13",
       "com.daml:daml-lf-api-type-signature_2.13:jar:sources",
-      "com.daml:daml-lf-archive-encoder_2.13",
-      "com.daml:daml-lf-archive-encoder_2.13:jar:sources",
       "com.daml:daml-lf-archive_2.13",
       "com.daml:daml-lf-archive_2.13:jar:sources",
       "com.daml:daml-lf-data_2.13",
       "com.daml:daml-lf-data_2.13:jar:sources",
-      "com.daml:daml-lf-encoder_2.13",
-      "com.daml:daml-lf-encoder_2.13:jar:sources",
       "com.daml:daml-lf-engine_2.13",
       "com.daml:daml-lf-engine_2.13:jar:sources",
       "com.daml:daml-lf-ide-ledger_2.13",
