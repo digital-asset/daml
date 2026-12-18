@@ -1,0 +1,304 @@
+% ========================================================================
+% UNTYPED SYNTAX -- what the machine runs on, and the runtime forms.
+%
+% The image of erasure: every type annotation and type argument of the typed
+% grammar is gone.  Nominal identity survives (mk T .., mk T : V .., ta.l @ T)
+% so record and struct projection stay distinguishable at runtime; only the
+% type ARGUMENTS go.  These sorts keep the short names and the original Coq
+% constructor prefixes -- see the header of typed.ott.
+% ========================================================================
+
+grammar
+  a :: 'atom_' ::=
+  | const                                 ::   ::  const  {{ com literal constant }}
+  | x                                     ::   ::  var    {{ com variable }}
+  | cid                                   ::   ::  cid    {{ com contract ID }}
+  | < \ [ </ xi // , // i /> ] . e , C >  ::   ::  clos   {{ com closure }}
+  % nullary builtins
+  | None                                  ::   ::  none   {{ com empty option }}
+  | Nil                                   ::   ::  nil    {{ com empty list }}
+
+  lexp {{ tex \mathit{le} }} :: 'lexp_' ::=
+  % base expressions
+  | a                                   ::   ::  atom            {{ com trivial computation }}
+  | a [ </ ai // , // i /> ]            ::   ::  app             {{ com multiple application }}
+  % reducing builtins
+  | W                                   ::   ::  toplevel        {{ com reference to top-level expression }}
+  % built-in function name (erasure keeps it verbatim; no type content to drop)
+  | builtinfunction                     ::   ::  builtin         {{ com built-in function }}
+  | < </ li = ai // , // i /> >         ::   ::  struct_mk       {{ com struct construction }}
+  | a . l                               ::   ::  struct_proj     {{ com struct field projection }}
+  | < a with l = a' >                   ::   ::  struct_update   {{ com struct field update }}
+  | mk T { </ lj = aj // , // j /> }    ::   ::  rec_mk          {{ com named record construction }}
+  | a . l @ T                           ::   ::  rec_proj        {{ com named-record field projection }}
+  | mk T { a with l = a' }              ::   ::  rec_update      {{ com named-record field update }}
+  | mk T : V a                          ::   ::  variant         {{ com named variant construction }}
+  | mk T : En                           ::   ::  enum
+  | a1 == a2                            ::   ::  equality        {{ com equality test of two atoms }}
+  | case a of { </ pati // , // i /> }  ::   ::  case            {{ com pattern match on an atom }}
+  % simple builtins
+  | Some a                              ::   ::  some            {{ com option construction }}
+  | Cons a1 a2                          ::   ::  cons            {{ com list construction }}
+  % complex builtins
+  | [ </ textliti |-> ai // , // i /> ] ::   ::  textmap
+  | [| </ ai |-> a'i // , // i /> |]    ::   ::  genmap
+  | throw T a                           ::   ::  throw
+  % DISCREPANCY: old spec has this as @T but its @t see https://github.com/digital-asset/daml/pull/21596
+  | typerep @ T                         ::   ::  typerep
+  % DISCREPANCY: old spec has this as @T but its @t see https://github.com/digital-asset/daml/pull/21596
+  | to_any @ T a                        ::   ::  to_any
+  % DISCREPANCY: old spec has this as @T but its @t see https://github.com/digital-asset/daml/pull/21596
+  | from_any @ T a                      ::   ::  from_any
+  | to_any_exception @ T a              ::   ::  to_any_exception
+  | from_any_exception @ T a            ::   ::  from_any_exception
+  % updates
+  | uexpr                               ::   ::  update_expr     {{ com update expressions}}
+  % interfaces
+  | iexpr                               ::   ::  interface_expr  {{ com interface-related expressions }}
+  % sugar
+  | ( lexp )                            :: S ::  paren           {{ ichlo [[lexp]] }}
+
+  % typed tpat and untyped pat are identical except for the rhs body's sort (te vs e)
+  pat :: 'pat_' ::= {{ com pattern match alternative }}
+  | unit     => e  ::   ::  unit    {{ com unit pattern }}
+  | true     => e  ::   ::  true    {{ com true pattern }}
+  | false    => e  ::   ::  false   {{ com false pattern }}
+  | T : V x  => e  ::   ::  record {{ com variant pattern, binding the payload to x }}
+  | None     => e  ::   ::  none    {{ com empty option pattern }}
+  | Some x   => e  ::   ::  some {{ com option pattern, binding the payload to x }}
+  | Nil      => e  ::   ::  nil     {{ com empty list pattern }}
+  | Cons x y => e  ::   ::  cons {{ com list pattern, binding the head and tail to x and y }}
+
+  iexpr :: 'iexpr_' ::= {{ com interface-related expressions }}
+  | to_interface @ Iface @ T a                           ::   ::  to_interface                   {{ com cast $[[a]]$ of type $[[T]]$ to interface $[[Iface]]$ }}
+  | to_required_interface @ Iface1 @ Iface2 a                ::   ::  to_required_interface          {{ com cast $[[a]]$ of interface $[[Iface2]]$ to required interface $[[Iface1]]$ }}
+  | from_interface @ Iface @ T a                         ::   ::  from_interface                 {{ com TRY (non-total) to cast $[[a]]$ from interface $[[Iface]]$ to type $[[T]]$ }}
+  | unsafe_from_interface @ Iface @ T a1 a2              ::   ::  unsafe_from_interface          {{ com unsafely (fatally crashing) cast $[[a1]]$ from interface $[[Iface]]$ to type $[[T]]$ }}
+  | from_required_interface @ Iface1 @ Iface2 a              ::   ::  from_required_interface        {{ com TRY (non-total) to cast $[[a]]$ from required interface $[[Iface1]]$ to interface $[[Iface2]]$ }}
+  | unsafe_from_required_interface @ Iface1 @ Iface2 a1 a2   ::   ::  unsafe_from_required_interface {{ com unsafely (fatally crashing) cast $[[a2]]$ from interface $[[Iface1]]$ to type $[[Iface2]]$ }}
+  | view_interface @ Iface a                             ::   ::  view_interface                 {{ com evals to  view of interface $[[Iface]]$ implemented by $[[a]]$ }}
+  | call_interface @ Iface l a                           ::   ::  call_interface                 {{ com call method $[[l]]$ of interface $[[Iface]]$ on $[[a]]$ }}
+  | interface_signatory @ Iface a                        ::   ::  interface_signatory
+  | interface_observer @ Iface a                         ::   ::  interface_observer
+  | interface_typerep @ Iface a                          ::   ::  interface_typerep
+
+  uexpr, u :: 'update_' ::= {{ com operations of the Update monad, the one that models ledger interaction }}
+  | pure a                              ::   ::  pure
+  | bind x <- a in e                    ::   ::  bind
+  | create @ T a                        ::   ::  create
+  | create_interface @ Iface a              ::   ::  create_interface
+  | fetch @ T a                         ::   ::  fetch
+  | fetch_interface @ Iface a               ::   ::  fetch_interface
+  | exercise @ T Ch a1 a2               ::   ::  exercise
+  | exercise_interface @ Iface Ch a1 a2 a3  ::   ::  exercise_interface
+  | exercise_by_key @ T Ch a1 a2        ::   ::  exercise_by_key
+  % DISCREPANCY: old spec has fetch_by_key take a t?
+  | fetch_by_key @ T a                  ::   ::  fetch_by_key
+  | lookup_n_by_key @ T n a             ::   ::  lookup_n_by_key
+  | embed_expr e                        ::   ::  embed_expr
+  | get_time                            ::   ::  get_time
+  | try e1 catch x . e2                 ::   ::  try_catch
+
+  e :: 'exp_' ::=
+  | lexp               ::   ::  comp   {{ com computation in tail position }}
+  | let x = lexp in e  ::   ::  let {{ com bind a computation's result }}
+  | ( e )              :: S ::  paren  {{ ichlo [[e]] }}
+
+grammar
+  value, v, w :: 'val_' ::= {{ com "actual" values that don't reduce under any evaluation, the bottom layer of the value stratification }}
+  | const                                ::   ::  const            {{ com constant value }}
+  | cid                                  ::   ::  cid              {{ com contract ID value }}
+  | < \ [ </ xi // , // i /> ] . e , E > ::   ::  clo              {{ com closure }}
+  | < </ li = uvi // , // i /> >         ::   ::  struct           {{ com struct value }}
+  | mk T { </ lj = uvj // , // j /> }    ::   ::  rec              {{ com named record value (iso fold) }}
+  | mk T : V uv                          ::   ::  variant          {{ com named variant value (iso fold) }}
+  | mk T : En                            ::   ::  enum
+  | None                                 ::   ::  none             {{ com empty option value }}
+  | Some uv                              ::   ::  some             {{ com option value }}
+  | Nil                                  ::   ::  nil              {{ com empty list value }}
+  | Cons uv1 uv2                         ::   ::  cons             {{ com list value }}
+  | [ </ mei // , // i /> ]              ::   ::  textmap
+  | [| </ mei // , // i /> |]            ::   ::  genmap
+  | typerep @ T                          ::   ::  typerep
+  | to_interface @ Iface @ T v               ::   ::  to_interface     {{ com value such that all interface ops reduce as op(to\_interface v) -> v' }}
+  | to_any @ T v                         ::   ::  to_any
+  | to_any_exception @ T v               ::   ::  to_any_exception {{ com value such that all interface ops reduce as op(to\_any\_exception v) -> v' }}
+  | ( v )                                :: S ::  paren            {{ ichlo [[v]] }}
+
+grammar
+  % Shared map entry: a key |-> value pair.  A textmap key is a text literal, a
+  % genmap key an arbitrary value -- but a textlit IS a value (const), so both
+  % are just (updatevalue, updatevalue) pairs at runtime.  The Text-vs-arbitrary
+  % key restriction is a TYPING property, enforced in the typed layer, not here.
+  mapentry, me :: 'me_' ::= {{ com map entry (key |-> value), kept in canonical key order }}
+  | uv |-> uv'                           ::   ::  entry
+
+grammar
+  updatequestion, uq ::  'uques_' ::=
+  | create @ T uv                        :: ::  create
+  | create_interface @ Iface uv              :: ::  create_interface
+  | fetch @ T cid                        :: ::  fetch
+  | fetch_interface @ Iface cid              :: ::  fetch_interface
+  | exercise @ T Ch cid uv               :: ::  exercise
+  | exercise_interface @ Iface Ch cid uv1 uv2 :: ::  exercise_interface
+  | exercise_by_key @ T Ch uv1 uv2       :: ::  exercise_by_key
+  | fetch_by_key @ T uv                  :: ::  fetch_by_key
+  | lookup_n_by_key @ T n uv             :: ::  lookup_n_by_key
+  | get_time                             :: ::  get_time
+  | try                                  :: ::  try
+  | catch                                :: ::  catch
+
+grammar
+  updatevalue, uv, uw :: 'uval_' ::=
+  | value                                :: :: value
+  | pure uv                              :: :: pure
+  | embed_expr e E                       :: :: embed_expr {{ com suspended computation: body $[[e]]$ closed over its capture environment $[[E]]$ (a nullary closure at Update t) }}
+  | updatequestion                       :: :: updatequestion
+
+grammar
+  deltaquestion, dq :: 'dques_' ::=
+  | W                             :: :: toplevel
+  | from_required_interface        @ Iface1 @ Iface2 @ T v :: :: from_required_interface
+  | unsafe_from_required_interface @ Iface1 @ Iface2 @ T cid v :: :: unsafe_from_required_interface
+  | builtinfunction               :: :: builtin {{ com built-in function name, resolved by the driver loop (no pure reduction) }}
+  | view_interface @ Iface @ T v      :: :: view_interface {{ com view\_interface (requires view from Delta). Note this carries a $[[T]]$ that its expression counterpart doesn't }}
+  | call_interface @ Iface l @ T v    :: :: call_interface {{ com call method $[[l]]$ of interface $[[Iface]]$ on $[[v]]$ }}
+  | interface_signatory @ Iface @ T v :: :: interface_signatory
+  | interface_observer @ Iface @ T v  :: :: interface_observer
+
+grammar
+  question :: 'ques_' ::=
+  | updatequestion :: :: updatequestion
+  | deltaquestion  :: :: deltaquestion
+
+grammar
+  deltavalue, dv :: 'dval_' ::= {{ com delta values, update + delta values. Top layer of the stratification, contains values that don't reduce under pure reduction }}
+  | updatevalue                   :: :: updatevalue
+  | dq                            :: :: deltaquestion
+
+% grammar
+%   tKeyDef {{ tex \mathsf{kd} }}, kd :: 'tkeydef_' ::= {{ com template contract-key definition }}
+%   | no_key                    ::   ::  none
+%   | key t te1 maintainers te2 ::   ::  some  {{ com key of type $[[t]]$, key expression $[[te1]]$, maintainer expression $[[te2]]$ }}
+
+grammar
+  valDef :: 'valdef_' ::=
+  | val e :: :: val
+
+% grammar
+%   recDef :: '' ::=
+%   | record </ ( ali : ki ) // i /> { </ lj : tj // , // j /> } :: :: recDef
+
+% grammar
+%   varDef :: '' ::=
+%   | variant </ ( ali : ki ) // i /> [ </ Vj : tj // | // j /> ] :: :: varDef
+
+% grammar
+%   enDef :: '' ::=
+%   | enum </ Eni // , // i /> :: :: enDef
+
+% grammar
+%   chDef :: '' ::=
+%   | choice x ChKind y ( z : t1 ) : t2 |-> te :: :: chDef
+
+% grammar
+%   intDef :: '' ::=
+%   | interface { requires </ Ifacei // , // i /> ; viewtype t ; methods </ lj : tj // , // j /> ; choices </ ( Chp : chDefp ) // , // p /> } :: :: intDef
+
+grammar
+  iImpl :: 'iimpl_' ::=
+  | interface x { view |-> e ; methods </ li : ei // , // i /> } :: :: interface
+  %| interface ( x : T ) { view |-> te ; methods </ li : tei // , // i /> ; choices </ ( Chj : chDefj ) // , // j /> } :: :: iImpl
+
+
+grammar
+  tplDef :: 'tpldef_' ::=
+  | template { signatories e1 ; observers e2 ; implements </ ( Ifacei : iImpli ) // i /> } :: :: template
+  % | template { signatories te1 ; observers te2 ; choices </ ( Chi : chDefi ) // , // i /> ; key = tKeyDef ; implements </ ( Ifacej : iImplj ) // , // j /> } :: :: tplDef
+
+
+grammar
+  Delta {{ tex D }}, D {{ tex D }} :: 'delta_' ::=
+  | empty                 ::   :: empty
+  | D , ( W , valDef    ) ::   :: Val
+  % | D , ( T , recDef    ) ::   :: Record
+  % | D , ( T , varDef    ) ::   :: Variant
+  % | D , ( T , enDef     ) ::   :: Enum
+  % | D , ( T , exception ) ::   :: Exception
+  % | D , ( Iface , intDef    ) ::   :: Interface  
+  | D , ( T , tplDef    ) ::   :: Template
+  | ( D )                 :: S :: paren   {{ ichlo [[D]] }}
+
+grammar
+  C :: 'clos_' ::= {{ com closure-environments (to be evaluated into E's) }}
+  | empty       ::   ::  empty  {{ com empty environment }}
+  | C , x = a   ::   ::  cons   {{ com binding }}
+
+grammar
+  E :: 'env_' ::=
+  | empty                         ::   ::  empty       {{ com empty environment }}
+  | E , x = uv                    ::   ::  cons        {{ com binding }}
+  | E ++ </ xi = uvi // , // i /> :: S ::  cons_multi  {{ com binding (multiple) }} {{ coq (fold_left (fun e p => env_cons e (fst p) (snd p)) (unmake_list_nat_updatevalue [[ </ xi uvi // i /> ]]) [[E]]) }}
+  | ( E )                         :: S ::  paren       {{ ichlo [[E]] }}
+
+grammar
+  K :: 'kont_' ::=
+  | halt                                   ::   ::  halt      {{ com empty continuation }}
+  | < let x = hole in e , E > , K          ::   ::  klet {{ com bind the returned value to x, then run e }}
+  | hole [ </ uvi // , // i /> ] , K       ::   ::  kapp      {{ com apply the returned value to the remaining arguments, then continue with K }}
+  | < bind x <- hole in e , E > , K        ::   ::  kbind {{ com bind the returned value to x, then run e }}
+  | < run x <- hole in e , E > , K         ::   ::  krunbind {{ com RUN the returned update value, bind its result to x, then run e (the embedded body's result) }}
+  | < try e1 catch x . e2 , E > , K        ::   ::  ktrycatch {{ com handle exception by binding it to x and running e }}
+  | < catch x . e , E > , K                ::   ::  kcatch1 {{ com handle exception by binding it to x and running e }}
+  | < to_any_exception @ T v , catch x . e , E > , K  ::   ::  kcatch2 {{ com handle exception by binding it to x and running e }}
+  | catching to_any_exception @ T v , K               ::   ::  kcatching {{ com catching, such that upon None we can rethrow }}
+  | keq ( uv1 == uv2 ) , K                            ::   ::  keq       {{ com compare uv1 and uv2 for equality, then continue with K }} {{ tex [[uv1]] [[==]] [[uv2]] , [[K]] }}
+  | </ uvi == uwi // , // i /> ++ K                   :: S ::  keq_list  {{ com compare struct fields for equality, then continue with K }} {{ coq (build_keq_list [[ </ uvi uwi // i /> ]] [[K]]) }}
+  % map equality: TWO keq frames per entry (key then value), so a map of size n
+  % lays down 2n continuation frames -- visible in the body, folded by build_keq_list2.
+  % Shared by textmap and genmap (a text key is a value, so both are value pairs).
+  | </ uvi == uwi , uv'i == uw'i // , // i /> ++ K    :: S ::  keq_list2 {{ com compare key and value of each entry, then continue with K }} {{ coq (build_keq_list2 [[ </ uvi uwi uv'i uw'i // i /> ]] [[K]]) }}
+  | ( K )                                             :: S ::  paren     {{ ichlo [[K]] }}
+
+grammar
+  failurestatus, fs :: 'failurestatus' ::= {{ com failure status (uncatchable error) }}
+  | equality_on_functions                              :: :: eq_fun                         {{ com equality test on a function }}
+  | equality_on_updates                                :: :: eq_update                      {{ com equality test on a suspended computation }}
+  | unsafe_from_interface Iface T1 T2 cid              :: :: unsafe_from_interface          {{ com wrongly typed contract $[[cid]]$ expected $[[T1]]$ got $[[T2]]$}}
+  | unsafe_from_required_interface Iface1 Iface2 T cid :: :: unsafe_from_required_interface {{ com contract $[[cid]]$ of template $[[T]]$ implements $[[Iface1]]$ but not $[[Iface2]]$ }}
+
+grammar
+  err :: 'err' ::= {{ com error term }}
+  | to_any_exception @ T v  ::   ::  exception      {{ com Exception (catchable error) }}
+  | failurestatus           ::   ::  failurestatus  {{ com FailureStatus (uncatchable error) }}
+
+grammar
+  st :: 'state_' ::=
+  | eval < e ; E ; K >     ::   ::  eval  {{ com evaluating }} {{ tex \mathord{\downarrow_e}[[<]] [[e]] [[;]] [[E]] [[;]] [[K]] [[>]] }}
+  | cmp < uv1 == uv2 ; K > ::   ::  cmp   {{ com comparing the two operands $[[uv1]]$ and $[[uv2]]$ }} {{ tex \mathord{\downarrow_[[==]]}[[<]] [[uv1]] [[==]] [[uv2]] [[;]] [[K]] [[>]] }}
+  | ret < uv ; K >         ::   ::  ret   {{ com returning a value }} {{ tex \mathord{\uparrow_v}[[<]] [[uv]] [[;]] [[K]] [[>]] }}
+  | ask < question ; K >   ::   ::  ask   {{ com asking bigger loops to evaluate }} {{ tex \mathord{\uparrow_a}[[<]] [[question]] [[;]] [[K]] [[>]] }}
+  | throw < err ; K >      ::   ::  throw {{ com throwing an error }} {{ tex \mathord{\uparrow_{\text{\Lightning} } }[[<]] [[err]] [[;]] [[K]] [[>]] }}
+
+embed
+  {{ tex
+  {\large Explanation of the value stratification:}\\
+\begin{tabular}{llll}
+\hline
+Name & Set & (A) normal-form of\ldots & (B) residual it carries \\
+\hline
+\texttt{deltavalue}  & biggest  & pure eval (reduces least)  & delta stuff $\to$ deval consumes \\
+\texttt{updatevalue} & middle   & delta eval                 & update stuff $\to$ driver loop consumes \\
+\texttt{value}       & smallest & driver loop (reduces most) & no residual the loop forces\textsuperscript{*} \\
+\hline
+\end{tabular}
+
+\smallskip
+\textsuperscript{*}A \texttt{value} carries no residual the driver loop acts on, but its
+data constructors range over \texttt{updatevalue}, so a suspended update may sit
+\emph{inert} in a sub-position (e.g.\ \texttt{Some (pure cid)}); it is forced only
+if later extracted into a \texttt{bind}.  This is what lets an \texttt{Update}-typed
+atom flow into a value position without the machine getting stuck.
+
+\newpage
+  }}

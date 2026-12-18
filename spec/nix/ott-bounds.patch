@@ -1,0 +1,32 @@
+--- a/src/bounds.ml
++++ b/src/bounds.ml
+@@ -146,17 +146,22 @@
+     ((nt_or_mv*subntr_data) * bound option) list -> 
+       ((nt_or_mv*subntr_data) * bound option) list 
+         = function xbos ->
++          (* A given (nt_or_mv,subntr_data) key can legitimately occur with two
++             DIFFERENT bounds when a single production has two independent
++             dot-forms whose elements share a metavar/nonterminal root: the
++             suffix index is local to each list body, so e.g. the label in
++             [[ </ li : ti // i /> ]] and in [[ </ lj : tj // j /> ]] both
++             normalise to (label,[0]) yet are bound by different dot-forms.
++             Those are distinct occurrences, not an inconsistency, so keep both
++             (deduplicating only exact (key,bound) pairs) rather than raising --
++             which lets substitution/auxfn code be generated for such
++             productions (previously a fatal "inconsistent bounds"). *)
+           let rec f acc xbos =
+             (match xbos with
+             | [] -> acc
+             | (x,bo)::xbos' -> 
+-                match (try(Some(List.assoc x acc)) with Not_found -> None) with
+-                | None -> f ((x,bo)::acc) xbos'
+-                | Some bo' -> 
+-                    (if bo=bo' then f acc xbos'
+-                    else
+-                    (* TODO *)
+-                      raise (Bounds (loc, "inconsistent bounds for "^Grammar_pp.pp_plain_nt_or_mv (fst x)^": "^Grammar_pp.pp_plain_bound_option bo ^" and "^Grammar_pp.pp_plain_bound_option bo'  )))) in
++                if List.mem (x,bo) acc then f acc xbos'
++                else f ((x,bo)::acc) xbos') in
+           f [] xbos
+ 
+ (* split into those without a bound and those with one *)

@@ -1,0 +1,375 @@
+% Shared vocabulary: metavars, index variables, terminals, and the Coq
+% prelude.  Every other spec file is read alongside this one.
+
+metavar var, x, y, z ::= {{ phantom }} {{ lex alphanum }} {{ coq nat }}
+
+metavar typaram, al {{ tex \alpha }} ::= {{ phantom }} {{ lex alphanum }} {{ coq nat }}
+% RIGID TYPE CONSTANTS -- machine typing only.  Erasure drops every type
+% abstraction, so the machine evaluates the body of `\\al:k. tlexp` with al
+% abstract, and a runtime value can end up at a type that mentions such an
+% abstract variable.  Machine typing (mtyping.ott) then needs a name for "the
+% type al currently stands for, about which nothing is known".  That name is a
+% rigid constant sk (the production `t ::= sk`), the analogue of a Skolem
+% constant / GHC's rigid type variable: no kinding or typing rule mentions it,
+% so no source program can contain one, and it is NOT a type variable, so the
+% generated type substitution tsubst never touches it.  That second point is
+% the reason it is a separate sort rather than a fresh typaram: every type a
+% realized context substitutes for a variable is closed or built from rigid
+% constants, so substitution never meets a free variable and capture is
+% impossible by construction (Ott's tsubst filters bound variables but does
+% not rename to avoid capture).  Instantiation is then sksubst (constant :=
+% type), generalization is the val_ok gen rule (a value at [sk/al]t with sk
+% not in t is a value at forall al. t), and freshness of sk is checked
+% against the one type at hand (fsk), never against program binders.
+metavar skolem, sk {{ tex \mathsf{c} }} ::= {{ phantom }} {{ lex alphanum }} {{ coq nat }}
+
+metavar label, l ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+
+metavar int64lit,    iz ::= {{ com 64-bit signed integer }}        {{ lex numeral }} {{ coq Z }} {{ coq-equality exact Z.eq_dec. }}
+metavar bigint,      bi ::= {{ com arbitrary-precision integer, just for bignumeric }}  {{ lex numeral }} {{ coq Z }} {{ coq-equality exact Z.eq_dec. }}
+metavar datelit         ::= {{ com days since the epoch }}         {{ lex numeral }} {{ coq Z }} {{ coq-equality exact Z.eq_dec. }}
+metavar timestamplit    ::= {{ com microseconds since the epoch }} {{ lex numeral }} {{ coq Z }} {{ coq-equality exact Z.eq_dec. }}
+
+% metavar numericlit    ::= {{ com decimal: unscaled value, scale }}     {{ lex alphanum }} {{ coq ( Z * nat ) }}
+% metavar bignumericlit ::= {{ com big decimal: unscaled value, scale }} {{ lex alphanum }} {{ coq ( Z * nat ) }}
+metavar n ::= {{ com scale of a numeric literal }} {{ lex numeral }} {{ coq nat }} {{ coq-equality exact Nat.eq_dec. }}
+
+metavar textlit        ::= {{ com UTF-8 text }}          {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar partylit, prty ::= {{ com party }}               {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar cid            ::= {{ com contract identifier }} {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+
+% metavar ModName          ::= {{ phantom }} {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+% metavar PkgId,      pid  ::= {{ phantom }} {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar Wname,      W    ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar Tname,      T    ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar Varname,    V    ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar Ename,      En   ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar Iname,      Iface    ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+metavar Choicename, Ch   ::= {{ lex alphanum }} {{ coq string }} {{ coq-equality exact string_dec. }}
+
+
+indexvar index, i, j, p, q, m, lft, rght ::= {{ coq nat }}
+
+embed {{ tex-preamble 
+\usepackage{marvosym} 
+\usepackage{stmaryrd}
+}}
+
+embed
+  {{ coq
+Require Import PeanoNat.
+Require Import ZArith.
+Require Import Coq.Strings.String.
+Notation var := nat.
+Notation typaram := nat.
+Definition eq_nat (x y : nat) : {x = y} + {x <> y} := Nat.eq_dec x y.
+}}
+
+grammar
+  numericlit :: 'numericlit' ::=
+   | [ int64lit , n ] :: ::  numericlit 
+
+grammar
+  bignumericlit :: 'bignumericlit' ::=
+   | [ bigint , n ] :: ::  bignumericlit
+
+% Named boollit (not bool) so the generated Inductive does not shadow Coq's own
+% `bool`, which Ott's list-library boilerplate (list_mem : .. -> bool) relies on.
+grammar
+  boollit :: 'boollit_' ::=
+  | true  :: ::  true  {{ tex \top }}
+  | false :: ::  false {{ tex \bot }}
+
+grammar
+  % Constants are shared vocabulary: erasure does not touch them, so both the
+  % typed grammar and the machine need them in scope.
+  const :: 'const' ::= {{ com constants }}
+  | unit           :: ::  unit          {{ com the unit value }}
+  | boollit        :: ::  bool
+  | int64lit       :: ::  int64         {{ com 64-bit signed integer literal }}
+  | datelit        :: ::  date          {{ com date literal }}
+  | timestamplit   :: ::  timestamp     {{ com timestamp literal }}
+  | numericlit     :: ::  numeric       {{ com decimal literal }}
+  | bignumericlit  :: ::  bignumeric    {{ com big-decimal literal }}
+  | textlit        :: ::  text          {{ com UTF-8 text literal }}
+  | partylit       :: ::  party         {{ com party literal }}
+  | roundingmode   :: ::  roundingmode  {{ com rounding mode }}
+
+grammar
+  % Built-in function NAMES, transcribed from the old spec's "Built-in functions"
+  % section.  Every builtin is listed, but only with its TYPE signature; the ones
+  % whose operational semantics the old spec spells out (the generic comparisons
+  % LESS_EQ/GREATER_EQ/EQUAL/LESS/GREATER and the GENMAP_INSERT/LOOKUP/DELETE/
+  % KEYS/VALUES family) have their behaviour written by hand elsewhere.  The
+  % typing of each is in defns BuiltinTyping.
+  builtinfunction {{ tex \mathsf{F} }} :: 'bif_' ::= {{ com built-in function }}
+  % Generic comparison
+  | LESS_EQ                      ::   ::  less_eq
+  | GREATER_EQ                   ::   ::  greater_eq
+  | EQUAL                        ::   ::  equal
+  | LESS                         ::   ::  less
+  | GREATER                      ::   ::  greater
+  % Int64
+  | ADD_INT64                    ::   ::  add_int64
+  | SUB_INT64                    ::   ::  sub_int64
+  | MUL_INT64                    ::   ::  mul_int64
+  | DIV_INT64                    ::   ::  div_int64
+  | MOD_INT64                    ::   ::  mod_int64
+  | EXP_INT64                    ::   ::  exp_int64
+  | LESS_EQ_INT64                ::   ::  less_eq_int64
+  | GREATER_EQ_INT64             ::   ::  greater_eq_int64
+  | LESS_INT64                   ::   ::  less_int64
+  | GREATER_INT64                ::   ::  greater_int64
+  | EQUAL_INT64                  ::   ::  equal_int64
+  | INT64_TO_TEXT                ::   ::  int64_to_text
+  | TEXT_TO_INT64                ::   ::  text_to_int64
+  % Numeric
+  | ADD_NUMERIC                  ::   ::  add_numeric
+  | SUB_NUMERIC                  ::   ::  sub_numeric
+  | MUL_NUMERIC                  ::   ::  mul_numeric
+  | DIV_NUMERIC                  ::   ::  div_numeric
+  | CAST_NUMERIC                 ::   ::  cast_numeric
+  | SHIFT_NUMERIC                ::   ::  shift_numeric
+  | NUMERIC_TO_TEXT              ::   ::  numeric_to_text
+  | TEXT_TO_NUMERIC              ::   ::  text_to_numeric
+  % BigNumeric
+  | ADD_BIGNUMERIC               ::   ::  add_bignumeric
+  | SUB_BIGNUMERIC               ::   ::  sub_bignumeric
+  | MUL_BIGNUMERIC               ::   ::  mul_bignumeric
+  | DIV_BIGNUMERIC               ::   ::  div_bignumeric
+  | SCALE_BIGNUMERIC             ::   ::  scale_bignumeric
+  | PRECISION_BIGNUMERIC         ::   ::  precision_bignumeric
+  | SHIFT_RIGHT_BIGNUMERIC       ::   ::  shift_right_bignumeric
+  | BIGNUMERIC_TO_TEXT           ::   ::  bignumeric_to_text
+  | BIGNUMERIC_TO_NUMERIC        ::   ::  bignumeric_to_numeric
+  | NUMERIC_TO_BIGNUMERIC        ::   ::  numeric_to_bignumeric
+  % Text
+  | APPEND_TEXT                  ::   ::  append_text
+  | EXPLODE_TEXT                 ::   ::  explode_text
+  | IMPLODE_TEXT                 ::   ::  implode_text
+  | SHA256_TEXT                  ::   ::  sha256_text
+  | TEXT_TO_CODE_POINTS          ::   ::  text_to_code_points
+  | CODE_POINTS_TO_TEXT          ::   ::  code_points_to_text
+  % Timestamp
+  | LESS_EQ_TIMESTAMP            ::   ::  less_eq_timestamp
+  | GREATER_EQ_TIMESTAMP         ::   ::  greater_eq_timestamp
+  | LESS_TIMESTAMP               ::   ::  less_timestamp
+  | GREATER_TIMESTAMP            ::   ::  greater_timestamp
+  | EQUAL_TIMESTAMP              ::   ::  equal_timestamp
+  | TIMESTAMP_TO_TEXT            ::   ::  timestamp_to_text
+  % Date
+  | LESS_EQ_DATE                 ::   ::  less_eq_date
+  | GREATER_EQ_DATE              ::   ::  greater_eq_date
+  | LESS_DATE                    ::   ::  less_date
+  | GREATER_DATE                 ::   ::  greater_date
+  | EQUAL_DATE                   ::   ::  equal_date
+  | DATE_TO_TEXT                 ::   ::  date_to_text
+  % Party
+  | LESS_EQ_PARTY                ::   ::  less_eq_party
+  | GREATER_EQ_PARTY             ::   ::  greater_eq_party
+  | LESS_PARTY                   ::   ::  less_party
+  | GREATER_PARTY                ::   ::  greater_party
+  | EQUAL_PARTY                  ::   ::  equal_party
+  | PARTY_TO_QUOTED_TEXT         ::   ::  party_to_quoted_text
+  | PARTY_TO_TEXT                ::   ::  party_to_text
+  | TEXT_TO_PARTY                ::   ::  text_to_party
+  % ContractId
+  | EQUAL_CONTRACT_ID            ::   ::  equal_contract_id
+  | COERCE_CONTRACT_ID           ::   ::  coerce_contract_id
+  | CONTRACT_ID_TO_TEXT          ::   ::  contract_id_to_text
+  % Cryptography
+  | TEXT_TO_HEX                  ::   ::  text_to_hex
+  | HEX_TO_TEXT                  ::   ::  hex_to_text
+  | SECP256K1_BOOL               ::   ::  secp256k1_bool
+  | KECCAK256_TEXT               ::   ::  keccak256_text
+  % List
+  | FOLDL                        ::   ::  foldl
+  | FOLDR                        ::   ::  foldr
+  | EQUAL_LIST                   ::   ::  equal_list
+  % TextMap
+  | TEXTMAP_EMPTY                ::   ::  textmap_empty
+  | TEXTMAP_INSERT               ::   ::  textmap_insert
+  | TEXTMAP_LOOKUP               ::   ::  textmap_lookup
+  | TEXTMAP_DELETE               ::   ::  textmap_delete
+  | TEXTMAP_TO_LIST              ::   ::  textmap_to_list
+  | TEXTMAP_SIZE                 ::   ::  textmap_size
+  % GenMap
+  | GENMAP_EMPTY                 ::   ::  genmap_empty
+  | GENMAP_INSERT                ::   ::  genmap_insert
+  | GENMAP_LOOKUP                ::   ::  genmap_lookup
+  | GENMAP_DELETE                ::   ::  genmap_delete
+  | GENMAP_KEYS                  ::   ::  genmap_keys
+  | GENMAP_VALUES                ::   ::  genmap_values
+  | GENMAP_SIZE                  ::   ::  genmap_size
+  % TypeRep
+  | EQUAL_TYPE_REP               ::   ::  equal_type_rep
+  | TYPE_REP_TYCON_NAME          ::   ::  type_rep_tycon_name
+  % Conversions
+  | NUMERIC_TO_INT64             ::   ::  numeric_to_int64
+  | TIMESTAMP_TO_UNIX_MICROSECONDS ::  ::  timestamp_to_unix_microseconds
+  | UNIX_MICROSECONDS_TO_TIMESTAMP ::  ::  unix_microseconds_to_timestamp
+  | DATE_TO_UNIX_DAYS            ::   ::  date_to_unix_days
+  | UNIX_DAYS_TO_DATE            ::   ::  unix_days_to_date
+  % Error
+  | ERROR                        ::   ::  error
+  | ANY_EXCEPTION_MESSAGE        ::   ::  any_exception_message
+  % External call
+  | EXTERNAL_CALL                ::   ::  external_call
+  % Debugging
+  | TRACE                        ::   ::  trace
+
+grammar 
+  roundingmode, rm :: 'roundingmode' ::=  
+  | UP          :: ::  up
+  | DOWN        :: ::  down
+  | CEILING     :: ::  ceiling
+  | FLOOR       :: ::  floor
+  | HALF_UP     :: ::  half_up
+  | HALF_DOWN   :: ::  half_down
+  | HALF_EVEN   :: ::  half_even
+  | UNNECESSARY :: ::  unnecessary
+
+  terminals :: 'terminals_' ::=
+  | \          :: :: lambda     {{ tex \lambda }}
+  | \\         :: :: Lambda     {{ tex \Lambda }}
+  | -->        :: :: red        {{ tex \longrightarrow }}
+  | |->        :: :: mapsto     {{ tex \mapsto }}
+  | ~>         :: :: evalto     {{ tex \leadsto }}
+  | ~~>        :: :: erases     {{ tex \Rrightarrow }}
+  | |-         :: :: vdash      {{ tex \vdash }}
+  | ||-        :: :: Vdash      {{ tex \Vdash }}
+  | =>         :: :: darrow     {{ tex \Rightarrow }}
+  | ->         :: :: arrow      {{ tex \rightarrow }}
+  | <-         :: :: larrow     {{ tex \leftarrow }}
+  | {          :: :: lbrace     {{ tex \{ }}
+  | }          :: :: rbrace     {{ tex \} }}
+  | <          :: :: langle     {{ tex \langle }}
+  | >          :: :: rangle     {{ tex \rangle }}
+  | ;          :: :: semi       {{ tex \mathbin{;} }}
+  | [          :: :: lbrack     {{ tex [ }}
+  | ]          :: :: rbrack     {{ tex ] }}
+  | @          :: :: at         {{ tex @ }}
+  | ==         :: :: equiv      {{ tex \equiv }}
+  | <>         :: :: neq        {{ tex \neq }}
+  | <:         :: :: gen        {{ tex \sqsubseteq }}
+  | notin      :: :: notin      {{ tex \notin }}
+  | :=         :: :: assign     {{ tex \mathrel{:=} }}
+  | elem       :: :: in         {{ tex \in }}
+  | empty      :: :: empty      {{ tex \bullet }}
+  | ++         :: :: concat     {{ tex \oplus }}
+  | hole       :: :: hole       {{ tex \square }}
+  | implements :: :: implements {{ tex \models }}
+  | [|         :: :: llbracket  {{ tex \llbracket }}
+  | |]         :: :: rrbracket  {{ tex \rrbracket }}
+  | *          :: :: star       {{ tex \star }}
+  | /          :: :: slash      {{ tex / }}
+  | #          :: :: hash       {{ tex \# }}
+
+grammar
+  formula :: 'formula_' ::=
+  | judgement                                   ::   :: judgement
+  | formula1 .. formulai                        ::   :: dots
+  | x <> y                                      ::   :: neq
+        {{ com $[[x]]$ and $[[y]]$ are distinct }}
+        {{ coq ([[x]] <> [[y]]) }}
+  | # </ mei // i /> <> # </ me'j // j />       ::   :: maplen_neq
+        {{ com maps have different length (a constant-time check) }}
+        {{ coq (map_len [[ </ mei // i /> ]] <> map_len [[ </ me'j // j /> ]]) }}
+  | const1 <> const2                             ::   :: cneq
+        {{ com $[[const1]]$ and $[[const2]]$ are distinct }}
+        {{ coq ([[const1]] <> [[const2]]) }}
+  | al <> al'                                   ::   :: alneq
+        {{ com type variables $[[al]]$ and $[[al']]$ are distinct }}
+        {{ coq ([[al]] <> [[al']]) }}
+  % rigid-constant freshness and closedness (machine typing; see the skolem
+  % metavar).  `t` is a typed-layer sort: in the untyped artifact these two
+  % productions degenerate silently but are never used there.
+  | sk notin fsk ( t )                          ::   :: skfresh
+        {{ com the rigid constant $[[sk]]$ does not occur in $[[t]]$ }}
+        {{ coq (~ In [[sk]] (fsk_t [[t]])) }}
+  | ftv ( t ) = empty                           ::   :: closed
+        {{ com $[[t]]$ has no free type variable }}
+        {{ coq (ftv_t [[t]] = nil) }}
+  | fsk ( t ) = empty                           ::   :: skfree
+        {{ com $[[t]]$ mentions no rigid constant (a source type) }}
+        {{ coq (fsk_t [[t]] = nil) }}
+  | [ rG ] al = t                               ::   :: realized_var
+        {{ com the realized context $[[rG]]$ already realizes $[[al]]$ as $[[t]]$ }}
+        {{ coq (tsubst_t (rctx_sub [[rG]]) (t_tvar [[al]]) = [[t]]) }}
+  | t1 # t2                                     ::   :: nocapture
+        {{ com no type variable bound in $[[t2]]$ occurs free in $[[t1]]$, so substituting $[[t1]]$ into $[[t2]]$ captures nothing }}
+        {{ coq (forall ga, In ga (btv_t [[t2]]) -> ~ In ga (ftv_t [[t1]])) }}
+  % whole-row lift of `#` for the rules that instantiate a table type's declared
+  % field/arm types with the argument row </ti//i/>: no binder in the type(s)
+  % substituted INTO captures a free variable of any argument.  Formulated over
+  % rows (not a per-element fold) so it stays one premise, cf. `distinct`.  The
+  % square brackets (as in the type-application row T [</ti//i/>]) keep this from
+  % overlapping the single-type `t1 # t2` above; a single-type target is passed as
+  % the one-element row [ t ].
+  | [ </ ti // i /> ] # [ </ tj // j /> ]       ::   :: nocapture_rows
+        {{ com no type variable bound in any $[[tj]]$ occurs free in any argument $[[ti]]$, so instantiating the $[[tj]]$ with the $[[ti]]$ captures nothing }}
+        {{ coq (forall ga, In ga (btv_t_list [[</ tj // j /> ]]) -> ~ In ga (ftv_t_list [[</ ti // i /> ]])) }}
+  | al notin ftv ( G )                          ::   :: alfresh
+        {{ com $[[al]]$ does not occur free in the types of $[[G]]$ }}
+        {{ coq (~ In [[al]] (ftv_Gamma [[G]])) }}
+  | l <> l'                                     ::   :: lneq
+        {{ com labels $[[l]]$ and $[[l']]$ are distinct }}
+        {{ coq ([[l]] <> [[l']]) }}
+  | cid <> cid'                                 ::   :: cidneq
+        {{ com constructor identifiers $[[cid]]$ and $[[cid']]$ are distinct }}
+        {{ coq ([[cid]] <> [[cid']]) }}
+
+  | V <> V'                                     ::   :: vneq
+    {{ com variant constructors $[[V]]$ and $[[V']]$ are distinct }}
+    {{ coq ([[V]] <> [[V']]) }}
+  | En <> En'                                   ::   :: enneq
+    {{ com enum constructors $[[En]]$ and $[[En']]$ are distinct }}
+    {{ coq ([[En]] <> [[En']]) }}
+  | Ch <> Ch'                                   ::   :: chneq
+    {{ com choice names $[[Ch]]$ and $[[Ch']]$ are distinct }}
+    {{ coq ([[Ch]] <> [[Ch']]) }}
+
+  | W <> W'                                     ::   :: wneq
+    {{ com top-level names $[[W]]$ and $[[W']]$ are distinct }}
+    {{ coq ([[W]] <> [[W']]) }}
+  | T <> T'                                     ::   :: tneq
+    {{ com type names $[[T]]$ and $[[T']]$ are distinct }}
+    {{ coq ([[T]] <> [[T']]) }}
+  | Iface <> Iface'                                     ::   :: ineq
+    {{ com interface names $[[Iface]]$ and $[[Iface']]$ are distinct }}
+    {{ coq ([[Iface]] <> [[Iface']]) }}
+
+  | distinct { </ li // , // i /> }  ::   :: distinct
+        {{ com the labels are pairwise distinct }}
+        {{ coq (labels_nodup [[ </ li // i /> ]]) }}
+  | lexicographical order { </ li // , // i /> }  ::   :: lexicographical_order
+        {{ com the labels are in lexicographical order }}
+        % PLACEHOLDER: label ordering is not yet specified.  True keeps the spec
+        % compiling without committing to an ordering theory.
+        {{ coq True }}
+
+  % Type substitution on a single type is a TYPE FORMER (t ::= [ </ ti / ali // i /> ] t,
+  % a sugar over tsubst_t), applied inline.  But a per-field substitution INSIDE a
+  % field-index dotform (rec_mk: taj : [subst] tj) makes the fork's premise-fold
+  % emit two folds over unbound intermediate lists.  So the WHOLE-ROW substitution
+  % is a premise again: compute the substituted field row once, then the fold
+  % premise (taj : t'j) is a clean single-index dotform.
+  | [ </ tsubi // , // i /> ] { </ lj : tj // , // j /> } = { </ lp : t'p // , // p /> }  ::   :: substrow
+        {{ com the field row with the substitution list applied }}
+        {{ coq ([[ </ lp t'p // p /> ]] = tsubst_label_t_list (mk_sub [[ </ tsubi // i /> ]]) [[ </ lj tj // j /> ]]) }}
+
+  % Value-row update (backs the machine struct/rec_update rules).  Whole-row
+  % operation, like substrow: the OUTPUT row uses distinct element roots (lj, uwj)
+  % from the input (li, uvi) so the fork derives two list names, not one.
+  | [ </ li = uvi // , // i /> ] [ l := uv ] = [ </ lj = uwj // , // j /> ]  ::   :: rowupd_uv
+        {{ com the value row with field l reset to uv }}
+        {{ coq ([[ </ lj uwj // j /> ]] = l_uv_row_update [[l]] [[uv]] [[ </ li uvi // i /> ]]) }}
+
+  % a builtin type-constructor NAME as a literal T: Ott has no string-literal
+  % syntax, so bind a T variable to the name via this judgement rather than
+  % writing the bare word (which would parse as a fresh free variable).
+  | T  = fromString Pair  :: :: fromstring_pair  {{ coq ([[T]] = "Pair"%string) }}
+  | l1 = fromString key   :: :: fromstring_key   {{ coq ([[l1]] = "key"%string) }}
+  | l2 = fromString value :: :: fromstring_value {{ coq ([[l2]] = "value"%string) }}
+  | l1 = fromString fst   :: :: fromstring_fst   {{ coq ([[l1]] = "fst"%string) }}
+  | l2 = fromString snd   :: :: fromstring_snd   {{ coq ([[l2]] = "snd"%string) }}

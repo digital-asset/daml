@@ -1,0 +1,125 @@
+% ========================================================================
+% Coq support library for the TYPED layer: row lookup, type-argument
+% substitution (mk_sub + the Ott-generated tsubst_*), and the phantom-metavar
+% list aliases.
+% ========================================================================
+
+embed
+  {{ coq
+(* Aliases: phantom metavars (var, varname, typaram) all resolve to nat, but
+   Ott's tsubst uses the metavar name for list types while the grammar uses
+   the resolved type.  Bridge with Notations. *)
+Notation list_var_t := list_nat_t (only parsing).
+Notation Nil_list_var_t := Nil_list_nat_t (only parsing).
+Notation Cons_list_var_t := Cons_list_nat_t (only parsing).
+Notation list_varname_t := list_nat_t (only parsing).
+Notation Nil_list_varname_t := Nil_list_nat_t (only parsing).
+Notation Cons_list_varname_t := Cons_list_nat_t (only parsing).
+(* (typaram, k) lists: the kinding rules build these; the grammar declares them as
+   list_nat_k (typaram resolves to nat), Ott's homs name them by the metavar. *)
+Notation Nil_list_typaram_k := Nil_list_nat_k (only parsing).
+Notation Cons_list_typaram_k := Cons_list_nat_k (only parsing).
+Notation make_list_typaram_k := make_list_nat_k (only parsing).
+Notation app_list_typaram_k := app_list_nat_k (only parsing).
+}}
+
+% MUST follow the Notations above: Ott emits the tsubst_* functions at the point
+% of this declaration, and tsubst_varname_t_list is typed in terms of the
+% list_varname_t alias.
+substitutions
+multiple t al :: tsubst
+single t sk :: sksubst
+
+% free type variables (ftv) and rigid constants (fsk) of a type -- the
+% closedness and freshness side conditions of machine typing
+freevars
+t al :: ftv
+t sk :: fsk
+
+embed
+  {{ coq
+(* Bound type variables of a type: the binders its foralls introduce.  Ott
+   generates free-variable functions only, so this is a hand-written twin of
+   ftv_t -- keep the two in step when the type grammar changes.  Backs the
+   `t1 # t2` (no-capture) premise of typ_tapp. *)
+Fixpoint btv_label_t_list (l:list_label_t) : list nat :=
+  match l with
+  | Nil_list_label_t => nil
+  | Cons_list_label_t _ t_ rest => app (btv_t t_) (btv_label_t_list rest)
+  end
+with btv_t_list (l:list_t) : list nat :=
+  match l with
+  | Nil_list_t => nil
+  | Cons_list_t t_ rest => app (btv_t t_) (btv_t_list rest)
+  end
+with btv_t (s5:t) : list nat :=
+  match s5 with
+  | t_tapp t5 t' => app (btv_t t5) (btv_t t')
+  | t_arr_multi t_list t' => app (btv_t_list t_list) (btv_t t')
+  | t_forall al _ t5 => cons al (btv_t t5)
+  | t_struct l_t_list => btv_label_t_list l_t_list
+  | t_name _ t_list => btv_t_list t_list
+  | _ => nil
+  end.
+}}
+
+embed
+  {{ coq
+(* Realized contexts (typed.ott rG): the source context and the instantiation
+   list, innermost binding first, in the (typaram, t) form tsubst_* consume. *)
+Fixpoint rctx_ctx (g : rG) : Gamma :=
+  match g with
+  | rctx_empty => ctx_empty
+  | rctx_cons_t rG' x t5 => ctx_cons_t (rctx_ctx rG') x t5
+  | rctx_cons_k rG' al k5 => ctx_cons_k (rctx_ctx rG') al k5
+  | rctx_inst rG' _ _ => rctx_ctx rG'
+  end.
+Fixpoint rctx_sub (g : rG) : list (nat * t) :=
+  match g with
+  | rctx_empty => nil
+  | rctx_cons_t rG' _ _ => rctx_sub rG'
+  | rctx_cons_k rG' _ _ => rctx_sub rG'
+  | rctx_inst rG' al s => cons (pair al s) (rctx_sub rG')
+  end.
+(* The instantiation entries alone: the base of a closure's realized context
+   (mtyping val_ok_clo -- the captured bindings sit on top of the outer
+   instantiations, so the closure's types are the outer context's instances). *)
+Fixpoint rctx_insts (g : rG) : rG :=
+  match g with
+  | rctx_empty => rctx_empty
+  | rctx_cons_t rG' _ _ => rctx_insts rG'
+  | rctx_cons_k rG' _ _ => rctx_insts rG'
+  | rctx_inst rG' al s => rctx_inst (rctx_insts rG') al s
+  end.
+}}
+
+embed
+  {{ coq
+(* labels_nodup for the `distinct` formula, as an inductive (no ~ In).
+   Over `label` (= string), not nat: labels are string-valued. *)
+Inductive label_notin : label -> list label -> Prop :=
+  | label_notin_nil  : forall x, label_notin x nil
+  | label_notin_cons : forall x l ys,
+      x <> l -> label_notin x ys -> label_notin x (cons l ys).
+Inductive labels_nodup : list label -> Prop :=
+  | labels_nodup_nil  : labels_nodup nil
+  | labels_nodup_cons : forall l ys,
+      label_notin l ys -> labels_nodup ys -> labels_nodup (cons l ys).
+(* Ott renders a bare-label dotform as `make_list_label (..)` over a Coq
+   `list label`, but only generates the bespoke list_label type/builder when a
+   GRAMMAR production uses it; the distinct/order formulas are in the formula
+   grammar, so it is not generated.  Labels stay Coq lists, so this is identity. *)
+Definition make_list_label (l : list label) : list label := l.
+}}
+
+embed
+  {{ coq
+(* Name-based simultaneous substitution: turn a list of tsub ("t / al") into the
+   (typaram, t) pairs the generated multiple tsubst_* consume.  The nats are
+   atoms (the parameter's identity), NOT de Bruijn / positional indices. *)
+Fixpoint mk_sub (l : list_tsub) : list (nat * t) :=
+  match l with
+  | Nil_list_tsub => nil
+  | Cons_list_tsub (tsub_mk s al) rest => cons (pair al s) (mk_sub rest)
+  end.
+}}

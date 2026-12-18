@@ -1,0 +1,66 @@
+% ========================================================================
+% Coq support library for the UNTYPED layer: the list_var bridges and the
+% build_keq_list continuation fold.  Split from the typed library so that the
+% typed artifact compiles without any runtime type in scope.
+% ========================================================================
+
+% A closure VALUE binds plain variables, so the untyped layer needs the
+% list_var aliases and helpers over them.  Ott names these list types after the
+% `var` metavar while the grammar uses the resolved `nat`; bridge with Notations.
+embed
+  {{ coq
+Notation Nil_list_var := Nil_list_nat (only parsing).
+Notation Cons_list_var := Cons_list_nat (only parsing).
+Definition make_list_var (l : list var) : list_nat := make_list_nat l.
+Definition app_list_var (l1 l2 : list_nat) : list_nat := app_list_nat l1 l2.
+}}
+
+% l_uv_row_update: the value row with field l's value replaced by uv'.  A
+% struct/record UPDATE leaves every other field untouched, so the whole row
+% varies with the field index -- the same situation as substrow.  Expressing it
+% as a WHOLE-ROW function (backing the rowupd_uv premise) keeps the update rules
+% free of the prefix/suffix two-dot-form split, whose two rows share element
+% roots and so collapse to one list under the fork's name derivation.
+embed
+  {{ coq
+Fixpoint l_uv_row_update (l:label) (uv':updatevalue) (row:list_label_updatevalue)
+  : list_label_updatevalue :=
+  match row with
+  | Nil_list_label_updatevalue => Nil_list_label_updatevalue
+  | Cons_list_label_updatevalue l0 uv0 rest =>
+      if string_dec l0 l
+      then Cons_list_label_updatevalue l0 uv' rest
+      else Cons_list_label_updatevalue l0 uv0 (l_uv_row_update l uv' rest)
+  end.
+}}
+
+% build_keq_list: fold a list of (v, w) pairs into a chain of `keq` continuation
+% frames on top of the trailing K.  Backs the `</ vi == wi // , // i /> ; K`
+% sugar production in `K` -- the step_eq_struct rule expands a struct equality
+% into "return true" plus this chain, and the existing keq/keq_kont_{t,f} rules
+% then consume the chain field-by-field.
+embed
+  {{ coq
+Fixpoint build_keq_list (l:list_updatevalue_updatevalue) (K5:K) : K :=
+  match l with
+  | Nil_list_updatevalue_updatevalue => K5
+  | Cons_list_updatevalue_updatevalue v_ w_ rest => kont_keq v_ w_ (build_keq_list rest K5)
+  end.
+}}
+
+% map_len models the constant-time size query.  build_keq_list2 backs the
+% `</ .. == .. , .. == .. // i /> ++ K` sugar: each entry contributes TWO keq
+% frames (key then value), so a map of size n folds to 2n frames.  Shared by
+% textmap and genmap (a text key is a value).  Unequal length is a separate rule.
+embed
+  {{ coq
+Definition map_len (l:list_mapentry) : nat :=
+  Datatypes.length (unmake_list_mapentry l).
+
+Fixpoint build_keq_list2 (l:list_updatevalue_updatevalue_updatevalue_updatevalue) (K5:K) : K :=
+  match l with
+  | Nil_list_updatevalue_updatevalue_updatevalue_updatevalue => K5
+  | Cons_list_updatevalue_updatevalue_updatevalue_updatevalue k1 k2 v1 v2 rest =>
+      kont_keq k1 k2 (kont_keq v1 v2 (build_keq_list2 rest K5))
+  end.
+}}

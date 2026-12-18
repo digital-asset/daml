@@ -1,0 +1,104 @@
+/* spec_html.css -- styling for the browsable CEK spec (tools/spec_html.js).
+   Fully offline: system fonts for prose/UI, KaTeX fonts (served locally) for math. */
+:root{
+  --ink:#1b2024; --fg:#333b42; --mut:#5f6b73; --faint:#95a0a7;
+  --bg:#fcfcfa; --panel:#f2f4f0; --line:#e2e5df; --line2:#eceee9;
+  --acc:#0e7c86; --acc-soft:#0e7c8614; --cond:#8a4f1a; --err:#b5341f;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --ink:#eef1ef; --fg:#cdd3d1; --mut:#8b959a; --faint:#5b6469;
+  --bg:#13171a; --panel:#1b2023; --line:#282e31; --line2:#20262a;
+  --acc:#52c9d1; --acc-soft:#52c9d114; --cond:#d29a5a; --err:#e0674f;
+}}
+:root[data-theme=dark]{
+  --ink:#eef1ef; --fg:#cdd3d1; --mut:#8b959a; --faint:#5b6469;
+  --bg:#13171a; --panel:#1b2023; --line:#282e31; --line2:#20262a;
+  --acc:#52c9d1; --acc-soft:#52c9d114; --cond:#d29a5a; --err:#e0674f;
+}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  line-height:1.55}
+.katex{font-size:1.02em}
+
+header{position:sticky;top:0;z-index:5;background:var(--bg);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:baseline;gap:1.5rem;flex-wrap:wrap;
+  padding:.9rem clamp(1rem,3vw,3rem)}
+header h1{font-size:1.15rem;font-weight:650;color:var(--ink);margin:0;letter-spacing:-.01em}
+nav{display:flex;gap:1.2rem}
+nav a{color:var(--mut);text-decoration:none;font-size:.9rem}
+nav a:hover{color:var(--acc)}
+
+main{max-width:min(2400px,95vw);margin:0 auto;padding:1.5rem clamp(1rem,3vw,3rem) 6rem}
+section{margin-top:2.5rem}
+h2{font-size:1.5rem;font-weight:650;color:var(--ink);margin:0 0 .3rem;
+  padding-bottom:.4rem;border-bottom:2px solid var(--acc);display:inline-block}
+.note{color:var(--mut);font-style:italic;margin:.4rem 0 1.5rem;font-size:.95rem}
+
+/* ---- GRAMMAR: rules flow into columns on wide screens ---- */
+#grammar > :not(h2):not(.note){}
+.grule{break-inside:avoid;margin:0 0 1.4rem;padding:.2rem 0 .1rem}
+#grammar{column-width:34rem;column-gap:3rem}
+#grammar h2,#grammar .note{column-span:all}
+.ghead{display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap;
+  padding-bottom:.35rem;margin-bottom:.25rem;border-bottom:1px solid var(--line)}
+.gdef{color:var(--faint)}
+.gprods{border-collapse:collapse;width:100%}
+.gprods td{padding:.16rem .5rem;vertical-align:baseline}
+.gbar{color:var(--faint);width:1rem;text-align:center;user-select:none}
+.gprod{width:auto}
+/* give production comments a real column instead of the min-content sliver they
+   got when .gprod ate all the width; bump/cut this one number to taste. */
+td.gcom{width:14rem}
+.gbind{color:var(--faint);font-size:.85em;margin-left:.4rem}
+.gcom{color:var(--mut);font-style:italic;font-size:.88rem}
+.grule a.katex,.grule .katex a{text-decoration:none}
+.katex a{color:inherit;border-bottom:1px dashed var(--acc);cursor:pointer}
+.katex a:hover{background:var(--acc-soft);border-bottom-style:solid}
+:target{scroll-margin-top:5rem}
+:target .ghead{background:var(--acc-soft);border-radius:4px}
+
+/* ---- JUDGEMENTS ---- */
+.defn{margin:0 0 2.4rem}
+.defn h3{display:flex;align-items:baseline;gap:.9rem;flex-wrap:wrap;
+  font-size:1rem;font-weight:600;color:var(--ink);
+  margin:0 0 .8rem;padding:.35rem 0;border-bottom:1px solid var(--line)}
+.dsig .katex{font-size:1.12em}
+.dcom{color:var(--mut);font-style:italic;font-weight:400;font-size:.9rem}
+
+/* rewrite table (the machine step relation) */
+.tblwrap{overflow-x:auto}
+.steptbl{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.steptbl th{text-align:left;color:var(--faint);font-weight:600;
+  font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;
+  padding:.4rem .7rem;border-bottom:1px solid var(--line)}
+.steptbl td{padding:.55rem .7rem;border-bottom:1px solid var(--line2);vertical-align:top}
+.steptbl tbody tr:hover{background:var(--acc-soft)}
+.sarr{color:var(--acc);text-align:center;font-weight:700;padding:0 .2rem}
+.sfrom,.sto{white-space:nowrap}
+.scond{color:var(--cond);font-size:.92em;line-height:1.7}
+.srn{color:var(--faint);font-size:.8rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.none{color:var(--faint)}
+
+/* inference rules (the type system) */
+.rules{display:flex;flex-wrap:wrap;gap:1.8rem 2.6rem;align-items:flex-end}
+.rule{text-align:center}
+.prem{display:flex;gap:1.5rem;justify-content:center;flex-wrap:wrap;padding:0 .5rem .25rem}
+.bar{border-top:1.5px solid var(--fg);margin:.2rem 0}
+.concl{padding:.25rem .5rem 0}
+.rname{color:var(--faint);font-size:.75rem;margin-top:.35rem;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+.matherr{color:var(--err);font-family:ui-monospace,monospace;font-size:.8rem}
+a{color:var(--acc)}
+
+/* throw-state lightning bolt (marvosym \Lightning). KaTeX has no bolt glyph, so
+   spec_html.js reserves a transparent box (class lbolt) and we paint ↯ over it
+   from the viewer's symbol font. */
+.lbolt{position:relative}
+.lbolt::after{content:"\21AF";position:absolute;left:50%;top:48%;
+  transform:translate(-50%,-50%);color:var(--fg);
+  font-family:"Segoe UI Symbol","Noto Sans Symbols2","Noto Sans Symbols","Apple Symbols",sans-serif;
+  font-size:1.25em;line-height:1}

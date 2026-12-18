@@ -1,0 +1,951 @@
+% ========================================================================
+% TYPE SYSTEM.
+% ========================================================================
+
+defns Kinding :: '' ::=
+
+% Delta resolves named types, Gamma resolves type variables -- a forall-bound
+% variable may have an arrow kind and be applied, which is the higher-kinded part.
+
+defn tDelta ; Gamma |- t : k :: :: kinding :: 'knd_'
+      {{ com under $[[tDelta]]$ and $[[Gamma]]$, type $[[t]]$ has kind $[[k]]$ }}
+      by
+
+    G[al] = k
+    --------------- :: tvar
+    tD; G |- al : k
+
+    ---------------- :: nat
+    tD; G |- n : nat
+
+    tD; G |- t : k -> kerr
+    tD; G |- t' : k
+    -------------------- :: tapp
+    tD; G |- t t' : kerr
+
+    ----------------- :: unit
+    tD; G |- Unit : *
+
+    ----------------- :: bool
+    tD; G |- Bool : *
+
+    ------------------ :: int64
+    tD; G |- Int64 : *
+
+    --------------------------- :: numeric
+    tD; G |- Numeric : nat -> *
+
+    ------------------------ :: bignumeric
+    tD; G |- BigNumeric :  *
+
+    ------------------ :: date
+    tD; G |- Date :  *
+
+    ------------------ :: timestamp
+    tD; G |- Timestamp :  *
+
+    ------------------ :: text
+    tD; G |- Text :  *
+
+    ------------------ :: party
+    tD; G |- Party :  *
+
+    -------------------------- :: roundingmode
+    tD; G |- RoundingMode :  *
+
+    ----------------------------- :: contractid
+    tD; G |- ContractId :  * -> *
+
+    % IMPROVEMENT: Iface WISH OTT WOULD ALLOW ME TO COMBINE THE JUDGMENTS FOR t AND ti
+    tD; G |- t : *
+    tD; G |- t1 : * .. tD; G |- ti : *
+    tD; G |- t' : *
+    ----------------------------------- :: arr
+    tD; G |- [t, </ti // i/>] -> t' : *
+
+    ----------------------- :: list
+    tD; G |- List :  * -> *
+
+    ------------------------- :: option
+    tD; G |- Option :  * -> *
+
+    -------------------------- :: textmap
+    tD; G |- TextMap :  * -> *
+
+    -------------------------------- :: genmap
+    tD; G |- GenMap :  * -> (* -> *)
+
+    ------------------------- :: update
+    tD; G |- Update :  * -> *
+
+    tD; G, al : k |- t : *
+    ------------------------------ :: forall
+    tD; G |- forall al : k . t : *
+
+    distinct {</li // i/>}
+    lexicographical order {</li // i/>}
+    tD; G |- t1 : * .. tD; G |- ti : *
+    ----------------------------------- :: struct
+    tD; G |- <</li : ti // i/>> : *
+
+    tD[T] = record </(ali : ki) // i/> {</lj : tj // j/>}
+    ----------------------------------------------------- :: T_record
+    tD; G |- T : ((</ ki -> // i />) *)
+
+    tD[T] = variant </(ali : ki) // i/> [</Vj : tj // j/>]
+    ------------------------------------------------------ :: T_variant
+    tD; G |- T : ((</ ki -> // i />) *)
+
+    tD[T:En] enum
+    -------------- :: T_enum
+    tD; G |- T : *
+
+    % Applied named types T[ti]: kind * once every type argument matches its
+    % declared parameter kind.  (The unapplied T is knd_T_record/variant above.)
+    tD[T] = record </(ali : ki) // i/> {</lj : tj // j/>}
+    tD; G |- t1 : k1 .. tD; G |- ti : ki
+    ----------------------------------------------------- :: name_record
+    tD; G |- T [</ti // i/>] : *
+
+    tD[T] = variant </(ali : ki) // i/> [</Vj : tj // j/>]
+    tD; G |- t1 : k1 .. tD; G |- ti : ki
+    ------------------------------------------------------ :: name_variant
+    tD; G |- T [</ti // i/>] : *
+
+    tD[Iface] interface
+    ------------------- :: interface
+    tD; G |- Iface : *
+
+    tD[T] exception
+    --------------- :: T_exception
+    tD; G |- T : *
+
+    tD[T] template
+    -------------- :: T_template
+    tD; G |- T : *
+
+    -------------------- :: typerep
+    tD; G |- TypeRep : *
+
+    ---------------- :: any
+    tD; G |- Any : *
+
+    ------------------------- :: anyexception
+    tD; G |- AnyException : *
+
+defns Typing :: '' ::=
+
+% tC ~> G' : PURE structural conversion -- the closure environment tC provides
+% the context G' its body is checked against.  Typing of the captured atoms is a
+% separate concern (closenv_ok below), so this stays a plain skeleton extraction.
+defn tC ~> G' :: :: closegam :: 'closegam_' by
+
+    -------------- :: nil
+    empty ~> empty
+
+    tC ~> G
+    --------------------------- :: cons
+    tC, x : t = ta ~> G, x : t
+
+    tC ~> G
+    ----------------------- :: kind
+    tC, al : k ~> G, al : k
+
+% tD; G |- tC ok : the closure environment tC is well-typed under the OUTER
+% context G -- each captured atom ta has its declared type t.  Kept separate from
+% the pure closegam conversion; a premise of typ_clos, so evaluating tC yields an
+% environment that realizes G' (needed for closure progress + preservation).
+defn tDelta ; Gamma |- tC ok :: :: closenv_ok :: 'closenv_ok_' by
+
+    ------------------ :: nil
+    tD ; G |- empty ok
+
+    tD ; G |- tC ok
+    tD ; G |- ta : t
+    ---------------------------- :: cons
+    tD ; G |- tC, x : t = ta ok
+
+    % a type-variable entry captures nothing at runtime; it re-lists a kind
+    % binding of the context the closure is built in (so the closure's types
+    % mention no type variable the context does not realize)
+    tD ; G |- tC ok
+    G [ al ] = k
+    ----------------------- :: kind
+    tD ; G |- tC, al : k ok
+
+defn tDelta ; Gamma |- te : t :: :: typing :: 'typ_'
+      {{ com under record table $[[tDelta]]$ and context $[[Gamma]]$, $[[te]]$ has type $[[t]]$ }}
+      by
+
+% consts
+
+    -------------------- :: unit
+    tD; G |- unit : Unit
+
+    -------------------- :: true
+    tD; G |- true : Bool
+
+    --------------------- :: false
+    tD; G |- false : Bool
+
+    ------------------------- :: int64
+    tD; G |- int64lit : Int64
+
+    ----------------------- :: date
+    tD; G |- datelit : Date
+
+    --------------------------------- :: timestamp
+    tD; G |- timestamplit : Timestamp
+
+    ---------------------------------- :: numeric
+    tD; G |- [int64lit, n] : Numeric n
+
+    ----------------------------------- :: bignumeric
+    tD; G |- bignumericlit : BigNumeric
+
+    ----------------------- :: text
+    tD; G |- textlit : Text
+
+    ------------------------- :: party
+    tD; G |- partylit : Party
+
+    ----------------------------------- :: roundingmode
+    tD; G |- rm : RoundingMode
+
+% atoms
+
+    G[x] = t
+    -------------- :: var
+    tD; G |- x : t
+
+    tD[T] template
+    --------------------------- :: contractid
+    tD; G |- cid : ContractId T
+
+    tD; G |- t1 : * .. tD; G |- ti : *
+    tC ~> G'
+    tD ; G |- tC ok
+    tD; G' ++ </xi : ti // i/> |- te : t'
+    ------------------------------------------------------------ :: clos
+    tD; G |- <\[</xi : ti // i/>]. te, tC> : [</ti // i/>] -> t'
+
+%% nullary builtins
+
+    tD; G |- t : *
+    --------------------------- :: none
+    tD; G |- None @t : Option t
+
+    tD; G |- t : *
+    ------------------------ :: nil
+    tD; G |- Nil @t : List t
+
+% lexps
+
+    % al must not already occur free in G: a shadowed type variable would give
+    % variables bound outside the abstraction a type that reads differently
+    % inside it (nominal binders, no alpha-renaming).  The machine-typing
+    % invariant that a variable's realized type is fixed at its binding relies
+    % on this (mtyping env_ok_inst).
+    al notin ftv ( G )
+    tD; G, al : k |- tlexp : t
+    ---------------------------------------------- :: tlam
+    tD; G |- \\ al : k . tlexp : forall al : k . t
+
+    tD; G |- ta : [t, </ti // i/>] -> t'
+    tD; G |- ta' : t
+    tD; G |- ta1 : t1 .. tD; G |- tai : ti
+    -------------------------------------- :: app
+    tD; G |- ta [ta', </tai // i/>] : t'
+
+    % [t1/al] t2 is Ott's nominal substitution, which filters bound variables
+    % but does not rename: it is only right when no binder inside t2 is free in
+    % t1 (`t1 # t2`).  With named type variables this is the standard implicit
+    % convention; here it is a premise, so the type system is correct as written
+    % and machine typing can rely on it (tapp preservation).
+    tD; G |- ta : forall al : k . t2
+    tD; G |- t1 : k
+    t1 # t2
+    -------------------------------- :: tapp
+    tD; G |- ta @t1 : [ t1 / al ] t2
+
+    tD[W] = val te : t
+    ------------------ :: toplevel
+    tD; G |- W : t
+
+    distinct {</li // i/>}
+    </tD; G |- tai : ti // i/>
+    ------------------------------------------------- :: struct_mk
+    tD; G |- <</li = tai // i/>> : <</li : ti // i/>>
+
+    tD; G |- ta : <</li : ti // i/>>
+    [</li : ti // i/>][l] = t
+    -------------------------------- :: struct_proj
+    tD; G |- ta.l : t
+
+    tD; G |- ta : <</li : ti // i/>>
+    [</li : ti // i/>][l] = t
+    tD; G |- ta' : t
+    -------------------------------------------------------------------------- :: struct_update
+    tD; G |- < ta with l = ta' > : <</li : ti // i/>>
+
+    tD[T] = record </(ali : ki) // i/> {</lj : tj // j/>}
+    tD; G |- t1 : k1 .. tD; G |- ti : ki
+    [ </ ti // i /> ] # [ </ tj // j /> ]
+    [</ti / ali // i/>] {</lj : tj // j/>} = {</lj : t'j // j/>}
+    tD; G |- < </lj = taj // j/> > : < </lj : t'j // j/> >
+    ---------------------------------------------------------------- :: rec_mk
+    tD; G |- mk T </@ti // i/> {</lj = taj // j/>} : T [</ti // i/>]
+
+    % REDUNDANCY: for this type rule the type annotation is redundant, since its provided by typing a
+    tD[T] = record </(ali : ki) // i/> {</lj : tj // j/>}
+    tD; G |- ta : T [</t'i // i/>]
+    [</lj : tj // j/>][l] = t
+    [ </ t'i // i /> ] # [ t ]
+    ----------------------------------------------------- :: rec_proj
+    tD; G |- ta.l @(T </@t'i // i/>) : [</t'i / ali // i/>] t
+
+    % REDUNDANCY: record field update doesn't need type arguments since the type is already determined by the to-be-updated record
+    tD[T] = record </(ali : ki) // i/> {</lj : tj // j/>}
+    [</lj : tj // j/>][l] = t
+    tD; G |- ta : T [</ti // i/>]
+    [ </ ti // i /> ] # [ t ]
+    tD; G |- ta' : [</ti / ali // i/>] t
+    ---------------------------------------------------------------------------------------------------------- :: rec_update
+    tD; G |- mk T </@ti // i/> {ta with l = ta'} : T [</ti // i/>]
+
+    tD[T:V] = variant </(ali : ki) // i/> t
+    tD; G |- t1 : k1 .. tD; G |- ti : ki
+    [ </ ti // i /> ] # [ t ]
+    tD; G |- ta : [</ti / ali // i/>] t
+    ------------------------------------------------- :: variant
+    tD; G |- mk T:V </@ti // i/> ta : T [</ti // i/>]
+
+    tD[T:En] enum
+    -------------------- :: enum
+    tD; G |- mk T:En : T
+
+    tD; G |- ta1 : t
+    tD; G |- ta2 : t
+    -------------------------- :: equality
+    tD; G |- ta1 == ta2 : Bool
+
+    tD; G |- ta : t
+    % DISCREPANCY: different way of handling patterns, see defn pattern_typing
+    tD; G; t |- </ tpati // i /> : t'
+    % the result type is kinded: with no arm (an empty variant) it is otherwise
+    % unconstrained, and regularity (typing_fsk) needs every type well-formed
+    tD; G |- t' : *
+    --------------------------------------------- :: case
+    tD; G |- case ta of { </ tpati // i /> } : t'
+
+%% simple builtins
+
+    tD; G |- ta : t
+    ------------------------------ :: some
+    tD; G |- Some @t ta : Option t
+
+    tD; G |- ta1 : t
+    tD; G |- ta2 : List t
+    --------------------------------- :: cons
+    tD; G |- Cons @t ta1 ta2 : List t
+
+% complex builtins
+    % TODO: some kind of ordering on labels?
+    % the element type is kinded: the empty literal fixes it by nothing else
+    tD; G |- t : *
+    tD; G |- ta1 : t .. tD; G |- tai : t
+    ------------------------------------------------ :: textmap
+    tD; G |- [</textliti |-> tai // i/>] : TextMap t
+
+    % One dotform premise (each element the genmap_entry helper): keys and values
+    % are correlated over one index, so they cannot be two separate dotforms (the
+    % fork would zip them into two folds, each seeing the other column as list ()).
+    tD; G |- t1 : *
+    tD; G |- t2 : *
+    tD; G |- ta1 |-> ta'1 : t1 |-> t2 .. tD; G |- tai |-> ta'i : t1 |-> t2
+    ---------------------------------------------------- :: genmap
+    tD; G |- [|</ tai |-> ta'i // i/>|] : (GenMap t1) t2
+
+    % the result type is kinded (LF's ExpThrow: G |- sigma : *)
+    tD; G |- t : *
+    tD[T] exception
+    tD; G |- ta : T
+    ----------------------------------- :: throw
+    tD; G |- throw T ta as t : Update t
+
+    tD; G |- T : *
+    ---------------------------------------------- :: typerep
+    tD; G |- typerep @T : TypeRep
+
+    tD; G |- T : *
+    tD; G |- ta : T
+    --------------------------- :: to_any
+    tD; G |- to_any @T ta : Any
+
+    tD; G |- T : *
+    tD; G |- ta : Any
+    ---------------------------------- :: from_any
+    tD; G |- from_any @T ta : Option T
+
+    tD[T] exception
+    tD; G |- ta : T
+    ---------------------------------------------- :: to_any_exception
+    tD; G |- to_any_exception @T ta : AnyException
+
+    tD[T] exception
+    tD; G |- ta : AnyException
+    ---------------------------------------------- :: from_any_exception
+    tD; G |- from_any_exception @T ta : Option T
+
+%% updates
+
+    tD; G |- ta : t
+    ------------------------------ :: pure
+    tD; G |- pure @t ta : Update t
+
+    tD; G |- ta : Update t
+    tD; G, x : t |- te : Update t'
+    ------------------------------------------- :: bind
+    tD; G |- bind x : t <- ta in te : Update t'
+
+    tD[T] template
+    tD; G |- ta : T
+    --------------------------------------------- :: create
+    tD; G |- create @T ta : Update (ContractId T)
+
+    tD[Iface] interface
+    tD; G |- ta : Iface
+    ------------------------------------------------------- :: create_interface
+    tD; G |- create_interface @Iface ta : Update (ContractId Iface)
+
+    tD[T] template
+    tD; G |- ta : ContractId T
+    ------------------------------- :: fetch
+    tD; G |- fetch @T ta : Update T
+
+    tD[Iface] interface
+    tD; G |- ta : ContractId Iface
+    ----------------------------------------- :: fetch_interface
+    tD; G |- fetch_interface @Iface ta : Update Iface
+
+    tD[T.Ch] = choice x ChKind y (z : t) : t' |-> te
+    tD; G |- ta1 : ContractId T
+    tD; G |- ta2 : t
+    ------------------------------------------------ :: exercise
+    tD; G |- exercise @T Ch ta1 ta2 : Update t'
+
+    tD[Iface.Ch] = choice x ChKind y (z : t) : t' |-> te
+    tD; G |- ta1 : ContractId Iface
+    tD; G |- ta2 : t
+    % WTHELLY IS THIS ta3?
+    tD; G |- ta3 : Option ([t] -> Bool)
+    -------------------------------------------------------- :: exercise_interface
+    tD; G |- exercise_interface @Iface Ch ta1 ta2 ta3 : Update t'
+
+    tD[T] keytype t
+    tD[T.Ch] = choice x ChKind y (z : t2) : t3 |-> te
+    tD; G |- ta1 : t
+    tD; G |- ta2 : t2
+    -------------------------------------------------- :: exercise_by_key
+    tD; G |- exercise_by_key @T Ch ta1 ta2 : Update t3
+
+    tD[T] keytype t
+    T' = fromString Pair
+    l1 = fromString fst
+    l2 = fromString snd
+    tD[T'] = record (al1 : k1) (al2 : k2) {l1 : al1, l2 : al2}
+    tD; G |- ta : t
+    ------------------------------------------------------------ :: fetch_by_key
+    tD; G |- fetch_by_key @T ta : Update (T [(ContractId T), T])
+
+    tD[T] keytype t
+    tD; G |- ta : t
+    --------------------------------------------------------------- :: lookup_n_by_key
+    tD; G |- lookup_n_by_key @T n ta : Update (List (ContractId T))
+
+    tD; G |- te : Update t
+    ------------------------------------ :: embed_expr
+    tD; G |- embed_expr @t te : Update t
+
+    ------------------------------------ :: time
+    tD; G |- get_time : Update Timestamp
+
+    tD; G |- te1 : Update t
+    tD; G, x : AnyException |- te2 : Option (Update t)
+    -------------------------------------------------- :: try_catch
+    tD; G |- try @t te1 catch x. te2 : Update t
+
+%% interfaces
+
+    tD[T] implements Iface
+    tD; G |- ta : T
+    ---------------------------------- :: to_interface
+    tD; G |- to_interface @Iface @T ta : Iface
+
+    tD[Iface1] interface
+    tD[Iface2] requires Iface1
+    tD; G |- ta : Iface2
+    ------------------------------------------------ :: to_required_interface
+    tD; G |- to_required_interface @ Iface1 @ Iface2 ta : Iface1
+    
+    tD[T] implements Iface
+    tD; G |- ta : Iface
+    ------------------------------------------- :: from_interface
+    tD; G |- from_interface @Iface @T ta : Option T
+
+    tD[T] implements Iface
+    tD; G |- ta1 : ContractId Iface
+    tD; G |- ta2 : Iface
+    ------------------------------------------------ :: unsafe_from_interface
+    tD; G |- unsafe_from_interface @Iface @T ta1 ta2 : T
+    
+    tD[Iface1] interface
+    tD[Iface2] requires Iface1
+    tD; G |- ta : Iface1
+    ------------------------------------------------------- :: from_required_interface
+    tD; G |- from_required_interface @Iface1 @Iface2 ta : Option Iface2
+
+    tD[Iface1] interface
+    tD[Iface2] requires Iface1
+    tD; G |- ta1 : ContractId Iface1
+    tD; G |- ta2 : Iface1
+    ------------------------------------------------------------ :: unsafe_from_required_interface
+    tD; G |- unsafe_from_required_interface @Iface1 @Iface2 ta1 ta2 : Iface2
+
+    tD[Iface] viewtype t
+    tD; G |- ta : Iface
+    ---------------------------------- :: view_interface
+    tD; G |- view_interface @ Iface ta : t
+
+    tD[Iface] has l : t
+    tD; G |- ta : Iface
+    ----------------------------------- :: call_interface
+    tD; G |- call_interface @Iface l ta : t
+
+    tD[Iface] interface
+    tD; G |- ta : Iface
+    ----------------------------------------------- :: interface_signatory
+    tD; G |- interface_signatory @Iface ta : List Party
+
+    tD[Iface] interface
+    tD; G |- ta : Iface
+    ---------------------------------------------- :: interface_observer
+    tD; G |- interface_observer @Iface ta : List Party
+
+    tD[Iface] interface
+    tD; G |- ta : Iface
+    ------------------------------------------ :: interface_typerep
+    tD; G |- interface_typerep @Iface ta : TypeRep
+
+%% built-in functions
+
+    % A builtin has whatever type defns BuiltinTyping assigns it; that type is
+    % closed (independent of tDelta and Gamma).
+    builtinfunction : t
+    ---------------------------- :: builtin
+    tD; G |- builtinfunction : t
+
+% exps
+
+    tD; G |- tlexp : t
+    tD; G, x : t |- te : t'
+    ------------------------------------- :: let
+    tD; G |- let x : t = tlexp in te : t'
+
+% DISCREPANCY: the original spec just verifies that every constructor inhabiting 
+% a type has AT LEAST one corresponding pattern (multiple allowed, in any order). 
+% Here, we assert 1. that there is exactly one pattern per constructor and 
+% 2. we fix an order
+% Note that (at least for variants), t is an INPUT, hence the weird notation
+defn tDelta ; Gamma ; t |- </ tpati // , // i /> : t' :: :: pattern_typing :: 'pattyp_'
+      {{ com under $[[tDelta]]$ and $[[Gamma]]$, the passed pattern list matches $[[t]]$ and has type $[[t']]$ }}
+      by
+
+    tD; G |- te : t
+    ----------------------------- :: unit
+    tD; G; Unit |- unit => te : t
+
+    tD; G |- te1 : t
+    tD; G |- te2 : t
+    -------------------------------------------- :: bool
+    tD; G; Bool |- true => te1, false => te2 : t
+
+    tD[T] = variant </(ali : ki) // i/> [</Vj : tj // j/>]
+    [ </ ti // i /> ] # [ </ tj // j /> ]
+    tD; G, x1 : [</ti / ali // i/>] t1 |- te1 : t .. tD; G, xj : [</ti / ali // i/>] tj |- tej : t
+    -------------------------------------------------------- :: variant
+    tD; G; T [</ti // i/>] |- </T:Vj xj => tej // j/> : t
+
+    tD; G |- te1 : t'
+    tD; G, x : t |- te2 : t'
+    --------------------------------------------------- :: option
+    tD; G ; Option t |- None => te1, Some x => te2 : t'
+
+    tD; G |- te1 : t'
+    tD; G, x : t, y : List t |- te2 : t'
+    -------------------------------------------------- :: list
+    tD; G ; List t |- Nil => te1, Cons x y => te2 : t'
+
+% A single genmap entry: its key has type t1 and its value type t2.  Folded (one
+% dotform) by typ_genmap so both columns of the correlated key|->value list are
+% typed without the fork's two-dotform list () artifact.
+defn tDelta ; Gamma |- ta |-> ta' : t1 |-> t2 :: :: genmap_entry :: 'gme_'
+      {{ com genmap entry: key $[[ta]]$ has type $[[t1]]$ and value $[[ta']]$ has type $[[t2]]$ }}
+      by
+
+    tD; G |- ta : t1
+    tD; G |- ta' : t2
+    ------------------------------- :: mk
+    tD; G |- ta |-> ta' : t1 |-> t2
+
+% ========================================================================
+% BUILT-IN FUNCTION TYPES -- transcribed from the old spec's 𝕋(F).
+%
+% The old spec writes builtin types in CURRIED form (A -> B -> C).  This
+% language's only function type is the N-ARY arrow [t1, .., tn] -> t', so each
+% signature is FLATTENED into a single multi-argument arrow: A -> B -> C becomes
+% [A, B] -> C.  Higher-order arguments (e.g. the (b -> a -> b) of FOLDL) keep
+% their own inner arrow, parenthesised.  Types are closed, so no tDelta/Gamma.
+% builtintyping stays in the Typing defns group (not its own): typ_builtin
+% references it, so they must share one mutual Inductive block in Coq.
+% ========================================================================
+
+defn builtinfunction : t :: :: builtintyping :: 'biftyp_'
+      {{ com built-in function $[[builtinfunction]]$ has type $[[t]]$ }}
+      by
+
+% Generic comparison
+% Each orders/compares the "comparable" values of any type of kind *.
+
+    ------------------------------------------- :: less_eq
+    LESS_EQ : forall al : *. [al, al] -> Bool
+
+    ---------------------------------------------- :: greater_eq
+    GREATER_EQ : forall al : *. [al, al] -> Bool
+
+    ----------------------------------------- :: equal
+    EQUAL : forall al : *. [al, al] -> Bool
+
+    --------------------------------------- :: less
+    LESS : forall al : *. [al, al] -> Bool
+
+    ------------------------------------------ :: greater
+    GREATER : forall al : *. [al, al] -> Bool
+
+% Int64
+
+    ----------------------------------- :: add_int64
+    ADD_INT64 : [Int64, Int64] -> Int64
+
+    ----------------------------------- :: sub_int64
+    SUB_INT64 : [Int64, Int64] -> Int64
+
+    ----------------------------------- :: mul_int64
+    MUL_INT64 : [Int64, Int64] -> Int64
+
+    ----------------------------------- :: div_int64
+    DIV_INT64 : [Int64, Int64] -> Int64
+
+    ----------------------------------- :: mod_int64
+    MOD_INT64 : [Int64, Int64] -> Int64
+
+    ----------------------------------- :: exp_int64
+    EXP_INT64 : [Int64, Int64] -> Int64
+
+    -------------------------------------- :: less_eq_int64
+    LESS_EQ_INT64 : [Int64, Int64] -> Bool
+
+    ----------------------------------------- :: greater_eq_int64
+    GREATER_EQ_INT64 : [Int64, Int64] -> Bool
+
+    ----------------------------------- :: less_int64
+    LESS_INT64 : [Int64, Int64] -> Bool
+
+    -------------------------------------- :: greater_int64
+    GREATER_INT64 : [Int64, Int64] -> Bool
+
+    ------------------------------------ :: equal_int64
+    EQUAL_INT64 : [Int64, Int64] -> Bool
+
+    ------------------------------- :: int64_to_text
+    INT64_TO_TEXT : [Int64] -> Text
+
+    ---------------------------------------- :: text_to_int64
+    TEXT_TO_INT64 : [Text] -> (Option Int64)
+
+% Numeric
+
+    ----------------------------------------------------------------------- :: add_numeric
+    ADD_NUMERIC : forall al : nat. [Numeric al, Numeric al] -> (Numeric al)
+
+    ----------------------------------------------------------------------- :: sub_numeric
+    SUB_NUMERIC : forall al : nat. [Numeric al, Numeric al] -> (Numeric al)
+
+    % QUESTION: is the first arg here just a Proxy?
+    --------------------------------------------------------------------------------------------------------------- :: mul_numeric
+    MUL_NUMERIC : forall (al : nat) (al1 : nat) (al2 : nat). [Numeric al, Numeric al1, Numeric al2] -> (Numeric al)
+
+    % QUESTION: is the first arg here just a Proxy?
+    --------------------------------------------------------------------------------------------------------------- :: div_numeric
+    DIV_NUMERIC : forall (al : nat) (al1 : nat) (al2 : nat). [Numeric al, Numeric al1, Numeric al2] -> (Numeric al)
+
+    % QUESTION: is the first arg here just a Proxy?
+    ------------------------------------------------------------------------------------------ :: cast_numeric
+    CAST_NUMERIC : forall (al1 : nat) (al2 : nat). [Numeric al2, Numeric al1] -> (Numeric al2)
+
+    % QUESTION: is the first arg here just a Proxy?
+    ------------------------------------------------------------------------------------------- :: shift_numeric
+    SHIFT_NUMERIC : forall (al1 : nat) (al2 : nat). [Numeric al2, Numeric al1] -> (Numeric al2)
+
+    ------------------------------------------------------- :: numeric_to_text
+    NUMERIC_TO_TEXT : forall al : nat. [Numeric al] -> Text
+
+    % QUESTION: is the first arg here just a Proxy?
+    ------------------------------------------------------------------------------ :: text_to_numeric
+    TEXT_TO_NUMERIC : forall al : nat. [Numeric al, Text] -> (Option (Numeric al))
+
+% BigNumeric
+
+    ------------------------------------------------------- :: add_bignumeric
+    ADD_BIGNUMERIC : [BigNumeric, BigNumeric] -> BigNumeric
+
+    ------------------------------------------------------- :: sub_bignumeric
+    SUB_BIGNUMERIC : [BigNumeric, BigNumeric] -> BigNumeric
+
+    ------------------------------------------------------- :: mul_bignumeric
+    MUL_BIGNUMERIC : [BigNumeric, BigNumeric] -> BigNumeric
+
+    % DISCREPANCY: old spec writes the scale argument as 'Int'; using Int64.
+    ---------------------------------------------------------------------------- :: div_bignumeric
+    DIV_BIGNUMERIC : [RoundingMode, Int64, BigNumeric, BigNumeric] -> BigNumeric
+
+    ---------------------------------------- :: scale_bignumeric
+    SCALE_BIGNUMERIC : [BigNumeric] -> Int64
+
+    -------------------------------------------- :: precision_bignumeric
+    PRECISION_BIGNUMERIC : [BigNumeric] -> Int64
+
+    ---------------------------------------------------------- :: shift_right_bignumeric
+    SHIFT_RIGHT_BIGNUMERIC : [Int64, BigNumeric] -> BigNumeric
+
+    ----------------------------------------- :: bignumeric_to_text
+    BIGNUMERIC_TO_TEXT : [BigNumeric] -> Text
+
+    ------------------------------------------------------------------------------- :: bignumeric_to_numeric
+    BIGNUMERIC_TO_NUMERIC : forall al : nat. [Numeric al, BigNumeric] -> (Numeric al)
+
+    ------------------------------------------------------------------- :: numeric_to_bignumeric
+    NUMERIC_TO_BIGNUMERIC : forall al : nat. [Numeric al] -> BigNumeric
+
+% Text
+
+    ---------------------------------- :: append_text
+    APPEND_TEXT : [Text, Text] -> Text
+
+    ------------------------------------ :: explode_text
+    EXPLODE_TEXT : [Text] -> (List Text)
+
+    ---------------------------------- :: implode_text
+    IMPLODE_TEXT : [List Text] -> Text
+
+    ---------------------------- :: sha256_text
+    SHA256_TEXT : [Text] -> Text
+
+    -------------------------------------------- :: text_to_code_points
+    TEXT_TO_CODE_POINTS : [Text] -> (List Int64)
+
+    ------------------------------------------ :: code_points_to_text
+    CODE_POINTS_TO_TEXT : [List Int64] -> Text
+
+% Timestamp
+
+    -------------------------------------------------- :: less_eq_timestamp
+    LESS_EQ_TIMESTAMP : [Timestamp, Timestamp] -> Bool
+
+    ----------------------------------------------------- :: greater_eq_timestamp
+    GREATER_EQ_TIMESTAMP : [Timestamp, Timestamp] -> Bool
+
+    ----------------------------------------------- :: less_timestamp
+    LESS_TIMESTAMP : [Timestamp, Timestamp] -> Bool
+
+    -------------------------------------------------- :: greater_timestamp
+    GREATER_TIMESTAMP : [Timestamp, Timestamp] -> Bool
+
+    ------------------------------------------------ :: equal_timestamp
+    EQUAL_TIMESTAMP : [Timestamp, Timestamp] -> Bool
+
+    --------------------------------------- :: timestamp_to_text
+    TIMESTAMP_TO_TEXT : [Timestamp] -> Text
+
+% Date
+
+    ----------------------------------- :: less_eq_date
+    LESS_EQ_DATE : [Date, Date] -> Bool
+
+    -------------------------------------- :: greater_eq_date
+    GREATER_EQ_DATE : [Date, Date] -> Bool
+
+    -------------------------------- :: less_date
+    LESS_DATE : [Date, Date] -> Bool
+
+    ----------------------------------- :: greater_date
+    GREATER_DATE : [Date, Date] -> Bool
+
+    --------------------------------- :: equal_date
+    EQUAL_DATE : [Date, Date] -> Bool
+
+    ----------------------------- :: date_to_text
+    DATE_TO_TEXT : [Date] -> Text
+
+% Party
+
+    -------------------------------------- :: less_eq_party
+    LESS_EQ_PARTY : [Party, Party] -> Bool
+
+    ----------------------------------------- :: greater_eq_party
+    GREATER_EQ_PARTY : [Party, Party] -> Bool
+
+    ----------------------------------- :: less_party
+    LESS_PARTY : [Party, Party] -> Bool
+
+    -------------------------------------- :: greater_party
+    GREATER_PARTY : [Party, Party] -> Bool
+
+    ------------------------------------ :: equal_party
+    EQUAL_PARTY : [Party, Party] -> Bool
+
+    -------------------------------------- :: party_to_quoted_text
+    PARTY_TO_QUOTED_TEXT : [Party] -> Text
+
+    ------------------------------- :: party_to_text
+    PARTY_TO_TEXT : [Party] -> Text
+
+    ---------------------------------------- :: text_to_party
+    TEXT_TO_PARTY : [Text] -> (Option Party)
+
+% ContractId
+
+    ------------------------------------------------------------------------- :: equal_contract_id
+    EQUAL_CONTRACT_ID : forall al : *. [ContractId al, ContractId al] -> Bool
+
+    ------------------------------------------------------------------------------------- :: coerce_contract_id
+    COERCE_CONTRACT_ID : forall (al1 : *) (al2 : *). [ContractId al1] -> (ContractId al2)
+
+    --------------------------------------------------------------------- :: contract_id_to_text
+    CONTRACT_ID_TO_TEXT : forall al : *. [ContractId al] -> (Option Text)
+
+% Cryptography
+
+    ---------------------------- :: text_to_hex
+    TEXT_TO_HEX : [Text] -> Text
+
+    ---------------------------- :: hex_to_text
+    HEX_TO_TEXT : [Text] -> Text
+
+    ------------------------------------------- :: secp256k1_bool
+    SECP256K1_BOOL : [Text, Text, Text] -> Bool
+
+    ------------------------------- :: keccak256_text
+    KECCAK256_TEXT : [Text] -> Text
+
+% List
+
+    -------------------------------------------------------------------------------- :: foldl
+    FOLDL : forall (al1 : *) (al2 : *). [([al2, al1] -> al2), al2, List al1] -> al2
+
+    -------------------------------------------------------------------------------- :: foldr
+    FOLDR : forall (al1 : *) (al2 : *). [([ al1, al2] -> al2), al2, List al1] -> al2
+
+    -------------------------------------------------------------------------- :: equal_list
+    EQUAL_LIST : forall al : *. [([al, al] -> Bool), List al, List al] -> Bool
+
+% TextMap
+
+    -------------------------------------------- :: textmap_empty
+    TEXTMAP_EMPTY : forall al : * . (TextMap al)
+
+    ---------------------------------------------------------------------- :: textmap_insert
+    TEXTMAP_INSERT : forall al : *. [Text, al, TextMap al] -> (TextMap al)
+
+    ----------------------------------------------------------------- :: textmap_lookup
+    TEXTMAP_LOOKUP : forall al : *. [Text, TextMap al] -> (Option al)
+
+    ------------------------------------------------------------------ :: textmap_delete
+    TEXTMAP_DELETE : forall al : *. [Text, TextMap al] -> (TextMap al)
+
+    l1 = fromString key
+    l2 = fromString value
+    ------------------------------------------------------------------------------ :: textmap_to_list
+    TEXTMAP_TO_LIST : forall al : *. [TextMap al] -> (List (<l1 : Text, l2 : al>))
+
+    --------------------------------------------------- :: textmap_size
+    TEXTMAP_SIZE : forall al : *. [TextMap al] -> Int64
+
+% GenMap
+
+    ------------------------------------------------------------- :: genmap_empty
+    GENMAP_EMPTY : forall (al1 : *) (al2 : *). ((GenMap al1) al2)
+
+    ------------------------------------------------------------------------------------------- :: genmap_insert
+    GENMAP_INSERT : forall (al1 : *) (al2 : *). [al1, al2, (GenMap al1) al2] -> ((GenMap al1) al2)
+
+    % DISCREPANCY: old spec gives the result as 'Optional' α (the key type); the
+    % value type β would be expected.  Transcribed faithfully.
+    -------------------------------------------------------------------------------- :: genmap_lookup
+    GENMAP_LOOKUP : forall (al1 : *) (al2 : *). [al1, (GenMap al1) al2] -> (Option al1)
+
+    ------------------------------------------------------------------------------------- :: genmap_delete
+    GENMAP_DELETE : forall (al1 : *) (al2 : *). [al1, (GenMap al1) al2] -> ((GenMap al1) al2)
+
+    ------------------------------------------------------------------------- :: genmap_keys
+    GENMAP_KEYS : forall (al1 : *) (al2 : *). [(GenMap al1) al2] -> (List al1)
+
+    --------------------------------------------------------------------------- :: genmap_values
+    GENMAP_VALUES : forall (al1 : *) (al2 : *). [(GenMap al1) al2] -> (List al2)
+
+    --------------------------------------------------------------------- :: genmap_size
+    GENMAP_SIZE : forall (al1 : *) (al2 : *). [(GenMap al1) al2] -> Int64
+
+% TypeRep
+
+    ------------------------------------------- :: equal_type_rep
+    EQUAL_TYPE_REP : [TypeRep, TypeRep] -> Bool
+
+    ------------------------------------------------ :: type_rep_tycon_name
+    TYPE_REP_TYCON_NAME : [TypeRep] -> (Option Text)
+
+% Conversions
+
+    --------------------------------------- :: numeric_to_int64
+    NUMERIC_TO_INT64 : [Numeric n] -> Int64
+
+    ----------------------------------------------------- :: timestamp_to_unix_microseconds
+    TIMESTAMP_TO_UNIX_MICROSECONDS : [Timestamp] -> Int64
+
+    % DISCREPANCY: old spec gives the result type as 'Date'; the name suggests Timestamp.
+    ------------------------------------------------ :: unix_microseconds_to_timestamp
+    UNIX_MICROSECONDS_TO_TIMESTAMP : [Int64] -> Date
+
+    ----------------------------------- :: date_to_unix_days
+    DATE_TO_UNIX_DAYS : [Date] -> Int64
+
+    ----------------------------------- :: unix_days_to_date
+    UNIX_DAYS_TO_DATE : [Int64] -> Date
+
+% Error
+
+    ----------------------------------- :: error
+    ERROR : forall al : *. [Text] -> al
+
+    ---------------------------------------------- :: any_exception_message
+    ANY_EXCEPTION_MESSAGE : [AnyException] -> Text
+
+% External call
+
+    --------------------------------------------------------- :: external_call
+    EXTERNAL_CALL : [Text, Text, Text, Text] -> (Update Text)
+
+% Debugging
+
+    --------------------------------------- :: trace
+    TRACE : forall al : *. [Text, al] -> al

@@ -1,0 +1,584 @@
+% ========================================================================
+% REDUCTION -- the CEK machine.
+% ========================================================================
+
+defns Reduce :: '' ::=
+
+defn E |- C ~> E' :: :: closeval :: 'closeval_' by
+
+    ------------------- :: nil
+    E |- empty ~> empty
+
+    E |- a ~> uv
+    E |- C ~> E'
+    --------------------------- :: cons
+    E |- C, x = a ~> E', x = uv
+
+defn E |- a ~> uv :: :: aeval :: 'ae_'
+      {{ com atom $[[a]]$ evaluates to value $[[uv]]$ under environment $[[E]]$ }}
+      by
+
+    E[x] = uv
+    ------------ :: var
+    E |- x ~> uv
+
+    ------------------- :: const
+    E |- const ~> const
+
+    --------------- :: cid
+    E |- cid ~> cid
+
+    E |- C ~> E'
+    ------------------------------------------------------- :: clos
+    E |- <\[</xi // i/>]. e, C> ~> <\[</xi // i/>]. e, E'>
+
+    ----------------- :: none
+    E |- None ~> None
+
+    --------------- :: nil
+    E |- Nil ~> Nil
+
+% Evaluate one genmap entry (key and value together).  Folded as a single dotform
+% premise by step_genmap, so its two correlated key/value columns are not two
+% separate dotforms (which the fork would zip into two folds over list ()).
+defn E |- a |-> a' ~> uv |-> uv' :: :: genmap_eval_entry :: 'gmev_'
+      {{ com evaluate a genmap entry: key $[[a]]$ to $[[uv]]$, value $[[a']]$ to $[[uv']]$ }}
+      by
+
+    E |- a ~> uv
+    E |- a' ~> uv'
+    ------------------------------- :: mk
+    E |- a |-> a' ~> uv |-> uv'
+
+defn st --> st' :: :: step :: 'step_'
+      {{ com CEK machine step }}
+      {{ tex [[st]] [[-->]] [[st']] }}
+      by
+
+% atoms
+
+    E |- a ~> uv
+    ------------------------------ :: atom
+    eval <a; E; K> --> ret <uv; K>
+
+% lexps
+
+    % app rules
+    % simplification: go straight to kapp, to reduce rules
+    % see commit 0ad9635 for old rules
+
+    E |- a ~> <\[</xi // i/>]. e, E'>
+    E |- a1 ~> uv1 .. E |- aj ~> uvj
+    -------------------------------------------------------------------------------------- :: app_kapp
+    eval <a [</aj // j/>]; E; K> --> ret <<\[</xi // i/>]. e, E'>; hole [</uvj // j/>], K>
+
+    ---------------------------------------------------------------------------------------------- :: kapp_exact
+    ret <<\[</xi // i/>]. e, E'>; hole [</uvi // i/>], K> --> eval <e; E' ++ </xi = uvi // i/>; K>
+
+    ------------------------------------------------------------------------------------------------------------------------------------- :: kapp_under
+    ret <<\[</xi // i/>, x, </xj // j/>]. e, E'>; hole [</uvi // i/>], K> --> ret <<\[x, </xj // j/>]. e, E' ++ </xi = uvi // i/> >; K>
+
+    -------------------------------------------------------------------------------------------------------------------------------------- :: kapp_over
+    ret <<\[</xi // i/>]. e, E'>; hole [</uvi // i/>, uv, </uvj // j/>], K> --> eval <e; E'++ </xi = uvi // i/>; hole [uv, </uvj // j/>], K>
+
+%% reducing builtins
+
+    ----------------------------- :: toplevel
+    eval <W; E; K> --> ask <W; K>
+
+    % a builtin carries no pure reduction; it is handed to the driver loop
+    --------------------------------------------------------- :: builtin
+    eval <builtinfunction; E; K> --> ask <builtinfunction; K>
+
+    E |- a1 ~> uv1 .. E |- ai ~> uvi
+    ----------------------------------------------------------------- :: struct_mk
+    eval <<</li = ai // i/>>; E; K> --> ret <<</li = uvi // i/>>; K>
+
+    E |- a ~> <</li = uvi // i/>>
+    [</li = uvi // i/>][l] = uv
+    -------------------------------- :: struct_proj
+    eval <a.l; E; K> --> ret <uv; K>
+
+    E |- a ~> <</li = uvi // i/>>
+    E |- a' ~> uv'
+    [</li = uvi // i/>][l := uv'] = [</lj = uwj // j/>]
+    ----------------------------------------------------------------------------------------- :: struct_update
+    eval <<a with l = a'>; E; K> --> ret <<</lj = uwj // j/>>; K>
+
+    E |- a1 ~> uv1 .. E |- aj ~> uvj
+    --------------------------------------------------------------------------- :: rec_mk
+    eval <mk T {</lj = aj // j/>}; E; K> --> ret <mk T {</lj = uvj // j/>}; K>
+
+    E |- a ~> mk T {</lj = uvj // j />}
+    [</lj = uvj // j/>][l] = uv
+    ----------------------------------- :: rec_proj
+    eval <a.l @T; E; K> --> ret <uv; K>
+
+    E |- a ~> mk T {</lp = uvp // p/>}
+    E |- a' ~> uv'
+    [</lp = uvp // p/>][l := uv'] = [</lq = uwq // q/>]
+    -------------------------------------------------------------------------------------------------- :: rec_update
+    eval <mk T {a with l = a'}; E; K> --> ret <mk T {</lq = uwq // q/>}; K>
+
+    E |- a ~> uv
+    ------------------------------------------------- :: variant
+    eval <mk T : V a; E; K> --> ret <mk T : V uv; K>
+
+    % an enum literal is already a value; evaluate it to itself
+    ------------------------------------------ :: enum
+    eval <mk T : En; E; K> --> ret <mk T : En; K>
+
+%%% complex builtins
+
+    E |- a1 ~> uv1 .. E |- ai ~> uvi
+    -------------------------------------------------------------------------------- :: textmap
+    eval <[</textliti |-> ai // i/>]; E; K> --> ret <[</textliti |-> uvi // i/>]; K>
+
+    E |- a1 |-> a'1 ~> uv1 |-> uv'1 .. E |- ai |-> a'i ~> uvi |-> uv'i
+    --------------------------------------------------------------------------- :: genmap
+    eval <[|</ai |-> a'i // i/>|]; E; K> --> ret <[|</uvi |-> uv'i // i/>|]; K>
+
+    % throw's argument is the raw exception value (source ta : T); wrap it into the
+    % to_any_exception the err carries and the catch handler (x : AnyException) sees.
+    E |- a ~> v
+    ----------------------------------------------------------- :: throw
+    eval <throw T a; E; K> --> throw <to_any_exception @T v; K>
+
+    % constructors: wrap the evaluated value; from_any/from_any_exception below unwrap it
+    E |- a ~> v
+    ---------------------------------------------- :: to_any
+    eval <to_any @T a; E; K> --> ret <to_any @T v; K>
+
+    % a typerep literal is already a value; evaluate it to itself
+    -------------------------------------- :: typerep
+    eval <typerep @T; E; K> --> ret <typerep @T; K>
+
+    E |- a ~> to_any @T v
+    ---------------------------------------------- :: from_any_t
+    eval <from_any @T a; E; K> --> ret <Some v; K>
+
+    E |- a ~> to_any @T2 v
+    T1 <> T2
+    --------------------------------------------- :: from_any_f
+    eval <from_any @T1 a; E; K> --> ret <None; K>
+
+    E |- a ~> v
+    ------------------------------------------------------------------------ :: to_any_exception
+    eval <to_any_exception @T a; E; K> --> ret <to_any_exception @T v; K>
+
+    E |- a ~> to_any_exception @T v
+    -------------------------------------------------------- :: from_any_exception_t
+    eval <from_any_exception @T a; E; K> --> ret <Some v; K>
+
+    E |- a ~> to_any_exception @T2 v
+    T1 <> T2
+    ------------------------------------------------------- :: from_any_exception_f
+    eval <from_any_exception @T1 a; E; K> --> ret <None; K>
+
+%%% updates
+  
+    E |- a ~> uv
+    ----------------------------------------- :: pure
+    eval <pure a; E; K> --> ret <pure uv; K>
+
+    % bind x to the inner value, whatever it is: for a nested computation
+    % (Update (Update t')) that inner uv is itself suspended, not a plain value.
+    E |- a ~> pure uv
+    ------------------------------------------------------- :: bind_pure
+    eval <bind x <- a in e; E; K> --> eval <e; E, x = uv; K>
+
+    % embed_expr's body is pure-eval'd under its CAPTURE env E2, and its result
+    % (an update value) is then RUN by the run-and-bind frame (EvUpdEmbedExpr)
+    E |- a ~> embed_expr e2 E2
+    ----------------------------------------------------------------------------- :: bind_embed_expr
+    eval <bind x <- a in e1; E; K> --> eval <e2; E2; <run x <- hole in e1, E>, K>
+
+    E |- a ~> uq
+    ----------------------------------------------------------------------- :: bind
+    eval <bind x <- a in e; E; K> --> ask <uq; <bind x <- hole in e, E>, K>
+
+    % like klet, the frame binds whatever payload returns (the driver loop hands
+    % it a resolved value; the machine allows what the type system allows)
+    --------------------------------------------------------------- :: kbind
+    ret <uv; <bind x <- hole in e, E>, K> --> eval <e; E, x = uv; K>
+
+    % Payload arguments evaluate to ANY update value: the type system does not
+    % restrict a template field / choice argument / key type, so the machine
+    % must not either.  Only contract ids stay narrowed --
+    % their ContractId type pins the shape.
+    E |- a ~> uv
+    -------------------------------------------------- :: create
+    eval <create @T a; E; K> --> ret <create @T uv; K>
+
+    E |- a ~> uv
+    ---------------------------------------------------------------------- :: create_interface
+    eval <create_interface @Iface a; E; K> --> ret <create_interface @Iface uv; K>
+
+    E |- a ~> cid
+    ------------------------------------------------- :: fetch
+    eval <fetch @T a; E; K> --> ret <fetch @T cid; K>
+
+    E |- a ~> cid
+    --------------------------------------------------------------------- :: fetch_interface
+    eval <fetch_interface @Iface a; E; K> --> ret <fetch_interface @Iface cid; K>
+
+    E |- a1 ~> cid
+    E |- a2 ~> uv
+    -------------------------------------------------------------------- :: exercise
+    eval <exercise @T Ch a1 a2; E; K> --> ret <exercise @T Ch cid uv; K>
+
+    E |- a1 ~> cid
+    E |- a2 ~> uv1
+    E |- a3 ~> uv2
+    ------------------------------------------------------------------------------------------------ :: exercise_interface
+    eval <exercise_interface @Iface Ch a1 a2 a3; E; K> --> ret <exercise_interface @Iface Ch cid uv1 uv2; K>
+
+    E |- a1 ~> uv1
+    E |- a2 ~> uv2
+    ----------------------------------------------------------------------------------- :: exercise_by_key
+    eval <exercise_by_key @T Ch a1 a2; E; K> --> ret <exercise_by_key @T Ch uv1 uv2; K>
+
+    E |- a ~> uv
+    -------------------------------------------------------------- :: fetch_by_key
+    eval <fetch_by_key @T a; E; K> --> ret <fetch_by_key @T uv; K>
+
+    E |- a ~> uv
+    ------------------------------------------------------------------------ :: lookup_n_by_key
+    eval <lookup_n_by_key @T n a; E; K> --> ret <lookup_n_by_key @T n uv; K>
+
+    % get_time is a deferred Update action, like create / fetch / pure: evaluating
+    % it yields the Update value; the ledger loop resolves it only when it is run
+    % (a bind unwraps it to an ask, exactly as for every other update question)
+    ------------------------------------------- :: get_time
+    eval <get_time; E; K> --> ret <get_time; K>
+
+    % embed_expr is a suspension: its body e is not run here, so the state lifts
+    % into a thunk value that CAPTURES the environment E (a nullary closure); the
+    % body runs under E only when the thunk is run (bind_embed_expr / krunbind)
+    --------------------------------------------------- :: embed_expr
+    eval <embed_expr e; E; K> --> ret <embed_expr e E; K>
+
+    % run-and-bind: the update value the embedded body produced is now RUN and its
+    % result bound to x -- exactly bind's dispatch, but on a returned value.
+    ------------------------------------------------------------------------ :: krunbind_pure
+    ret <pure uv; <run x <- hole in e, E>, K> --> eval <e; E, x = uv; K>
+
+    ---------------------------------------------------------------------------------------- :: krunbind_ask
+    ret <uq; <run x <- hole in e, E>, K> --> ask <uq; <bind x <- hole in e, E>, K>
+
+    -------------------------------------------------------------------------------------------------- :: krunbind_embed
+    ret <embed_expr e2 E2; <run x <- hole in e, E>, K> --> eval <e2; E2; <run x <- hole in e, E>, K>
+
+    ------------------------------------------------------------------------- :: try_catch_asktry
+    eval <try e1 catch x. e2; E; K> --> ask <try; <try e1 catch x. e2, E>, K>
+
+    ---------------------------------------------------------------------------- :: try_catch_ktry
+    ret <unit; <try e1 catch x. e2, E>, K> --> eval <e1; E; <catch x. e2, E>, K>
+
+    % the body finished without throwing: drop the catch frame (a suspended
+    % computation escapes the pure machine's try; the driver runs it)
+    ----------------------------------------------- :: try_catch_nothrow
+    ret <uv; <catch x. e2, E>, K> --> ret <uv; K>
+
+    -------------------------------------------------------------------------------------------------------------- :: try_catch_askcatch
+    throw <to_any_exception @T v; <catch x. e2, E>, K> --> ask <catch; <to_any_exception @T v, catch x. e2, E>, K>
+
+    ------------------------------------------------------------------------------------------------------------------------------------- :: try_catch_entercatch
+    ret <unit; <to_any_exception @T v, catch x. e2, E>, K> --> eval <e2; E, x = to_any_exception @T v; catching to_any_exception @T v, K>
+
+    ---------------------------------------------------------------------------------- :: try_catch_rethrow
+    ret <None; catching to_any_exception @T v, K> --> throw <to_any_exception @T v; K>
+
+    --------------------------------------------------------------- :: try_catch_caught
+    ret <Some uv; catching to_any_exception @T v, K> --> ret <uv; K>
+
+%%% interfaces
+
+    E |- a ~> v
+    ------------------------------------------------------------------- :: to_interface
+    eval <to_interface @Iface @T a; E; K> --> ret <to_interface @Iface @T v; K>
+
+    E |- a ~> to_interface @Iface2 @T v
+    ------------------------------------------------------------------------------- :: to_required_interface
+    eval <to_required_interface @Iface1 @Iface2 a; E; K> --> ret <to_interface @Iface1 @T v; K>
+
+    E |- a ~> to_interface @Iface @T v
+    ------------------------------------------------------- :: from_interface_t
+    eval <from_interface @Iface @T a; E; K> --> ret <Some v; K>
+
+    % by type system we know Iface must match Iface but not T1 and T2
+    E |- a ~> to_interface @Iface @T2 v
+    T1 <> T2 
+    ------------------------------------------------------ :: from_interface_f
+    eval <from_interface @Iface @T1 a; E; K> --> ret <None; K>
+
+    E |- a2 ~> to_interface @Iface @T v
+    ------------------------------------------------------------- :: unsafe_from_interface_t
+    eval <unsafe_from_interface @Iface @T a1 a2; E; K> --> ret <v; K>
+
+    E |- a2 ~> to_interface @Iface @T2 v
+    T1 <> T2 
+    E |- a1 ~> cid
+    ------------------------------------------------------------------------------------------------ :: unsafe_from_interface_f
+    eval <unsafe_from_interface @Iface @T1 a1 a2; E; K> --> throw <unsafe_from_interface Iface T1 T2 cid; K>
+
+    E |- a ~> to_interface @Iface1 @T v
+    ---------------------------------------------------------------------------------------------------------------- :: from_required_interface
+    eval <from_required_interface @Iface1 @Iface2 a; E; K> --> ask <from_required_interface @Iface1 @Iface2 @T v; K>
+
+    E |- a2 ~> to_interface @Iface1 @T v
+    E |- a1 ~> cid
+    -------------------------------------------------------------------------------------------------------------------------------------- :: unsafe_from_required_interface
+    eval <unsafe_from_required_interface @Iface1 @Iface2 a1 a2; E; K> --> ask <unsafe_from_required_interface @Iface1 @Iface2 @T cid v; K>
+
+    E |- a ~> to_interface @Iface @T v
+    -------------------------------------------------------------------- :: view_interface
+    eval <view_interface @Iface a; E; K> --> ask <view_interface @Iface @T v; K>
+
+    E |- a ~> to_interface @Iface @T v
+    ------------------------------------------------------------------------ :: call_interface
+    eval <call_interface @Iface l a; E; K> --> ask <call_interface @Iface l @T v; K>
+
+    E |- a ~> to_interface @Iface @T v
+    ------------------------------------------------------------------------------ :: interface_signatory
+    eval <interface_signatory @Iface a; E; K> --> ask <interface_signatory @Iface @T v; K>
+
+    E |- a ~> to_interface @Iface @T v
+    ---------------------------------------------------------------------------- :: interface_observer
+    eval <interface_observer @Iface a; E; K> --> ask <interface_observer @Iface @T v; K>
+
+    E |- a ~> to_interface @Iface @T v
+    ----------------------------------------------------------- :: interface_typerep
+    eval <interface_typerep @Iface a; E; K> --> ret <typerep @T; K>
+
+%%% equality
+
+    % `==` is typed at any t, so an operand may be a suspended computation;
+    % like a function (eq_fun) that is a runtime failure, not a comparison.
+    E |- a1 ~> uv1
+    E |- a2 ~> uv2
+    -------------------------------------------- :: eq_eq
+    eval <a1 == a2; E; K> --> cmp <uv1 == uv2; K>
+
+    ------------------------------------------------------ :: eq_susp_pure_l
+    cmp <pure uv1 == uv2; K> --> throw <equality_on_updates; K>
+
+    ------------------------------------------------------ :: eq_susp_pure_r
+    cmp <v1 == pure uv2; K> --> throw <equality_on_updates; K>
+
+    ------------------------------------------------------------ :: eq_susp_embed_l
+    cmp <embed_expr e1 E1 == uv2; K> --> throw <equality_on_updates; K>
+
+    ------------------------------------------------------------ :: eq_susp_embed_r
+    cmp <v1 == embed_expr e2 E2; K> --> throw <equality_on_updates; K>
+
+    -------------------------------------------------- :: eq_susp_uq_l
+    cmp <uq1 == uv2; K> --> throw <equality_on_updates; K>
+
+    -------------------------------------------------- :: eq_susp_uq_r
+    cmp <v1 == uq2; K> --> throw <equality_on_updates; K>
+
+    ---------------------------------------- :: eq_const_t
+    cmp <const == const; K> --> ret <true; K>
+
+    const1 <> const2
+    ------------------------------------------- :: eq_const_f
+    cmp <const1 == const2; K> --> ret <false; K>
+
+    ---------------------------------- :: eq_cid_t
+    cmp <cid == cid; K> --> ret <true; K>
+
+    cid1 <> cid2
+    -------------------------------------- :: eq_cid_f
+    cmp <cid1 == cid2; K> --> ret <false; K>
+
+    -------------------------------------------------------------------------------------------------- :: eq_fun
+    cmp <<\[</xi // i/>]. e1, E1> == <\[</yj // j/>]. e2, E2> ; K> --> throw <equality_on_functions; K>
+
+    % cons the struct fields as keq, to account for the empty struct
+    ----------------------------------------------------------------------------------------- :: eq_struct
+    cmp <<</li = uvi // i/>> == <</li = uwi // i/>>; K> --> ret <true; </uvi == uwi // i/> ++ K>
+
+    % cons the struct fields as keq, to account for the empty struct
+    ----------------------------------------------------------------------------------------------------- :: eq_rec
+    cmp <mk T {</li = uvi // i/>} == mk T {</li = uwi // i/>}; K> --> ret <true; </uvi == uwi // i/> ++ K>
+
+    --------------------------------------------------------- :: eq_variant
+    cmp <mk T : V uv1 == mk T : V uv2; K> --> cmp <uv1 == uv2; K>
+
+    V1 <> V2
+    ------------------------------------------------------------- :: eq_variant_f
+    cmp <mk T : V1 uv1 == mk T : V2 uv2; K> --> ret <false; K>
+
+    ------------------------------------------------ :: eq_enum_t
+    cmp <mk T : En == mk T : En; K> --> ret <true; K>
+
+    En1 <> En2
+    --------------------------------------------------- :: eq_enum_f
+    cmp <mk T : En1 == mk T : En2; K> --> ret <false; K>
+
+    -------------------------------------- :: eq_none_none
+    cmp <None == None; K> --> ret <true; K>
+
+    ------------------------------------------ :: eq_none_some
+    cmp <None == Some uv; K> --> ret <false; K>
+
+    ------------------------------------------ :: eq_some_none
+    cmp <Some uv == None; K> --> ret <false; K>
+
+    -------------------------------------------------- :: eq_some_some
+    cmp <Some uv1 == Some uv2; K> --> cmp <uv1 == uv2; K>
+
+    ----------------------------------- :: eq_nil_nil
+    cmp <Nil == Nil; K> --> ret <true; K>
+
+    ---------------------------------------------- :: eq_nil_cons
+    cmp <Nil == Cons uv2 uw2; K> --> ret <false; K>
+
+    ---------------------------------------------- :: eq_cons_nil
+    cmp <Cons uv1 uw1 == Nil; K> --> ret <false; K>
+
+    -------------------------------------------------------------------------------------------- :: eq_cons_cons
+    cmp <Cons uv1 uw1 == Cons uv2 uw2; K> --> ret <true; keq (uv1 == uv2), keq (uw1 == uw2), K>
+
+    % equal length (shared index i) -> compare each entry's key AND value;
+    % a map of size n lays down 2n keq frames (visible in the RHS chain)
+    ----------------------------------------------------------------------------------------------------------- :: eq_textmap
+    cmp <[</uvi |-> uv'i // i/>] == [</uwi |-> uw'i // i/>]; K> --> ret <true; </uvi == uwi, uv'i == uw'i // i/> ++ K>
+
+    % different length -> not equal (both lengths known in constant time)
+    # </ mei // i /> <> # </ me'j // j />
+    -------------------------------------------------------------------------- :: eq_textmap_f
+    cmp <[</mei // i/>] == [</me'j // j/>]; K> --> ret <false; K>
+
+    % equal length (shared index i) -> compare each entry's key AND value;
+    % a map of size n lays down 2n keq frames (visible in the RHS chain)
+    ------------------------------------------------------------------------------------------------------------- :: eq_genmap
+    cmp <[|</uvi |-> uv'i // i/>|] == [|</uwi |-> uw'i // i/>|]; K> --> ret <true; </uvi == uwi, uv'i == uw'i // i/> ++ K>
+
+    % different length -> not equal (both lengths known in constant time)
+    # </ mei // i /> <> # </ me'j // j />
+    -------------------------------------------------------------------------- :: eq_genmap_f
+    cmp <[|</mei // i/>|] == [|</me'j // j/>|]; K> --> ret <false; K>
+
+    -------------------------------------------------- :: eq_typerep_t
+    cmp <typerep @T == typerep @T; K> --> ret <true; K>
+
+    T1 <> T2
+    ----------------------------------------------------- :: eq_typerep_f
+    cmp <typerep @T1 == typerep @T2; K> --> ret <false; K>
+
+    ----------------------------------------------------------------------------------- :: eq_to_interface
+    cmp <to_interface @Iface @T v1 == to_interface @Iface @T v2; K> --> cmp <v1 == v2; K>
+
+    T1 <> T2
+    ----------------------------------------------------------------------------------- :: eq_to_interface_f
+    cmp <to_interface @Iface @T1 v1 == to_interface @Iface @T2 v2; K> --> ret <false; K>
+
+    ------------------------------------------------------------ :: eq_to_any
+    cmp <to_any @ T v1 == to_any @ T v2; K> --> cmp <v1 == v2; K>
+
+    T1 <> T2
+    --------------------------------------------------------- :: eq_to_any_f
+    cmp <to_any @T1 v1 == to_any @T2 v2; K> --> ret <false; K>
+
+    ------------------------------------------------------------------------------- :: eq_to_any_exception
+    cmp <to_any_exception @ T v1 == to_any_exception @ T v2; K> --> cmp <v1 == v2; K>
+
+    T1 <> T2
+    ----------------------------------------------------------------------------- :: eq_to_any_exception_f
+    cmp <to_any_exception @T1 v1 == to_any_exception @T2 v2; K> --> ret <false; K>
+
+    --------------------------------------------------- :: eq_kont_f
+    ret <false; keq (uv1 == uv2), K> --> ret <false; K>
+
+    ---------------------------------------------------- :: eq_kont_t
+    ret <true; keq (uv1 == uv2), K> --> cmp <uv1 == uv2; K>
+
+    E |- a ~> unit
+    ---------------------------------------------------- :: case_unit
+    eval <case a of {unit => e}; E; K> --> eval<e; E; K>
+
+    E |- a ~> true
+    ------------------------------------------------------------------- :: case_bool_t
+    eval <case a of {true => e1, false => e2}; E; K> --> eval<e1; E; K>
+        
+    E |- a ~> false
+    ------------------------------------------------------------------- :: case_bool_f
+    eval <case a of {true => e1, false => e2}; E; K> --> eval<e2; E; K>
+
+    E |- a ~> None
+    ------------------------------------------------------------------- :: case_none
+    eval <case a of {None => e1, Some x => e2}; E; K> --> eval<e1; E; K>
+
+    E |- a ~> Some uv
+    -------------------------------------------------------------------------- :: case_some
+    eval <case a of {None => e1, Some x => e2}; E; K> --> eval<e2; E, x = uv; K>
+
+    E |- a ~> Nil
+    ------------------------------------------------------------------- :: case_nil
+    eval <case a of {Nil => e1, Cons x y => e2}; E; K> --> eval<e1; E; K>
+
+    E |- a ~> Cons uv1 uv2
+    ---------------------------------------------------------------------------------------- :: case_cons
+    eval <case a of {Nil => e1, Cons x y => e2}; E; K> --> eval<e2; E, x = uv1, y = uv2; K>
+
+    E |- a ~> mk T : V uv
+    [</pati // i/>][T:V] = x => e
+    ---------------------------------------------------------------- :: case_rec
+    eval <case a of {</pati // i/>}; E; K> --> eval<e; E , x = uv; K>
+
+%%% simple builtins`
+
+    E |- a ~> uv
+    ----------------------------------------- :: some
+    eval <Some a; E; K> --> ret <Some uv; K>
+
+    E |- a1 ~> uv1
+    E |- a2 ~> uv2
+    ------------------------------------------------- :: cons
+    eval <Cons a1 a2; E; K> --> ret <Cons uv1 uv2; K>
+
+% exps
+
+    ---------------------------------------------------------------------------- :: let
+    eval <let x = lexp in e; E; K> --> eval <lexp; E; <let x = hole in e, E>, K>
+
+    -------------------------------------------------------------- :: klet
+    ret <uv; <let x = hole in e, E>, K> --> eval <e; E, x = uv; K>
+
+% error states
+
+    % possible simplification:
+    % trow state = exception only
+    % when we encounter a fs, immediately suspend/stop
+    % throw <fs; K> ---> throw <fs; empty>
+    % but you would need all these throw rules anyway to bubble up the exception
+    
+    --------------------------------------------------------- :: throw_klet
+    throw <err; <let x = hole in e, E>, K> --> throw <err; K>
+
+    -------------------------------------------------------- :: throw_kapp
+    throw <err; hole [</ uvi // i />], K> --> throw <err; K>
+
+    ----------------------------------------------------------- :: throw_kbind
+    throw <err; <bind x <- hole in e, E>, K> --> throw <err; K>
+
+    ----------------------------------------------------------- :: throw_krunbind
+    throw <err; <run x <- hole in e, E>, K> --> throw <err; K>
+
+    ------------------------------------------------------------ :: throw_ktrycatch_fs
+    throw <err; <try e1 catch x . e2, E> , K> --> throw <err; K>
+
+    % fs so not catchable
+    ------------------------------------------------- :: throw_kcatch1
+    throw <fs; <catch x. e, E >, K> --> throw <fs; K>
+
+    ------------------------------------------------------------------------- :: throw_kcatch2
+    throw <err; <to_any_exception @T v, catch x. e, E>, K> --> throw <err; K>
+
+    ----------------------------------------------------------------- :: kcatching
+    throw <err; catching to_any_exception @T v, K> --> throw <err; K>
+    
+    ------------------------------------------------- :: throw_eq
+    throw <err; keq (uv1 == uv2), K> --> throw <err; K>
