@@ -19,7 +19,7 @@ steps:
         echo "##vso[task.setvariable variable=$1]$2"
       }
       if ([ "$(uname -m)" = "aarch64" ] || [ "$(uname -m)" = "arm64" ]) \
-        && ([ "$major" = "2" ] && [ "$minor" -lt "9" ]); then
+        && [ "$major" = "2" ]; then
         setvar skip true
       else
         setvar skip false
