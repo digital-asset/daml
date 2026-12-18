@@ -1,0 +1,84 @@
+# Publishes npm packages built by Azure Pipelines, using npm trusted
+# publishing (OIDC). Azure uploads the tarballs to
+# gs://daml-binaries/npm/<version>/ and triggers this workflow with a
+# repository_dispatch event, then waits for the run (matched on run-name).
+#
+# The filename (npm-publish.yml) and environment (npm-publish) are bound in the
+# trusted-publisher configuration of each package on npmjs.com: do not rename.
+#
+# Manual (re)publishing: run this workflow from the Actions tab with the
+# version/packages payload printed in the Azure log, and dry_run unchecked.
+name: npm publish
+
+run-name: npm publish ${{ github.event.client_payload.version || inputs.version }} (azure ${{ github.event.client_payload.azure_build_id || 'manual' }})
+
+on:
+  repository_dispatch:
+    types: [npm-publish]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, e.g. 3.9.0-snapshot.20261215.0.v1234abcd'
+        type: string
+        required: true
+      packages:
+        description: 'JSON array: [{"name":"@daml/types","sha256":"<64 hex>"}, ...]'
+        type: string
+        required: true
+      dry_run:
+        description: 'Pass --dry-run to npm publish'
+        type: boolean
+        default: true
+      release_sha:
+        description: 'Release commit (optional, only logged)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish-${{ github.event.client_payload.version || inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Ensure npm >= 11.5.1
+        run: |
+          npm_ok() { node -e 'const [a,b,c] = process.argv[1].split(".").map(Number); process.exit(a > 11 || (a == 11 && (b > 5 || (b == 5 && c >= 1))) ? 0 : 1)' "$(npm --version)"; }
+          if ! npm_ok; then
+            npm install -g npm@11
+          fi
+          npm --version
+          npm_ok || { echo "::error::npm >= 11.5.1 is required for trusted publishing"; exit 1; }
+
+      - name: Install semver
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/tools" semver@7.8.6
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Publish
+        env:
+          VERSION: ${{ github.event.client_payload.version || inputs.version }}
+          PACKAGES: ${{ github.event_name == 'repository_dispatch' && toJSON(github.event.client_payload.packages) || inputs.packages }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+          RELEASE_SHA: ${{ github.event.client_payload.release_sha || inputs.release_sha }}
+          AZURE_BUILD_ID: ${{ github.event.client_payload.azure_build_id || 'manual' }}
+        run: bash .github/scripts/npm-publish-from-gcs.sh
