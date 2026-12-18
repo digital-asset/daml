@@ -40,6 +40,12 @@ jobs:
   steps:
     - checkout: self
       clean: true
+      ${{ if and(eq(parameters.mode, 'snapshot'), parameters.publishing_enabled) }}:
+        # Needed to trigger the npm-publish GitHub Actions workflow.
+        persistCredentials: true
+    # Copied before checking out the release commit, which may not have it.
+    - bash: cp ci/npm-release.sh "$(Agent.TempDirectory)/npm-release.sh"
+      displayName: 'Copy npm-release.sh'
     - ${{ if eq(parameters.mode, 'pr') }}:
       - bash: |
           set -euo pipefail
@@ -81,6 +87,9 @@ jobs:
     - download: current
       patterns: '**/*-release.tar'
       displayName: 'Download Release Artifacts'
+    - download: current
+      artifact: npm-packages
+      displayName: 'Download npm packages'
     - bash: |
         set -euo pipefail
         dir="$(Build.StagingDirectory)/release-artifacts"
@@ -161,6 +170,23 @@ jobs:
       - bash: |
           set -euo pipefail
           source $(bash-lib)
+          dir="$(Pipeline.Workspace)/npm-packages"
+          for f in "$dir"/*.tgz; do
+            gcs "$GCRED" -h "Cache-Control:no-store" cp "$f" "gs://daml-binaries/npm/$(release_tag)/"
+          done
+          npm_release="$(Agent.TempDirectory)/npm-release.sh"
+          bash "$npm_release" verify-upload $(release_tag) "$dir"
+          payload="$(Agent.TempDirectory)/npm-payload.json"
+          bash "$npm_release" payload $(release_tag) $(release_sha) $(Build.BuildId) "$dir" > "$payload"
+          # Logged so that a human can recover via workflow_dispatch if needed.
+          cat "$payload"
+          GH_AUTH_HEADER="$(get_gh_auth_header)" bash "$npm_release" dispatch-and-wait "$payload"
+        env:
+          GCRED: $(GOOGLE_APPLICATION_CREDENTIALS_CONTENT)
+        displayName: 'Publish npm packages (via GitHub Actions)'
+      - bash: |
+          set -euo pipefail
+          source $(bash-lib)
           sha="$(release_sha)"
           tell_slack "SDK release \`$(release_tag)\` (\`${sha:0:8}\`) just pushed to Artifactory." \
                      "$(Slack.team-releases)"
@@ -194,6 +220,11 @@ jobs:
         env:
           DRY_RUN: 'true'
         displayName: 'Publish Split Release Artifacts to OCI Registry (print only)'
+      - bash: |
+          set -euo pipefail
+          bash "$(Agent.TempDirectory)/npm-release.sh" dry-run \
+            $(release_tag) $(release_sha) $(Build.BuildId) "$(Pipeline.Workspace)/npm-packages"
+        displayName: 'Publish npm packages (via GitHub Actions) (print only)'
       - ${{ if eq(parameters.mode, 'pr') }}:
         - bash: |
             set -euo pipefail
