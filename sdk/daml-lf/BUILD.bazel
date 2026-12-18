@@ -7,7 +7,7 @@ _VERSION_GENERATING_PACKAGES = ["//compiler/daml-lf-ast:__pkg__"]
 # Extract the file to a temporary name
 genrule(
     name = "daml-lf-version-json-extract",
-    srcs = ["@maven//:com_daml_daml_lf_language_2_13"],
+    srcs = ["@maven//:com_daml_daml_lf_core_2_13"],
     outs = ["daml-lf-versions-generated.json"],
     cmd = """
         # Extract the dto file from the jar
@@ -21,7 +21,7 @@ genrule(
 
 genrule(
     name = "daml-lf-features-json-extract",
-    srcs = ["@maven//:com_daml_daml_lf_language_2_13"],
+    srcs = ["@maven//:com_daml_daml_lf_core_2_13"],
     outs = ["daml-lf-features-generated.json"],
     cmd = """
         # Extract the dto file from the jar

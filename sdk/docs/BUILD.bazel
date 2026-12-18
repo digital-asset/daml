@@ -333,7 +333,7 @@ java_binary(
     deps = [
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:com_daml_bindings_java",
-        "@maven//:com_daml_daml_lf_archive_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
         "@maven//:com_daml_ledger_api_proto",
         "@maven//:com_google_code_gson_gson",
         "@maven//:com_google_guava_guava",

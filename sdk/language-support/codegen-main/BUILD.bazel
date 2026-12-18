@@ -34,7 +34,7 @@ da_scala_library(
         "//language-support/java/codegen:lib",
         "//language-support/js/codegen:lib",
         "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:com_daml_daml_lf_data_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
     ],
 )
 
@@ -56,7 +56,7 @@ da_scala_binary(
         "//language-support/java/codegen:lib",
         "//language-support/js/codegen:lib",
         "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:com_daml_daml_lf_data_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
     ],
 )
 
@@ -77,7 +77,7 @@ da_scala_test(
         "//language-support/java/codegen:lib",
         "//language-support/js/codegen:lib",
         "@maven//:ch_qos_logback_logback_classic",
-        "@maven//:com_daml_daml_lf_data_2_13",
+        "@maven//:com_daml_daml_lf_core_2_13",
     ],
 )
 

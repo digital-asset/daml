@@ -6,7 +6,7 @@ load("//daml-lf:daml-lf.bzl", "STAGING_LF_VERSION")
 
 genrule(
     name = "daml_lf_archive_proto_srcs",
-    srcs = ["@maven//:com_daml_daml_lf_archive_2_13"],
+    srcs = ["@maven//:com_daml_daml_lf_core_2_13"],
     outs = [
         "com/digitalasset/daml/lf/archive/daml_lf.proto",
         "com/digitalasset/daml/lf/archive/daml_lf2.proto",

@@ -16,9 +16,7 @@ da_scala_library(
     name = "lf-value-json",
     srcs = glob(["src/main/scala/**/*.scala"]),
     scala_deps = [
-        "@maven//:com_daml_daml_lf_data",
-        "@maven//:com_daml_daml_lf_language",
-        "@maven//:com_daml_daml_lf_transaction",
+        "@maven//:com_daml_daml_lf_core",
         "@maven//:io_spray_spray_json",
         "@maven//:org_typelevel_cats_core",
     ],
@@ -46,10 +44,7 @@ da_scala_test(
         ":JsonEncodingTest.dar",
     ],
     scala_deps = [
-        "@maven//:com_daml_daml_lf_archive",
-        "@maven//:com_daml_daml_lf_data",
-        "@maven//:com_daml_daml_lf_language",
-        "@maven//:com_daml_daml_lf_transaction",
+        "@maven//:com_daml_daml_lf_core",
         "@maven//:io_spray_spray_json",
         "@maven//:org_scalacheck_scalacheck",
         "@maven//:org_scalatest_scalatest_core",
