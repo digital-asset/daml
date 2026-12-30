@@ -223,12 +223,32 @@ export LDFLAGS="{ldflags}"
 export LD_LIBRARY_PATH="{ld_library_path}${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
 {toolbin}
 {mach_o_ld}
+if [ ! -x "$TOOLBIN/ranlib" ]; then
+    echo "llvm-ranlib is not an input of this action: $TOOLBIN/ranlib does not resolve" >&2
+    exit 1
+fi
 
 ./configure --prefix "$PREFIX" {configure_extra}
 JOBS="$( (nproc 2>/dev/null) || sysctl -n hw.ncpu 2>/dev/null || echo 1 )"
 "$MAKE_BIN" -j"$JOBS" install
 
 if [ -f "$PREFIX/lib/lib/settings" ]; then LIBDIR="$PREFIX/lib/lib"; else LIBDIR="$PREFIX/lib"; fi
+
+rm -rf "$PREFIX/bin"
+
+GHC_PKG="$PREFIX/lib/bin/ghc-pkg"
+PKGDB="$LIBDIR/package.conf.d"
+PKGCONFS="$TMP/package-confs"
+mkdir "$PKGCONFS"
+mv "$PKGDB"/*.conf "$PKGCONFS"/
+rm -rf "$PKGDB"
+"$GHC_PKG" init "$PKGDB"
+for conf in $(find "$PKGCONFS" -name '*.conf' | LC_ALL=C sort); do
+    if ! "$GHC_PKG" --global-package-db "$PKGDB" --no-user-package-db register --force "$conf" >"$TMP/register.log" 2>&1; then
+        cat "$TMP/register.log" >&2
+        exit 1
+    fi
+done
 
 {llvm_backend_snippet}
 {ffi_fixup}
@@ -277,7 +297,7 @@ rm -rf "$TMP"
     ctx.actions.run_shell(
         outputs = [install_tree, lib_settings, doc_marker],
         inputs = depset(
-            direct = ctx.files.srcs + [configure, ctx.file.make] + ([tinfo] if tinfo else []) + ctx.files.numa + ctx.files.gmp + ctx.files.ghc_bignum_gmp + ctx.files.libz + ctx.files.bz2 + llvm_backend_files,
+            direct = ctx.files.srcs + [configure, ctx.file.make, ctx.file._ranlib] + ([tinfo] if tinfo else []) + ctx.files.numa + ctx.files.gmp + ctx.files.ghc_bignum_gmp + ctx.files.libz + ctx.files.bz2 + llvm_backend_files,
             transitive = [cc_toolchain.all_files],
         ),
         command = command,
@@ -343,6 +363,11 @@ ghc_bindist_install = rule(
         "llvm_backend": attr.label(
             allow_files = True,
             doc = "arm64 hosts only: LLVM 12 opt/llc + libLLVM copied into llvm-backend/ for GHC's -fllvm. See GHC_LLVM_BACKEND.",
+        ),
+        "_ranlib": attr.label(
+            default = "@llvm//tools:llvm-ranlib",
+            allow_single_file = True,
+            cfg = "exec",
         ),
     },
     toolchains = use_cc_toolchain(),
